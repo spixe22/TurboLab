@@ -67,8 +67,11 @@ def start_llama_server(
     port: int,
     ctx_size: int = 32768,
     ngl: int = 99,
+    recurrent_lsa_proj: str = "models/qwen35moe_recurrent_lsa.gguf",
+    loop_layers: str = "31:1:0.12,39:1:0.15",
+    recurrent_lora: str = "config/recurrent_lora_35b.bin",
 ) -> subprocess.Popen:
-    """Launch llama-server in vanilla or LSA mode."""
+    """Launch llama-server in vanilla, static LSA, or Recurrent D-LSA Transformer mode."""
     kill_process_on_port(port)
     time.sleep(1)
 
@@ -83,11 +86,25 @@ def start_llama_server(
         "--slot-prompt-similarity", "0.0",
     ]
 
+    env = os.environ.copy()
+
     if mode == "lsa":
         cmd.extend([
             "--lsa-projections", lsa_proj,
             "--lsa-top-k", str(lsa_top_k),
         ])
+        env["LLAMA_LOOP_LAYERS"] = "off"
+    elif mode == "recurrent_dlsa":
+        cmd.extend([
+            "--lsa-projections", recurrent_lsa_proj,
+            "--lsa-top-k", str(lsa_top_k),
+        ])
+        env["LLAMA_LOOP_LAYERS"] = loop_layers
+        env["LLAMA_RECURRENT_LORA"] = recurrent_lora
+        env["LLAMA_RECURRENT_LORA_ENABLE"] = "1"
+        env["LLAMA_RECURRENT_DLSA_ATTN"] = "1"
+    else:
+        env["LLAMA_LOOP_LAYERS"] = "off"
 
     print(f"[{mode.upper()}] Starting server: {' '.join(cmd)}")
     log_file = open(f"llama_server_{mode}.log", "w")
@@ -95,6 +112,7 @@ def start_llama_server(
         cmd,
         stdout=log_file,
         stderr=subprocess.STDOUT,
+        env=env,
         preexec_fn=os.setsid,
     )
 
@@ -209,6 +227,9 @@ def run_benchmark(
         print(f"  RUNNING BENCHMARK PHASE: {mode.upper()}")
         print(f"=======================================================")
 
+        if mode not in all_results:
+            all_results[mode] = []
+
         proc = start_llama_server(
             mode=mode,
             server_bin=args.server_bin,
@@ -217,6 +238,9 @@ def run_benchmark(
             lsa_top_k=args.lsa_top_k,
             port=args.port,
             ctx_size=args.ctx_size,
+            recurrent_lsa_proj=args.recurrent_lsa_proj,
+            loop_layers=args.loop_layers,
+            recurrent_lora=args.recurrent_lora,
         )
 
         try:
@@ -327,7 +351,10 @@ def main():
     parser.add_argument("--temp", type=float, default=0.0, help="Sampling temperature")
     parser.add_argument("--ignore-eos", action="store_true", default=True, help="Ignore EOS to measure full decode throughput")
     parser.add_argument("--num-tasks", type=int, default=2, help="Number of Sphinx tasks to benchmark")
-    parser.add_argument("--modes", nargs="+", default=["vanilla", "lsa"], help="Modes to run: vanilla, lsa")
+    parser.add_argument("--recurrent-lsa-proj", default="models/qwen35moe_recurrent_lsa.gguf", help="Path to trained Recurrent D-LSA GGUF")
+    parser.add_argument("--loop-layers", default="31:1:0.12,39:1:0.15", help="Recurrent D-LSA loop layers spec")
+    parser.add_argument("--recurrent-lora", default="config/recurrent_lora_35b.bin", help="Path to Recurrent Micro-LoRA bin")
+    parser.add_argument("--modes", nargs="+", default=["vanilla", "lsa"], help="Modes to run: vanilla, lsa, recurrent_dlsa")
     parser.add_argument("--output-json", default="benchmark_swe_sphinx_100k_results.json", help="Path to output JSON")
     args = parser.parse_args()
 

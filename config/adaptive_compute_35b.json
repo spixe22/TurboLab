@@ -1,0 +1,71 @@
+{
+  "entropy_halting": {
+    "enabled": true,
+    "tau": 1.5,
+    "beta": 0.4
+  },
+  "profiles": {
+    "code": [
+      {
+        "layer": 31,
+        "count": 1,
+        "alpha": 0.12,
+        "entropy_gate": true,
+        "entropy_tau": 1.5,
+        "entropy_beta": 0.4
+      },
+      {
+        "layer": 39,
+        "count": 1,
+        "alpha": 0.15,
+        "entropy_gate": true,
+        "entropy_tau": 1.5,
+        "entropy_beta": 0.4
+      }
+    ],
+    "math": [
+      {
+        "layer": 23,
+        "count": 1,
+        "alpha": 0.12,
+        "entropy_gate": true
+      },
+      {
+        "layer": 39,
+        "count": 1,
+        "alpha": 0.15,
+        "entropy_gate": true
+      }
+    ],
+    "math_damped": [
+      {
+        "layer": 31,
+        "count": 1,
+        "alpha": 0.08,
+        "entropy_gate": true
+      },
+      {
+        "layer": 39,
+        "count": 1,
+        "alpha": 0.1,
+        "entropy_gate": true
+      }
+    ],
+    "ru": [
+      {
+        "layer": 31,
+        "count": 1,
+        "alpha": 0.1,
+        "entropy_gate": true
+      }
+    ],
+    "prose": [
+      {
+        "layer": 39,
+        "count": 1,
+        "alpha": 0.12,
+        "entropy_gate": true
+      }
+    ]
+  }
+}
