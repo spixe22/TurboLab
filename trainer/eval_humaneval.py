@@ -90,7 +90,7 @@ def start_server(model_path: str, loop_spec: str, port: int = 8089, lora_path: s
     return proc
 
 
-def complete(port: int, prompt: str, max_tokens: int = 256) -> str:
+def complete(port: int, prompt: str, max_tokens: int = 384) -> str:
     url = f"http://127.0.0.1:{port}/completion"
     payload = {
         "prompt": prompt,
@@ -141,7 +141,7 @@ def run_code_with_timeout(code_str: str, timeout_sec: float = 3.0) -> bool:
     return False
 
 
-def evaluate_tasks(port: int, tasks: list, mode_name: str) -> dict:
+def evaluate_tasks(port: int, tasks: list, mode_name: str, max_tokens: int = 384) -> dict:
     passed = 0
     results = []
 
@@ -156,7 +156,7 @@ def evaluate_tasks(port: int, tasks: list, mode_name: str) -> dict:
         test = t["test"]
 
         t0 = time.time()
-        raw = complete(port, prompt)
+        raw = complete(port, prompt, max_tokens=max_tokens)
         dt = time.time() - t0
 
         code_body = clean_code(prompt, raw)
@@ -196,6 +196,8 @@ def main():
     parser.add_argument("--lora-path", type=str, default="")
     parser.add_argument("--prefill-only", action="store_true", help="Enable prefill-only recurrence (thinking phase only)")
     parser.add_argument("--skip-vanilla", action="store_true", help="Skip vanilla baseline run if already evaluated")
+    parser.add_argument("--cached-vanilla", type=str, default="", help="Path to json with cached vanilla results")
+    parser.add_argument("--max-tokens", type=int, default=384, help="Max tokens per completion")
     parser.add_argument("--n-tasks", type=int, default=20, help="Number of HumanEval tasks to evaluate")
     parser.add_argument("--port", type=int, default=8089)
     parser.add_argument("--out", type=str, default="results/stage0/humaneval_pass1_results.json")
@@ -211,12 +213,17 @@ def main():
         print("\n>>> STAGE 1: Testing Vanilla Baseline (r=0)...")
         srv_vanilla = start_server(args.vanilla_model, loop_spec="off", port=args.port, lora_path="")
         try:
-            all_res["vanilla"] = evaluate_tasks(args.port, tasks, "Vanilla Baseline")
+            all_res["vanilla"] = evaluate_tasks(args.port, tasks, "Vanilla Baseline", max_tokens=args.max_tokens)
         finally:
             srv_vanilla.terminate()
             srv_vanilla.wait()
             kill_port(args.port)
             time.sleep(1)
+    elif args.cached_vanilla and os.path.exists(args.cached_vanilla):
+        with open(args.cached_vanilla) as f:
+            prev = json.load(f)
+            all_res["vanilla"] = prev["vanilla"]
+            print(f"[vanilla] Reusing {len(all_res['vanilla']['results'])} cached vanilla task results (Pass@1: {all_res['vanilla']['pass_rate_pct']}%)")
     else:
         # Load vanilla from existing 50 tasks results if present
         ref_path = "results/stage0/glm_humaneval_50_joint_16_22_24.json"
@@ -231,7 +238,7 @@ def main():
     print(f"\n>>> STAGE 2: Testing {mode_label}...")
     srv_rec = start_server(args.recurrent_model, loop_spec=args.loop_spec, port=args.port, lora_path=args.lora_path, prefill_only=args.prefill_only)
     try:
-        all_res["recurrent"] = evaluate_tasks(args.port, tasks, mode_label)
+        all_res["recurrent"] = evaluate_tasks(args.port, tasks, mode_label, max_tokens=args.max_tokens)
     finally:
         srv_rec.terminate()
         srv_rec.wait()
