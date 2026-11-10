@@ -1,0 +1,107 @@
+{
+  "passed": 16,
+  "total": 25,
+  "pct": 64.0,
+  "results": [
+    {
+      "task_id": "HumanEval/0",
+      "status": "PASS"
+    },
+    {
+      "task_id": "HumanEval/1",
+      "status": "PASS"
+    },
+    {
+      "task_id": "HumanEval/2",
+      "status": "PASS"
+    },
+    {
+      "task_id": "HumanEval/3",
+      "status": "PASS"
+    },
+    {
+      "task_id": "HumanEval/4",
+      "status": "PASS"
+    },
+    {
+      "task_id": "HumanEval/5",
+      "status": "PASS"
+    },
+    {
+      "task_id": "HumanEval/6",
+      "status": "FAIL"
+    },
+    {
+      "task_id": "HumanEval/7",
+      "status": "PASS"
+    },
+    {
+      "task_id": "HumanEval/8",
+      "status": "PASS"
+    },
+    {
+      "task_id": "HumanEval/9",
+      "status": "PASS"
+    },
+    {
+      "task_id": "HumanEval/10",
+      "status": "FAIL"
+    },
+    {
+      "task_id": "HumanEval/11",
+      "status": "PASS"
+    },
+    {
+      "task_id": "HumanEval/12",
+      "status": "PASS"
+    },
+    {
+      "task_id": "HumanEval/13",
+      "status": "FAIL"
+    },
+    {
+      "task_id": "HumanEval/14",
+      "status": "PASS"
+    },
+    {
+      "task_id": "HumanEval/15",
+      "status": "FAIL"
+    },
+    {
+      "task_id": "HumanEval/16",
+      "status": "FAIL"
+    },
+    {
+      "task_id": "HumanEval/17",
+      "status": "FAIL"
+    },
+    {
+      "task_id": "HumanEval/18",
+      "status": "FAIL"
+    },
+    {
+      "task_id": "HumanEval/19",
+      "status": "PASS"
+    },
+    {
+      "task_id": "HumanEval/20",
+      "status": "PASS"
+    },
+    {
+      "task_id": "HumanEval/21",
+      "status": "PASS"
+    },
+    {
+      "task_id": "HumanEval/22",
+      "status": "PASS"
+    },
+    {
+      "task_id": "HumanEval/23",
+      "status": "FAIL"
+    },
+    {
+      "task_id": "HumanEval/24",
+      "status": "FAIL"
+    }
+  ]
+}

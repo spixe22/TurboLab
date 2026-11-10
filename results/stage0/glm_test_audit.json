@@ -1,0 +1,15 @@
+{
+  "model": "./models/GLM-4.7-Flash-GGUF/GLM-4.7-Flash-Q4_K_M.gguf",
+  "n_prefill": 512,
+  "n_decode": 32,
+  "loops": 1,
+  "alpha": 0.15,
+  "vanilla": {"nll": 3.3182, "ppl": 27.6105},
+  "layers": [
+    {"layer": 1, "loops": 1, "alpha": 0.15, "nll": 3.47599, "ppl": 32.3297, "dnll": 0.15779, "kl": 1.23262, "top1": 0.90625, "verdict": "SENSITIVE"},
+    {"layer": 2, "loops": 1, "alpha": 0.15, "nll": 3.46413, "ppl": 31.9488, "dnll": 0.145937, "kl": 1.24488, "top1": 0.90625, "verdict": "SENSITIVE"},
+    {"layer": 3, "loops": 1, "alpha": 0.15, "nll": 3.50024, "ppl": 33.1233, "dnll": 0.182041, "kl": 1.00575, "top1": 0.90625, "verdict": "SENSITIVE"},
+    {"layer": 4, "loops": 1, "alpha": 0.15, "nll": 3.51765, "ppl": 33.705, "dnll": 0.19945, "kl": 1.23481, "top1": 0.9375, "verdict": "SENSITIVE"},
+    {"layer": 5, "loops": 1, "alpha": 0.15, "nll": 3.52638, "ppl": 34.0006, "dnll": 0.208182, "kl": 1.2665, "top1": 0.90625, "verdict": "SENSITIVE"}
+  ]
+}

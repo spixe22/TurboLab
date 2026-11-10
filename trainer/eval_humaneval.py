@@ -211,6 +211,18 @@ def main():
         srv_rec.wait()
         kill_port(args.port)
 
+    # Compute diff breakdown
+    v_results = {r["task_id"]: r["status"] for r in all_res["vanilla"]["results"]}
+    r_results = {r["task_id"]: r["status"] for r in all_res["recurrent"]["results"]}
+    gained = [t for t in v_results if v_results[t] == "FAIL" and r_results.get(t) == "PASS"]
+    lost   = [t for t in v_results if v_results[t] == "PASS" and r_results.get(t) == "FAIL"]
+
+    all_res["comparison"] = {
+        "gained_tasks": gained,
+        "lost_tasks": lost,
+        "net_gain": len(gained) - len(lost),
+    }
+
     # Save summary
     os.makedirs(os.path.dirname(args.out), exist_ok=True)
     with open(args.out, "w") as f:
@@ -221,6 +233,9 @@ def main():
     print(f"=======================================================")
     print(f" Vanilla Pass@1  : {all_res['vanilla']['passed']}/{all_res['vanilla']['total']} ({all_res['vanilla']['pass_rate_pct']:.1f}%)")
     print(f" Recurrent Pass@1: {all_res['recurrent']['passed']}/{all_res['recurrent']['total']} ({all_res['recurrent']['pass_rate_pct']:.1f}%)")
+    print(f" Gained (FAIL -> PASS): {gained} (+{len(gained)})")
+    print(f" Lost   (PASS -> FAIL): {lost} (-{len(lost)})")
+    print(f" Net Gain             : {len(gained) - len(lost)}")
     print(f" Results saved to: {args.out}\n")
 
 

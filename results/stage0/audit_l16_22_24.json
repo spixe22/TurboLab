@@ -1,0 +1,11 @@
+{
+  "model": "./models/GLM-4.7-Flash-GGUF/GLM-4.7-Flash-Q4_K_M.gguf",
+  "n_prefill": 512,
+  "n_decode": 64,
+  "loops": 1,
+  "alpha": 0.15,
+  "vanilla": {"nll": 3.68515, "ppl": 39.8511},
+  "layers": [
+    {"layer": -1, "loops": 1, "alpha": 0.15, "nll": 3.85763, "ppl": 47.3529, "dnll": 0.172478, "kl": 0.145336, "top1": 0.96875, "verdict": "SENSITIVE"}
+  ]
+}

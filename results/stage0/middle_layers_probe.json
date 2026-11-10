@@ -1,0 +1,129 @@
+[
+  {
+    "config": "14:1:0.10",
+    "audit": {
+      "dnll": 0.1959,
+      "kl": 0.15991,
+      "top1": 96.88
+    },
+    "flipped_to_pass_count": 0,
+    "flipped_tasks": [],
+    "elapsed_sec": 69.4
+  },
+  {
+    "config": "16:1:0.10",
+    "audit": {
+      "dnll": 0.1826,
+      "kl": 0.14914,
+      "top1": 98.44
+    },
+    "flipped_to_pass_count": 1,
+    "flipped_tasks": [
+      "HumanEval/11"
+    ],
+    "elapsed_sec": 44.2
+  },
+  {
+    "config": "20:1:0.10",
+    "audit": {
+      "dnll": 0.1963,
+      "kl": 0.13636,
+      "top1": 95.31
+    },
+    "flipped_to_pass_count": 0,
+    "flipped_tasks": [],
+    "elapsed_sec": 38.1
+  },
+  {
+    "config": "22:1:0.10",
+    "audit": {
+      "dnll": 0.1891,
+      "kl": 0.13321,
+      "top1": 98.44
+    },
+    "flipped_to_pass_count": 0,
+    "flipped_tasks": [],
+    "elapsed_sec": 35.1
+  },
+  {
+    "config": "24:1:0.10",
+    "audit": {
+      "dnll": 0.1723,
+      "kl": 0.13951,
+      "top1": 98.44
+    },
+    "flipped_to_pass_count": 1,
+    "flipped_tasks": [
+      "HumanEval/11"
+    ],
+    "elapsed_sec": 33.4
+  },
+  {
+    "config": "28:1:0.10",
+    "audit": {
+      "dnll": 0.1876,
+      "kl": 0.13663,
+      "top1": 98.44
+    },
+    "flipped_to_pass_count": 0,
+    "flipped_tasks": [],
+    "elapsed_sec": 33.9
+  },
+  {
+    "config": "14:1:0.08,22:1:0.08",
+    "audit": {
+      "dnll": 0.1864,
+      "kl": 0.15815,
+      "top1": 95.31
+    },
+    "flipped_to_pass_count": 0,
+    "flipped_tasks": [],
+    "elapsed_sec": 39.1
+  },
+  {
+    "config": "16:1:0.08,22:1:0.08",
+    "audit": {
+      "dnll": 0.1734,
+      "kl": 0.14659,
+      "top1": 98.44
+    },
+    "flipped_to_pass_count": 1,
+    "flipped_tasks": [
+      "HumanEval/11"
+    ],
+    "elapsed_sec": 34.3
+  },
+  {
+    "config": "14:1:0.08,24:1:0.08",
+    "audit": {
+      "dnll": 0.19,
+      "kl": 0.15864,
+      "top1": 96.88
+    },
+    "flipped_to_pass_count": 0,
+    "flipped_tasks": [],
+    "elapsed_sec": 37.6
+  },
+  {
+    "config": "20:1:0.08,24:1:0.08",
+    "audit": {
+      "dnll": 0.1835,
+      "kl": 0.13961,
+      "top1": 95.31
+    },
+    "flipped_to_pass_count": 0,
+    "flipped_tasks": [],
+    "elapsed_sec": 37.1
+  },
+  {
+    "config": "22:1:0.08,24:1:0.08",
+    "audit": {
+      "dnll": 0.1789,
+      "kl": 0.13985,
+      "top1": 98.44
+    },
+    "flipped_to_pass_count": 0,
+    "flipped_tasks": [],
+    "elapsed_sec": 37.8
+  }
+]
