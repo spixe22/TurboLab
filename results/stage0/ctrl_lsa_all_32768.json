@@ -1,0 +1,1 @@
+{"nat":{"n":256,"ppl":12.5856,"nll":2.53255,"kl_vs_ref":0.879183,"top1_agree":0.8477,"dnll_vs_ref":0.04205},"copy":{"n":240,"ppl":8.1463,"nll":2.09756,"kl_vs_ref":2.076509,"top1_agree":0.7750,"dnll_vs_ref":0.29522}}

@@ -1,0 +1,15 @@
+{
+  "model": "./models/Qwen3.6-35B-A3B-GGUF/Qwen3.6-35B-A3B-UD-Q3_K_M.gguf",
+  "n_prefill": 512,
+  "n_decode": 64,
+  "loops": 1,
+  "alpha": 0.15,
+  "vanilla": {"nll": 5.69754, "ppl": 298.133},
+  "layers": [
+    {"layer": 0, "loops": 1, "alpha": 0.15, "nll": 6.02437, "ppl": 413.382, "dnll": 0.326831, "kl": 3.34574, "top1": 0.671875, "verdict": "DIVERGENT"},
+    {"layer": 1, "loops": 1, "alpha": 0.15, "nll": 5.84484, "ppl": 345.447, "dnll": 0.147298, "kl": 2.38085, "top1": 0.703125, "verdict": "SENSITIVE"},
+    {"layer": 2, "loops": 1, "alpha": 0.15, "nll": 6.09451, "ppl": 443.417, "dnll": 0.396969, "kl": 1.20116, "top1": 0.8125, "verdict": "DIVERGENT"},
+    {"layer": 3, "loops": 1, "alpha": 0.15, "nll": 5.85605, "ppl": 349.342, "dnll": 0.158512, "kl": 2.88487, "top1": 0.65625, "verdict": "SENSITIVE"},
+    {"layer": 4, "loops": 1, "alpha": 0.15, "nll": 5.67138, "ppl": 290.436, "dnll": -0.0261579, "kl": 1.18858, "top1": 0.78125, "verdict": "SENSITIVE"}
+  ]
+}
