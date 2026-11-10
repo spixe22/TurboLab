@@ -1,0 +1,1249 @@
+
+
+
+// Domain 1: Systems Code & Parallel Algorithms (Train)
+#include <vector>
+#include <thread>
+#include <atomic>
+#include <memory>
+#include <iostream>
+
+template <typename T>
+class LockFreeRingBuffer {
+private:
+    struct Node {
+        T data;
+        std::atomic<size_t> seq;
+    };
+    const size_t capacity;
+    std::vector<Node> buffer;
+    alignas(64) std::atomic<size_t> head{0};
+    alignas(64) std::atomic<size_t> tail{0};
+
+public:
+    explicit LockFreeRingBuffer(size_t cap) : capacity(cap), buffer(cap) {
+        for (size_t i = 0; i < cap; ++i) {
+            buffer[i].seq.store(i, std::memory_order_relaxed);
+        }
+    }
+
+    bool enqueue(const T & val) {
+        size_t pos = head.load(std::memory_order_relaxed);
+        for (;;) {
+            Node & n = buffer[pos % capacity];
+            size_t seq = n.seq.load(std::memory_order_acquire);
+            intptr_t diff = (intptr_t)seq - (intptr_t)pos;
+            if (diff == 0) {
+                if (head.compare_exchange_weak(pos, pos + 1, std::memory_order_relaxed)) {
+                    n.data = val;
+                    n.seq.store(pos + 1, std::memory_order_release);
+                    return true;
+                }
+            } else if (diff < 0) {
+                return false; // Queue full
+            } else {
+                pos = head.load(std::memory_order_relaxed);
+            }
+        }
+    }
+
+    bool dequeue(T & val) {
+        size_t pos = tail.load(std::memory_order_relaxed);
+        for (;;) {
+            Node & n = buffer[pos % capacity];
+            size_t seq = n.seq.load(std::memory_order_acquire);
+            intptr_t diff = (intptr_t)seq - (intptr_t)(pos + 1);
+            if (diff == 0) {
+                if (tail.compare_exchange_weak(pos, pos + 1, std::memory_order_relaxed)) {
+                    val = n.data;
+                    n.seq.store(pos + capacity, std::memory_order_release);
+                    return true;
+                }
+            } else if (diff < 0) {
+                return false; // Queue empty
+            } else {
+                pos = tail.load(std::memory_order_relaxed);
+            }
+        }
+    }
+};
+
+// SIMD 8-way matrix multiplication kernel with AVX2 / NEON dispatch
+void matmul_block_4x4(const float * restrict A, const float * restrict B, float * restrict C, int lda, int ldb, int ldc) {
+    float32x4_t c0 = vld1q_f32(C);
+    float32x4_t c1 = vld1q_f32(C + ldc);
+    for (int k = 0; k < 4; ++k) {
+        float32x4_t b = vld1q_f32(B + k * ldb);
+        c0 = vmlaq_n_f32(c0, b, A[0 * lda + k]);
+        c1 = vmlaq_n_f32(c1, b, A[1 * lda + k]);
+    }
+    vst1q_f32(C, c0);
+    vst1q_f32(C + ldc, c1);
+}
+================================================================================
+
+
+## Domain 2: Mathematical Rigor & Fixed-Point Convergence Theorems (Train)
+
+### Theorem 1 (Banach Fixed-Point Theorem on Banach Space $(X, \|\cdot\|)$)
+Let $(X, d)$ be a non-empty complete metric space with contraction mapping $T: X \to X$ satisfying:
+$$ d(T(x), T(y)) \le \gamma \cdot d(x, y) \quad \forall x, y \in X, \text{ where } 0 \le \gamma < 1. $$
+Then $T$ admits a unique fixed point $x^* \in X$ such that $T(x^*) = x^*$.
+Furthermore, the iterative sequence $x_{k+1} = T(x_k)$ converges to $x^*$ with geometric rate:
+$$ \|x_k - x^*\| \le \frac{\gamma^k}{1 - \gamma} \|x_1 - x_0\|. $$
+
+### Application to Recurrent Transformer Layers:
+Let $h_k$ denote the hidden state at iteration $k$ for layer $l$:
+$$ h_{k+1} = h_0 + \alpha \cdot \text{FFN}(\text{RMSNorm}(h_k)). $$
+The Jacobian of the iterative operator $\mathcal{T}(h) = h_0 + \alpha \cdot \text{FFN}(\text{RMSNorm}(h))$ is given by:
+$$ J_{\mathcal{T}}(h) = \alpha \cdot W_{\text{down}} \cdot \text{diag}(\sigma'(W_{\text{gate}} \tilde{h}) \odot W_{\text{up}} \tilde{h}) \cdot W_{\text{gate}} \cdot \nabla \text{RMSNorm}(h). $$
+To guarantee that the recurrent expansion does not explode the accumulation error, the spectral radius must satisfy:
+$$ \rho(J_{\mathcal{T}}) = \max_{i} |\lambda_i(J_{\mathcal{T}})| < 1.0. $$
+If $\rho(J) \ge 1.0$, any small input perturbation $\delta_0$ grows exponentially as $\delta_k \approx J^k \delta_0$, leading to runaway KL divergence and token degradation.
+Fixed-point weight surgery enforces $\gamma = \|f_1\| / \|f_0\| \le 0.20$, guaranteeing exponential stability.
+================================================================================
+
+
+## Домен 3: Архитектура трансформеров, Metal MPS и системное проектирование (Train)
+
+В современных моделях смешанной архитектуры (например, Qwen 3.5 MoE и Qwen 3.6 MoE) традиционный трансформер разделен на два взаимодополняющих вычислительных блока:
+1. Полносвязное квадратичное внимание (Full Multi-Head Attention), исполняемое через фиксированные интервалы (например, каждый 4-й слой). Оно обеспечивает глобальное сопоставление контекста через обращение к кэшу ключей и значений (KV-cache).
+2. Линейное внимание и ассоциативные структуры (Gated Delta Net / SSM), выполняющие рекуррентное обновление скрытого состояния за константное время $O(1)$ на токен.
+
+При реализации на аппаратных ускорителях Apple Silicon (семейства M-series) ключевым фактором производительности является унифицированная память (Unified Memory Architecture) с высокой пропускной способностью (от 150 до 800 ГБ/с). Использование системных вызовов APFS copy-on-write (`clonefile` / `cp -c`) позволяет мгновенно клонировать многогигабайтные веса моделей без дублирования физических секторов на SSD-накопителе.
+
+При послойной хирургии весов изменение параметров shared expert и маршрутизатора (Router Gating) осуществляется через прямое бинарное модифицирование структур GGUF по точным байтовым смещениям `t.data_offset`. Это исключает накладные расходы на полную перезапись файла и обеспечивает атомарность модификаций.
+================================================================================
+
+
+## Domain 4: Distributed Systems & Robust Software Engineering (Train)
+
+When designing low-latency distributed inference engines, tensor scheduling must minimize synchronization barriers across compute pipelines.
+In high-throughput LLM serving systems like vLLM, TensorRT-LLM, and llama.cpp, memory fragmentation in the KV cache is mitigated via PagedAttention:
+- Physical memory blocks are allocated in non-contiguous pages of size $B = 16$ or $32$ tokens.
+- Virtual-to-physical block tables map token sequences dynamically without requiring large contiguous reallocations.
+- Prefix caching exploits common system prompts by sharing read-only physical blocks across independent request contexts.
+
+During speculative decoding and recurrent layer evaluation, verification stages must validate candidate tokens against the target distribution with strict rejection sampling:
+$$ P(\text{accept}) = \min\left(1, \frac{P_{\text{target}}(x)}{P_{\text{draft}}(x)}\right). $$
+If the recurrent layers form a contractive mapping, the distribution shift is bounded by the Kantorovich-Wasserstein metric, ensuring that downstream verification steps retain an acceptance rate above 90%.
+================================================================================
+
+#include "llama-lsa.h"
+#include "llama-impl.h"
+#include "ggml.h"
+#include "gguf.h"
+
+// Compact Q8_0 block definition for CPU key vector synchronization
+#pragma pack(push, 1)
+struct lsa_block_q8_0 {
+    ggml_fp16_t d;
+    int8_t qs[32];
+};
+#pragma pack(pop)
+static_assert(sizeof(lsa_block_q8_0) == sizeof(ggml_fp16_t) + 32, "wrong lsa_block_q8_0 size");
+
+#include <cmath>
+#include <cstring>
+#include <algorithm>
+#include <numeric>
+#include <stdexcept>
+
+#if defined(__APPLE__)
+#ifndef ACCELERATE_NEW_LAPACK
+#define ACCELERATE_NEW_LAPACK
+#endif
+#include <Accelerate/Accelerate.h>
+#endif
+
+#if defined(__ARM_NEON)
+#include <arm_neon.h>
+#endif
+
+// Vectorized L2 normalization of 64-dim float vector
+void llama_lsa_l2_norm_64(const float * in, float * out) {
+#if defined(__ARM_NEON)
+    float32x4_t sum_v = vdupq_n_f32(0.0f);
+    for (int i = 0; i < 64; i += 4) {
+        float32x4_t v = vld1q_f32(in + i);
+        sum_v = vmlaq_f32(sum_v, v, v);
+    }
+    float sum_sq = vaddvq_f32(sum_v);
+    float inv_norm = sum_sq > 1e-12f ? 1.0f / sqrtf(sum_sq) : 0.0f;
+    float32x4_t inv_norm_v = vdupq_n_f32(inv_norm);
+    for (int i = 0; i < 64; i += 4) {
+        float32x4_t v = vld1q_f32(in + i);
+        vst1q_f32(out + i, vmulq_f32(v, inv_norm_v));
+    }
+#else
+    float sum_sq = 0.0f;
+    for (int i = 0; i < 64; ++i) {
+        sum_sq += in[i] * in[i];
+    }
+    float inv_norm = sum_sq > 1e-12f ? 1.0f / sqrtf(sum_sq) : 0.0f;
+    for (int i = 0; i < 64; ++i) {
+        out[i] = in[i] * inv_norm;
+    }
+#endif
+}
+
+// Vectorized dot product of two 64-dim float vectors
+float llama_lsa_dot_64(const float * a, const float * b) {
+#if defined(__ARM_NEON)
+    float32x4_t sum_v = vdupq_n_f32(0.0f);
+    for (int i = 0; i < 64; i += 4) {
+        float32x4_t va = vld1q_f32(a + i);
+        float32x4_t vb = vld1q_f32(b + i);
+        sum_v = vmlaq_f32(sum_v, va, vb);
+    }
+    return vaddvq_f32(sum_v);
+#else
+    float dot = 0.0f;
+    for (int i = 0; i < 64; ++i) {
+        dot += a[i] * b[i];
+    }
+    return dot;
+#endif
+}
+
+// Score all visible centroids with a unit query vector
+void llama_lsa_score_centroids(const float * q_hat, const float * centroids, float * scores, size_t n_centroids) {
+    if (n_centroids == 0) {
+        return;
+    }
+#if defined(__APPLE__)
+    cblas_sgemv(CblasRowMajor, CblasNoTrans, (int) n_centroids, 64, 1.0f, centroids, 64, q_hat, 1, 0.0f, scores, 1);
+#else
+    for (size_t b = 0; b < n_centroids; ++b) {
+        scores[b] = llama_lsa_dot_64(q_hat, centroids + b * 64);
+    }
+#endif
+}
+
+// Matrix-vector projection: out = W * in
+void llama_lsa_project_vec(const float * w, const float * in, float * out, uint32_t d_idx, uint32_t in_dim) {
+#if defined(__APPLE__)
+    cblas_sgemv(CblasRowMajor, CblasNoTrans, (int) d_idx, (int) in_dim, 1.0f, w, (int) in_dim, in, 1, 0.0f, out, 1);
+#else
+    for (uint32_t r = 0; r < d_idx; ++r) {
+        float sum = 0.0f;
+        const float * row = w + r * in_dim;
+        for (uint32_t c = 0; c < in_dim; ++c) {
+            sum += row[c] * in[c];
+        }
+        out[r] = sum;
+    }
+#endif
+}
+
+bool llama_lsa_bucket_cache::load_from_gguf(const char * path, int32_t override_top_k) {
+    if (!path || strlen(path) == 0) {
+        enabled = false;
+        return false;
+    }
+
+    LLAMA_LOG_INFO("%s: Loading D-LSA sidecar weights from '%s'...\n", __func__, path);
+
+    struct ggml_context * ctx_data = nullptr;
+    struct gguf_init_params params = {
+        /*.no_alloc = */ false,
+        /*.ctx      = */ &ctx_data,
+    };
+
+    struct gguf_context * ctx_gguf = gguf_init_from_file(path, params);
+    if (!ctx_gguf) {
+        LLAMA_LOG_ERROR("%s: Failed to load GGUF file '%s'\n", __func__, path);
+        enabled = false;
+        return false;
+    }
+
+    // Read hyperparameters from GGUF metadata
+    auto read_u32 = [&](const char * key, uint32_t dflt) -> uint32_t {
+        int idx = gguf_find_key(ctx_gguf, key);
+        return idx >= 0 ? gguf_get_val_u32(ctx_gguf, idx) : dflt;
+    };
+
+    hparams.n_cluster = read_u32("lsa.n_cluster", 512);
+    hparams.n_sink    = read_u32("lsa.n_sink",    4);
+    hparams.n_b_bar   = read_u32("lsa.n_b_bar",   8);
+    hparams.n_b_max   = read_u32("lsa.n_b_max",   16);
+    hparams.d_idx     = read_u32("lsa.d_idx",     64);
+    hparams.n_window  = read_u32("lsa.n_window",  512);
+    hparams.top_k     = read_u32("lsa.top_k",     2048);
+    hparams.top_p     = read_u32("lsa.top_p",     512);
+    hparams.pool_size = read_u32("lsa.pool_size", 4);
+
+    if (override_top_k > 0) {
+        hparams.top_k = override_top_k;
+        hparams.top_p = std::min(hparams.top_p, (uint32_t) override_top_k / 4);
+        LLAMA_LOG_INFO("%s: Overridden top_k=%u, top_p=%u\n", __func__, hparams.top_k, hparams.top_p);
+    }
+
+    // Experiment overrides (stage-0 controls): LLAMA_LSA_TOP_P, LLAMA_LSA_WINDOW
+    if (const char * e = getenv("LLAMA_LSA_TOP_P"))  { hparams.top_p    = (uint32_t) atoi(e); }
+    if (const char * e = getenv("LLAMA_LSA_WINDOW")) { hparams.n_window = (uint32_t) atoi(e); }
+
+    LLAMA_LOG_INFO("%s: LSA config: n_cluster=%u, n_sink=%u, n_b_bar=%u, n_b_max=%u, d_idx=%u, n_window=%u, top_k=%u, top_p=%u\n",
+        __func__, hparams.n_cluster, hparams.n_sink, hparams.n_b_bar, hparams.n_b_max, hparams.d_idx, hparams.n_window, hparams.top_k, hparams.top_p);
+
+    weights.clear();
+    caches.clear();
+
+    const int n_tensors = gguf_get_n_tensors(ctx_gguf);
+    for (int i = 0; i < n_tensors; ++i) {
+        const char * name = gguf_get_tensor_name(ctx_gguf, i);
+        // Format: blk.<layer_id>.lsa_proj_<q|k>.weight
+        int il = -1;
+        char type_ch = '\0';
+        if (sscanf(name, "blk.%d.lsa_proj_%c.weight", &il, &type_ch) == 2) {
+            if (il < 0) {
+                continue;
+            }
+            auto & lw = weights[il];
+            lw.il = il;
+
+            struct ggml_tensor * t = ctx_data ? ggml_get_tensor(ctx_data, name) : nullptr;
+            if (!t || !t->data) {
+                LLAMA_LOG_ERROR("%s: Missing tensor data for %s\n", __func__, name);
+                continue;
+            }
+
+            const uint32_t tensor_in_dim = (uint32_t) t->ne[0];
+            const uint32_t tensor_d_idx  = (uint32_t) t->ne[1];
+            lw.in_dim = tensor_in_dim;
+            hparams.d_idx = tensor_d_idx;
+
+            const size_t n_elems = (size_t) tensor_in_dim * tensor_d_idx;
+            std::vector<float> & target = (type_ch == 'q') ? lw.w_q : lw.w_k;
+            target.resize(n_elems);
+
+            const void * raw_data = t->data;
+            if (t->type == GGML_TYPE_F16) {
+                const ggml_fp16_t * fp16_data = (const ggml_fp16_t *) raw_data;
+                for (size_t j = 0; j < n_elems; ++j) {
+                    target[j] = ggml_fp16_to_fp32(fp16_data[j]);
+                }
+            } else if (t->type == GGML_TYPE_F32) {
+                const float * fp32_data = (const float *) raw_data;
+                std::memcpy(target.data(), fp32_data, n_elems * sizeof(float));
+            } else {
+                LLAMA_LOG_ERROR("%s: Unsupported tensor type for %s\n", __func__, name);
+                if (ctx_data) {
+                    ggml_free(ctx_data);
+                }
+                gguf_free(ctx_gguf);
+                return false;
+            }
+
+            // Initialize layer cache
+            auto & lc = caches[il];
+            lc.il = il;
+            lc.clear();
+        }
+    }
+
+    if (ctx_data) {
+        ggml_free(ctx_data);
+    }
+    gguf_free(ctx_gguf);
+
+    sidecar_path = path;
+    enabled = !weights.empty();
+    LLAMA_LOG_INFO("%s: Loaded projections for %zu full-attention layers. LSA enabled: %d\n",
+        __func__, weights.size(), (int) enabled);
+
+    return enabled;
+}
+
+void llama_lsa_bucket_cache::clear() {
+    for (auto & pair : caches) {
+        pair.second.clear();
+    }
+}
+
+void llama_lsa_bucket_cache::add_key_vector(int32_t il, int32_t pos, const float * k_idx_64) {
+    if (!enabled) return;
+    auto it = caches.find(il);
+    if (it == caches.end()) return;
+
+    auto & lc = it->second;
+    lc.unfinalized_positions.push_back(pos);
+    size_t offset = lc.unfinalized_k_idx.size();
+    lc.unfinalized_k_idx.resize(offset + 64);
+    llama_lsa_l2_norm_64(k_idx_64, lc.unfinalized_k_idx.data() + offset);
+
+    // If accumulated block is full (n_cluster = 512 keys), trigger Algorithm 1 Ward clustering
+    if (lc.unfinalized_positions.size() >= hparams.n_cluster) {
+        check_and_cluster_block(il);
+    }
+}
+
+// Algorithm 1: Ward's hierarchical agglomerative clustering for a block of n_cluster keys
+void llama_lsa_bucket_cache::check_and_cluster_block(int32_t il) {
+    auto it = caches.find(il);
+    if (it == caches.end()) return;
+    auto & lc = it->second;
+
+    if (lc.unfinalized_positions.size() < hparams.n_cluster) {
+        return;
+    }
+
+    const uint32_t n_keys   = hparams.n_cluster; // 512
+    const uint32_t p_size   = hparams.pool_size; // 4
+    const uint32_t n_pools  = n_keys / p_size;   // 128
+    const uint32_t n_target = n_keys / hparams.n_b_bar; // 512 / 8 = 64 buckets
+    const uint32_t cap      = hparams.n_b_max;   // 16
+
+    alignas(64) float pool_keys[128][64] = {{0.0f}};
+    uint32_t pool_sizes[128];
+    std::vector<int32_t> members[128];
+    bool alive[128];
+    float alignments[128];
+    float dot_cache[128][128];
+
+    for (uint32_t p = 0; p < n_pools; ++p) {
+        pool_sizes[p] = p_size;
+        alive[p] = true;
+        members[p].reserve(cap);
+        for (uint32_t k = 0; k < p_size; ++k) {
+            uint32_t key_idx = p * p_size + k;
+            members[p].push_back(lc.unfinalized_positions[key_idx]);
+            const float * k_vec = lc.unfinalized_k_idx.data() + key_idx * 64;
+            for (int d = 0; d < 64; ++d) {
+                pool_keys[p][d] += k_vec[d];
+            }
+        }
+        alignments[p] = sqrtf(std::max(0.0f, llama_lsa_dot_64(pool_keys[p], pool_keys[p])));
+    }
+
+    // Precompute pairwise dot products
+    for (uint32_t i = 0; i < n_pools; ++i) {
+        dot_cache[i][i] = alignments[i] * alignments[i];
+        for (uint32_t j = 0; j < i; ++j) {
+            float d = llama_lsa_dot_64(pool_keys[i], pool_keys[j]);
+            dot_cache[i][j] = d;
+            dot_cache[j][i] = d;
+        }
+    }
+
+    // Step 2: Incremental Ward greedy merge loop down to n_target (64) buckets
+    int32_t best_partner[128];
+    float   best_cost[128];
+
+    auto update_pool_partner = [&](uint32_t i) {
+        best_partner[i] = -1;
+        best_cost[i] = 1e30f;
+        if (!alive[i]) return;
+        const float align_i = alignments[i];
+        const float align_i_sq = align_i * align_i;
+        for (uint32_t j = 0; j < n_pools; ++j) {
+            if (i == j || !alive[j]) continue;
+            if (pool_sizes[i] + pool_sizes[j] > cap) continue;
+
+            float sum_sq = align_i_sq + alignments[j] * alignments[j] + 2.0f * dot_cache[i][j];
+            float union_align = sqrtf(std::max(0.0f, sum_sq));
+            float cost = align_i + alignments[j] - union_align;
+
+            if (cost < best_cost[i]) {
+                best_cost[i] = cost;
+                best_partner[i] = (int32_t) j;
+            }
+        }
+    };
+
+    for (uint32_t i = 0; i < n_pools; ++i) {
+        update_pool_partner(i);
+    }
+
+    uint32_t active_count = n_pools;
+    while (active_count > n_target) {
+        struct MergePair {
+            uint32_t i;
+            uint32_t j;
+            float cost;
+        };
+        std::vector<MergePair> mutual_pairs;
+        mutual_pairs.reserve(32);
+
+        for (uint32_t i = 0; i < n_pools; ++i) {
+            if (!alive[i] || best_partner[i] < 0) continue;
+            uint32_t j = (uint32_t) best_partner[i];
+            if (i < j && best_partner[j] == (int32_t) i) {
+                mutual_pairs.push_back({ i, j, best_cost[i] });
+            }
+        }
+
+        if (mutual_pairs.empty()) {
+            break;
+        }
+
+        std::sort(mutual_pairs.begin(), mutual_pairs.end(), [](const MergePair & a, const MergePair & b) {
+            return a.cost < b.cost;
+        });
+
+        bool merged_any = false;
+        std::vector<uint32_t> affected_pools;
+        affected_pools.reserve(64);
+
+        for (const auto & mp : mutual_pairs) {
+            if (active_count <= n_target) break;
+            if (!alive[mp.i] || !alive[mp.j]) continue;
+            if (pool_sizes[mp.i] + pool_sizes[mp.j] > cap) continue;
+
+            for (int d = 0; d < 64; ++d) {
+                pool_keys[mp.i][d] += pool_keys[mp.j][d];
+            }
+            pool_sizes[mp.i] += pool_sizes[mp.j];
+            members[mp.i].insert(members[mp.i].end(), members[mp.j].begin(), members[mp.j].end());
+
+            alive[mp.j] = false;
+            active_count--;
+            merged_any = true;
+
+            // Update alignments and dot products for merged pool mp.i
+            alignments[mp.i] = sqrtf(std::max(0.0f, llama_lsa_dot_64(pool_keys[mp.i], pool_keys[mp.i])));
+            dot_cache[mp.i][mp.i] = alignments[mp.i] * alignments[mp.i];
+            for (uint32_t k = 0; k < n_pools; ++k) {
+                if (k != mp.i && alive[k]) {
+                    float d = llama_lsa_dot_64(pool_keys[mp.i], pool_keys[k]);
+                    dot_cache[mp.i][k] = d;
+                    dot_cache[k][mp.i] = d;
+                }
+            }
+
+            affected_pools.push_back(mp.i);
+            // Any other pool that had mp.i or mp.j as best partner must update
+            for (uint32_t k = 0; k < n_pools; ++k) {
+                if (alive[k] && (best_partner[k] == (int32_t) mp.i || best_partner[k] == (int32_t) mp.j)) {
+                    affected_pools.push_back(k);
+                }
+            }
+        }
+
+        if (!merged_any) {
+            break;
+        }
+
+        std::sort(affected_pools.begin(), affected_pools.end());
+        affected_pools.erase(std::unique(affected_pools.begin(), affected_pools.end()), affected_pools.end());
+        for (uint32_t k : affected_pools) {
+            update_pool_partner(k);
+        }
+    }
+
+    // Step 3: Compute final unit-norm centroids c_b and append to layer cache
+    for (uint32_t b = 0; b < n_pools; ++b) {
+        if (!alive[b]) continue;
+
+        std::vector<float> c_b(64);
+        llama_lsa_l2_norm_64(pool_keys[b], c_b.data());
+
+        lc.all_centroids.insert(lc.all_centroids.end(), c_b.begin(), c_b.end());
+        lc.bucket_indices.insert(lc.bucket_indices.end(), members[b].begin(), members[b].end());
+        lc.bucket_ptrs.push_back((int32_t) lc.bucket_indices.size());
+    }
+
+    lc.n_blocks_clustered++;
+
+    lc.unfinalized_positions.erase(lc.unfinalized_positions.begin(), lc.unfinalized_positions.begin() + n_keys);
+    lc.unfinalized_k_idx.erase(lc.unfinalized_k_idx.begin(), lc.unfinalized_k_idx.begin() + n_keys * 64);
+}
+
+// Select sparse KV indices for a query at query_pos
+uint32_t llama_lsa_bucket_cache::select_indices(
+    int32_t il,
+    int32_t query_pos,
+    const float * q_idx_64,
+    int32_t * out_indices,
+    uint32_t max_indices) {
+
+    // Stage-0 control: bypass selection, feed identity indices 0..pos through the sparse FA p================================================================================
+
+#!/usr/bin/env python3
+"""
+Distilled Latent Sparse Attention (D-LSA) Mapper Trainer & GGUF Sidecar Exporter.
+
+Trains lightweight orthogonal projection matrices W_q, W_k in R^{d_idx x in_dim}
+per full-attention layer using KL-divergence distillation against exact causal
+Grouped-Query Attention (GQA) long-range distributions, and exports a GGUF
+sidecar compatible with llama.cpp's `--lsa-projections` flag.
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import math
+import pathlib
+import sys
+import time
+from dataclasses import dataclass, field
+from typing import Dict, List, Optional, Tuple
+
+import numpy as np
+import torch
+import torch.nn as nn
+import torch.nn.functional as F
+
+try:
+    import gguf
+except ImportError:
+    # Fallback to local llama.cpp gguf-py if available in repo
+    repo_gguf = pathlib.Path(__file__).resolve().parent.parent / "llama.cpp" / "gguf-py"
+    if repo_gguf.exists():
+        sys.path.insert(0, str(repo_gguf))
+    import gguf
+
+
+@dataclass
+class DLSAHyperParams:
+    n_cluster: int = 512
+    n_sink: int = 4
+    n_b_bar: int = 8
+    n_b_max: int = 16
+    d_idx: int = 64
+    n_window: int = 512
+    top_k: int = 2048
+    top_p: int = 512
+    pool_size: int = 4
+
+
+@dataclass
+class LayerAttentionSample:
+    """
+    Holds full-attention Q and K states for one sequence at one layer.
+    q_full: [N, n_head, head_dim]
+    k_full: [N, n_head_kv, head_dim]
+    q_tail: [N, in_dim]  (concatenated RoPE tail features across KV heads)
+    k_tail: [N, in_dim]  (concatenated RoPE tail features across KV heads, matching llama-lsa.cpp)
+    """
+    q_full: torch.Tensor
+    k_full: torch.Tensor
+    q_tail: torch.Tensor
+    k_tail: torch.Tensor
+
+
+class LatentAttentionMapper(nn.Module):
+    """
+    Low-rank L2-normalized index projection matrices W_q, W_k in R^{d_idx x in_dim}.
+    Matches the exact row-major memory layout expected by llama_lsa_project_vec() in llama-lsa.cpp:
+      out[d] = sum_j W[d, j] * in[j]
+    """
+
+    def __init__(self, in_dim: int = 768, d_idx: int = 64, init_temp: float = 16.0):
+        super().__init__()
+        self.in_dim = in_dim
+        self.d_idx = d_idx
+        self.w_q = nn.Linear(in_dim, d_idx, bias=False)
+        self.w_k = nn.Linear(in_dim, d_idx, bias=False)
+        self.log_temp = nn.Parameter(torch.tensor(math.log(init_temp), dtype=torch.float32))
+
+        nn.init.orthogonal_(self.w_q.weight)
+        nn.init.orthogonal_(self.w_k.weight)
+
+    def project_q(self, x_q: torch.Tensor) -> torch.Tensor:
+        return F.normalize(self.w_q(x_q), p=2, dim=-1, eps=1e-6)
+
+    def project_k(self, x_k: torch.Tensor) -> torch.Tensor:
+        return F.normalize(self.w_k(x_k), p=2, dim=-1, eps=1e-6)
+
+    def forward(self, x_q: torch.Tensor, x_k: torch.Tensor) -> Tuple[torch.Tensor, torch.Tensor, torch.Tensor]:
+        q_idx = self.project_q(x_q)
+        k_idx = self.project_k(x_k)
+        temp = self.log_temp.exp().clamp(min=1.0, max=64.0)
+        sim_matrix = torch.matmul(q_idx, k_idx.transpose(-1, -2)) * temp
+        return sim_matrix, q_idx, k_idx
+
+    def orthogonality_loss(self) -> torch.Tensor:
+        eye = torch.eye(self.d_idx, device=self.w_q.weight.device, dtype=self.w_q.weight.dtype)
+        gram_q = torch.matmul(self.w_q.weight, self.w_q.weight.t())
+        gram_k = torch.matmul(self.w_k.weight, self.w_k.weight.t())
+        return F.mse_loss(gram_q, eye) + F.mse_loss(gram_k, eye)
+
+
+def extract_kv_tail_features(
+    q_heads: torch.Tensor,
+    k_heads: torch.Tensor,
+    in_dim: int,
+) -> Tuple[torch.Tensor, torch.Tensor]:
+    """
+    Extracts the RoPE tail features from Q and K head tensors in the exact layout used by
+    `llama_lsa_bucket_cache::sync_keys_from_kv_cache` in `src/llama-lsa.cpp`:
+      - For each KV head h in 0 .. n_head_kv - 1:
+        takes slice `[head_dim - dim_per_head : head_dim]` where `dim_per_head = in_dim // n_head_kv`.
+      - For Q (which has `n_head = n_head_kv * gqa_ratio` heads):
+        averages Q heads within each GQA group `[h * gqa_ratio : (h + 1) * gqa_ratio]`
+        and takes the corresponding `[head_dim - dim_per_head : head_dim]` slice.
+
+    Args:
+        q_heads: [N, n_head, head_dim]
+        k_heads: [N, n_head_kv, head_dim]
+        in_dim:  Total projection input dimension (must be divisible by n_head_kv).
+    Returns:
+        (q_tail, k_tail) each of shape [N, in_dim]
+    """
+    seq_len, n_head, head_dim = q_heads.shape
+    _, n_head_kv, k_head_dim = k_heads.shape
+    assert head_dim == k_head_dim, f"Head dim mismatch: {head_dim} vs {k_head_dim}"
+    assert n_head % n_head_kv == 0, f"n_head ({n_head}) must be a multiple of n_head_kv ({n_head_kv})"
+    assert in_dim % n_head_kv == 0, f"in_dim ({in_dim}) must be divisible by n_head_kv ({n_head_kv})"
+
+    dim_per_head = in_dim // n_head_kv
+    assert dim_per_head <= head_dim, f"dim_per_head ({dim_per_head}) > head_dim ({head_dim})"
+    rot_offset = head_dim - dim_per_head
+    gqa_ratio = n_head // n_head_kv
+
+    k_slice = k_heads[:, :, rot_offset:head_dim]  # [N, n_head_kv, dim_per_head]
+    k_tail = k_slice.reshape(seq_len, in_dim).contiguous()
+
+    q_grouped = q_heads.reshape(seq_len, n_head_kv, gqa_ratio, head_dim).mean(dim=2)
+    q_slice = q_grouped[:, :, rot_offset:head_dim]
+    q_tail = q_slice.reshape(seq_len, in_dim).contiguous()
+
+    return q_tail, k_tail
+
+
+def apply_rope_inplace(x: torch.Tensor, rope_dim: int, freq_base: float = 10000.0) -> torch.Tensor:
+    """
+    Applies standard Rotary Position Embedding (RoPE) to the first `rope_dim` dimensions
+    of `x` (shape `[N, n_heads, head_dim]`).
+    """
+    seq_len, _, head_dim = x.shape
+    rope_dim = min(rope_dim, head_dim)
+    if rope_dim <= 0:
+        return x
+    half = rope_dim // 2
+    inv_freq = 1.0 / (freq_base ** (torch.arange(0, half, dtype=torch.float32, device=x.device) / half))
+    positions = torch.arange(seq_len, dtype=torch.float32, device=x.device)
+    freqs = torch.outer(positions, inv_freq)  # [N, half]
+    cos = freqs.cos().unsqueeze(1)            # [N, 1, half]
+    sin = freqs.sin().unsqueeze(1)            # [N, 1, half]
+
+    x_rot = x[:, :, :rope_dim]
+    x_pass = x[:, :, rope_dim:]
+    x1 = x_rot[:, :, :half]
+    x2 = x_rot[:, :, half : 2 * half]
+    out_rot = torch.cat([x1 * cos - x2 * sin, x1 * sin + x2 * cos], dim=-1)
+    return torch.cat([out_rot, x_pass], dim=-1)
+
+
+@torch.no_grad()
+def compute_teacher_long_range_logits(
+    q_full: torch.Tensor,
+    k_full: torch.Tensor,
+    query_positions: torch.Tensor,
+    n_window: int,
+    teacher_temp: float = 1.0,
+) -> Tuple[torch.Tensor, torch.Tensor]:
+    """
+    Computes exact teacher attention log-probabilities over long-range historical tokens
+    j in [0, t - n_window) for a batch of query positions t >= n_window.
+
+    Args:
+        q_full:          [N, n_head, head_dim]
+        k_full:          [N, n_head_kv, head_dim]
+        query_positions: [B] 1D tensor of query indices (each >= n_window)
+        n_window:        Local sliding window excluded from long-range distillation
+        teacher_temp:    Softmax temperature for sharpening teacher distribution
+    Returns:
+        teacher_probs:   [B, max_hist_len] target distribution P_l(t, j)
+        valid_mask:      [B, max_hist_len] boolean mask (True where j < t - n_window)
+    """
+    _, n_head, head_dim = q_full.shape
+    _, n_head_kv, _ = k_full.shape
+    gqa_ratio = n_head // n_head_kv
+    scale = 1.0 / (math.sqrt(head_dim) * max(teacher_temp, 1e-4))
+
+    max_t = int(query_positions.max().item())
+    max_hist_len = max_t - n_window + 1
+    assert max_hist_len > 0
+
+    # Gather queries: [B, n_head_kv, gqa_ratio, head_dim]
+    q_batch = q_full[query_positions].reshape(len(query_positions), n_head_kv, gqa_ratio, head_dim)
+    # Historical keys: [max_hist_len, n_head_kv, head_dim]
+    k_hist = k_full[:max_hist_len]
+
+    # Dot product per KV head group: [B, n_head_kv, gqa_ratio, max_hist_len]
+    scores = torch.einsum("bhgd,jkd->bhgj", q_batch, k_hist)
+    # Wait: einsum above has k and h separate; we want matching KV head h!
+    scores = torch.einsum("bhgd,jhd->bhgj", q_batch, k_hist) * scale
+    # Max-pool over GQA query heads and KV heads so any head's retrieval peak is preserved
+    agg_scores = scores.amax(dim=(1, 2))  # [B, max_hist_len]
+
+    j_idx = torch.arange(max_hist_len, device=q_full.device).unsqueeze(0)  # [1, max_hist_len]
+    cutoff = (query_positions - n_window + 1).unsqueeze(1)                 # [B, 1]
+    valid_mask = j_idx < cutoff                                            # [B, max_hist_len]
+
+    masked_scores = agg_scores.masked_fill(~valid_mask, -1e9)
+    teacher_probs = F.softmax(masked_scores, dim=-1)
+    return teacher_probs, valid_mask
+
+
+def compute_dlsa_kl_loss(
+    mapper: LatentAttentionMapper,
+    sample: LayerAttentionSample,
+    query_positions: torch.Tensor,
+    n_window: int,
+    teacher_temp: float = 0.5,
+    orth_weight: float = 1e-3,
+) -> Tuple[torch.Tensor, float]:
+    """
+    Computes forward KL divergence D_KL(P_teacher || P_student) + orthogonality penalty,
+    and returns (loss, recall_at_k_estimate).
+    """
+    teacher_probs, valid_mask = compute_teacher_long_range_logits(
+        sample.q_full, sample.k_full, query_positions, n_window=n_window, teacher_temp=teacher_temp
+    )
+    max_hist_len = teacher_probs.shape[1]
+
+    q_in = sample.q_tail[query_positions]       # [B, in_dim]
+    k_in = sample.k_tail[:max_hist_len]         # [max_hist_len, in_dim]
+
+    student_logits, _, _ = mapper(q_in, k_in)   # [B, max_hist_len]
+    student_logits = student_logits.masked_fill(~valid_mask, -1e9)
+    student_log_probs = F.log_softmax(student_logits, dim=-1)
+
+    # Analytical KL(P || Q) = sum P * (log P - log Q) over valid historical positions
+    log_teacher = torch.log(teacher_probs.clamp(min=1e-12))
+    kl_per_pos = teacher_probs * (log_teacher - student_log_probs)
+    kl_per_pos = kl_per_pos.masked_fill(~valid_mask, 0.0)
+    kl_loss = kl_per_pos.sum(dim=-1).mean()
+
+    total_loss = kl_loss + orth_weight * mapper.orthogonality_loss()
+
+    # Compute Recall@K (how many of teacher's top-8 historical needles fall in student's top-64)
+    with torch.no_grad():
+        top_m = min(8, max_hist_len)
+        top_k_eval = min(64, max(16, max_hist_len // 4))
+        teacher_top_m = teacher_probs.topk(top_m, dim=-1).indices        # [B, top_m]
+        student_top_k = student_logits.topk(top_k_eval, dim=-1).indices  # [B, top_k_eval]
+        hits = (teacher_top_m.unsqueeze(-1) == student_top_k.unsqueeze(1)).any(dim=-1).float()
+        recall = float(hits.mean().item())
+
+    return total_loss, recall
+
+
+def train_layer_mapper(
+    layer_id: int,
+    samples: List[LayerAttentionSample],
+    in_dim: int,
+    hparams: DLSAHyperParams,
+    epochs: int = 15,
+    batch_queries: int = 64,
+    lr: float = 3e-3,
+    teacher_temp: float = 0.5,
+    device: str = "cpu",
+) -> Tuple[LatentAttentionMapper, Dict[str, float]]:
+    """
+    Trains a LatentAttentionMapper for a single full-attention layer.
+    """
+    mapper = LatentAttentionMapper(in_dim=in_dim, d_idx=hparams.d_idx).to(device)
+    optimizer = torch.optim.AdamW(mapper.parameters(), lr=lr, weight_decay=1e-4)
+    scheduler = torch.optim.lr_scheduler.CosineAnnealingLR(optimizer, T_max=max(1, epochs))
+
+    dev_samples = [
+        LayerAttentionSample(
+            q_full=s.q_full.to(device),
+            k_full=s.k_full.to(device),
+            q_tail=s.q_tail.to(device),
+            k_tail=s.k_tail.to(device),
+        )
+        for s in samples
+    ]
+
+    initial_loss = None
+    initial_recall = None
+    final_loss = 0.0
+    final_recall = 0.0
+
+    for epoch in range(1, epochs + 1):
+        epoch_loss = 0.0
+        epoch_recall = 0.0
+        n_steps = 0
+
+        for sample in dev_samples:
+            seq_len = sample.q_full.shape[0]
+            if seq_len <= hparams.n_window + 8:
+                continue
+
+            valid_queries = torch.arange(hparams.n_window + 8, seq_len, device=device)
+            perm = valid_queries[torch.randperm(len(valid_queries), device=device)]
+
+            for i in range(0, len(perm), batch_queries):
+                q_pos = perm[i : i + batch_queries]
+                if len(q_pos) == 0:
+                    continue
+
+                optimizer.zero_grad()
+                loss, recall = compute_dlsa_kl_loss(
+                    mapper,
+                    sample,
+                    q_pos,
+                    n_window=hparams.n_window,
+                    teacher_temp=teacher_temp,
+                )
+                loss.backward()
+                torch.nn.utils.clip_grad_norm_(mapper.parameters(), 1.0)
+                optimizer.step()
+
+                epoch_loss += float(loss.item())
+                epoch_recall += recall
+                n_steps += 1
+
+        scheduler.step()
+        avg_loss = epoch_loss / max(1, n_steps)
+        avg_recall = epoch_recall / max(1, n_steps)
+        if initial_loss is None:
+            initial_loss = avg_loss
+            initial_recall = avg_recall
+        final_loss = avg_loss
+        final_recall = avg_recall
+
+        if epoch == 1 or epoch == epochs or epoch % max(1, epochs // 3) == 0:
+            print(
+                f"  [Layer {layer_id:02d}] Epoch {epoch:02d}/{epochs:02d} | "
+                f"KL Loss: {avg_loss:.4f} | Recall@K: {avg_recall * 100:.1f}% | "
+                f"Temp: {mapper.log_temp.exp().item():.1f}"
+            )
+
+    metrics = {
+        "initial_loss": float(initial_loss or 0.0),
+        "final_loss": float(final_loss),
+        "initial_recall": float(initial_recall or 0.0),
+        "final_recall": float(final_recall),
+    }
+    return mapper.cpu(), metrics
+
+
+def dequantize_gguf_tensor(tensor: gguf.ReaderTensor) -> np.ndarray:
+    """Dequantizes a GGUF ReaderTensor to float32 numpy array."""
+    t_type = tensor.tensor_type
+    if t_type == gguf.GGMLQuantizationType.F32:
+        return np.array(tensor.data, dtype=np.float32)
+    if t_type == gguf.GGMLQuantizationType.F16:
+        return np.array(tensor.data, dtype=np.float16).astype(np.float32)
+    if hasattr(gguf, "quants") and hasattr(gguf.quants, "dequantize"):
+        return gguf.quants.dequantize(tensor.data, t_type).astype(np.float32)
+    raise ValueError(f"Unsupported GGUF tensor quantization type: {t_type}")
+
+
+def build_samples_from_gguf(
+    gguf_path: str,
+    target_layers: Optional[List[int]] = None,
+    seq_len: int = 1024,
+    n_sequences: int = 4,
+    n_window: int = 256,
+    in_dim_override: int = 0,
+    seed: int = 42,
+) -> Tuple[Dict[int, List[LayerAttentionSample]], int, DLSAHyperParams]:
+    """
+    Reads Q and K projection weights from a GGUF model file for all full-attention layers
+    and generates long-range needle-in-a-haystack calibration sequences so that W_q and W_k
+    learn the exact subspace alignment of each layer's Q/K projections under RoPE.
+    """
+    reader = gguf.GGUFReader(gguf_path)
+
+    def get_kv_int(suffix: str, default: int) -> int:
+        for field_name, field_obj in reader.fields.items():
+            if field_name.endswith(suffix):
+                retu================================================================================
+
+# План 2: Архитектура и план реализации Fused D-LSA и Adaptive Compute в `llama.cpp` одновременно под CUDA и Metal
+
+> [!IMPORTANT]
+> Данный документ полностью самодостаточен и содержит детальную спецификацию доработок `llama.cpp` / `ggml` для синхронной поддержки **Apple Metal** и **NVIDIA CUDA** (включая как Tensor Core MMA ядра, так и векторизованные декодинг-ядра `fattn-vec`).
+> - **Оригинальная статья и эталонная концепция D-LSA**: [Prefrontal-AI/latent-sparse-attention](https://github.com/Prefrontal-AI/latent-sparse-attention).
+> - **Методика обучения мапперов (проекторов $W_q, W_k$) с примерами кода**: см. [guide_training_dlsa_mappers.md](plans/guide_training_dlsa_mappers.md).
+
+---
+
+## 1. Общая архитектура интеграции в стек `llama.cpp` / `ggml`
+
+В `llama.cpp` вычисления разделены на три уровня:
+1. **Уровень графа модели (`src/models/*.cpp`, `src/llama-lsa.cpp`)**: формирует узлы `ggml_cgraph` и регистрирует входные дескрипторы `llm_graph_input_i`.
+2. **Уровень контракта оператора (`ggml/include/ggml.h`, `ggml/src/ggml.c`)**: оператор `GGML_OP_FLASH_ATTN_EXT` принимает базовые входы `src[0]=Q`, `src[1]=K`, `src[2]=V`, `src[3]=mask`, `src[4]=sinks` и **расширенный вход прямых разреженных индексов `src[5]=selected_indices`** (`GGML_TYPE_I32`), устанавливаемый через `ggml_flash_attn_ext_set_sparse_idx(cur, selected_indices)`.
+3. **Уровень аппаратных бэкендов (`ggml-metal` и `ggml-cuda`)**: исполняет фьюзированное чтение строк $K$ и $V$ по индексам из `src[5]`.
+
+```mermaid
+flowchart TD
+    subgraph GraphBuilder["1. Построение графа (src/models/*.cpp + src/llama-lsa.cpp)"]
+        LSAInp["llm_graph_input_lsa (selected_indices: I32[n_sparse_padded])"]
+        FAOp["ggml_flash_attn_ext(ctx, Q, K, V, mask=nullptr, scale)"]
+        SetIdx["ggml_flash_attn_ext_set_sparse_idx(FAOp, selected_indices) -> op->src[5]"]
+        LSAInp --> SetIdx
+        FAOp --> SetIdx
+    end
+
+    subgraph MetalBackend["2A. Бэкенд Apple Metal (ggml-metal)"]
+        MCheck["has_direct_idx = (op->src[5] != NULL)"]
+        MBind["Привязка bid_idx = get_buffer_id(op->src[5]) в слот 8"]
+        MShader["fa_vec_common.metal: чтение i11 = sparse_idx[kb*32 + col]"]
+        MCheck --> MBind --> MShader
+    end
+
+    subgraph CUDABackend["2B. Бэкенд NVIDIA CUDA (ggml-cuda)"]
+        CCheck["has_direct_idx = (dst->src[5] != nullptr)"]
+        CVec["Декодинг (Q->ne[1] <= 2): fattn-vec.cuh с прямым чтением src[5]"]
+        CMMA["Батч/GQA (Q->ne[1] > 2 или GQA > 4): fattn-mma-f16.cuh с передачей src[5] вместо compact_mask"]
+        CCheck --> CVec
+        CCheck --> CMMA
+    end
+
+    SetIdx --> MetalBackend
+    SetIdx --> CUDABackend
+```
+
+---
+
+## 2. Единый контракт оператора `GGML_OP_FLASH_ATTN_EXT` для разреженной выборки
+
+Чтобы один и тот же код модели (например, `granite.cpp`, `qwen35moe.cpp`, `llama.cpp`) одинаково работал и на Metal, и на CUDA, фиксируется следующий контракт `op->src[5]`:
+
+1. **Тип и форма тензора `src[5]` (`selected_indices`)**:
+   - Тип: `GGML_TYPE_I32`.
+   - Размерность: 1D-тензор длины `n_sparse_padded = GGML_PAD(n_sparse, 64)` (выравнивание кратно 64 одновременно удовлетворяет шагу `NCPSG = 32` в Metal и `nbatch_fa = 64` в CUDA Tensor Core MMA).
+   - Значения: валидные индексы строк KV-кэша в возрастающем порядке $[0 \dots \text{cur\_pos}]$, а неиспользуемый хвост от `n_sparse` до `n_sparse_padded` заполнен значением `-1`.
+2. **Параметры `op_params`**:
+   - `op_params[0]` (`float`): `scale`
+   - `op_params[1]` (`float`): `max_bias`
+   - `op_params[2]` (`float`): `logit_softcap`
+   - `op_params[4]` (`int32_t`): `n_kv_max_sparse = n_sparse` (устанавливается функцией `ggml_flash_attn_ext_set_sparse_idx`).
+
+---
+
+## 3. Реализация в бэкенде Apple Metal (`ggml-metal`)
+
+В бэкенде Metal поддержка прямых индексов `op->src[5]` строится вокруг векторизованного конвейера `flash_attn_ext_vec`:
+
+### 3.1. Хост-диспетчер (`ggml/src/ggml-metal/ggml-metal-ops.cpp`)
+1. **Отключение лишней аллокации workspace (`ggml_metal_op_flash_attn_ext_extra_idx`)**:
+   - Если `op->src[5] != NULL`, функция возвращает `0` байт, так как список индексов уже выделен во входном тензоре графа.
+2. **Пропуск прохода компиляции маски (`has_direct_idx`)**:
+   - В `ggml_metal_op_flash_attn_ext`:
+     ```cpp
+     const bool has_direct_idx = op->src[5] != NULL;
+     ggml_metal_buffer_id bid_idx = has_direct_idx ? ggml_metal_get_buffer_id(op->src[5]) : bid_kv_f16;
+     ```
+   - При `use_sparse && has_direct_idx` полностью пропускается запуск вспомогательного шейдера `flash_attn_ext_vec_idx` (который сканировал FP16-маску).
+   - Буфер `bid_idx` напрямую биндится в индекс `8` энкодера:
+     ```cpp
+     ggml_metal_encoder_set_buffer(enc, use_sparse ? bid_idx : bid_src0, 8);
+     ```
+
+### 3.2. Шейдер Metal (`ggml/src/ggml-metal/shaders/fa_vec_common.metal`)
+1. В начале каждого тайла `kb` потоки simd-группы коалесцентно загружают 32 индекса из `sparse_idx` в `threadgroup int shared_idx[NSG * 32]`.
+2. При итерации по строкам кэша:
+   - Если `i11 = shared_idx[col] < 0`, поток принудительно выставляет `score = -INFINITY` и пропускает чтение глобальной памяти `k` и `v`.
+   - Иначе вычисляет физическое смещение `k_ptr = k + i11 * args.nb11` и `v_ptr = v + i11 * args.nb21`, деквантуя `Q4_0 / Q4_K / Q8_0 / F16` на лету в регистрах.
+
+---
+
+## 4. Реализация в бэкенде NVIDIA CUDA (`ggml-cuda`)
+
+В `ggml-cuda` (в отличие от Metal) есть два семейства ядер Flash Attention, которые выбираются в `ggml_cuda_get_best_fattn_kernel` (`ggml/src/ggml-cuda/fattn.cu`):
+- **Путь 1 (`BEST_FATTN_KERNEL_VEC` в `fattn-vec.cuh`)**: используется для одиночного декодирования (`Q->ne[1] <= 2`), поддерживает прямое чтение квантованных `K/V` (`Q4_0`, `Q8_0`, `F16` и др.) без распаковки всего кэша в FP16.
+- **Путь 2 (`BEST_FATTN_KERNEL_MMA_F16` в `fattn-mma-f16.cuh`)**: используется на Turing/Ampere/Ada/Hopper/Blackwell при высоком коэффициенте GQA (`gqa_ratio > 4`) или батчах.
+
+Для полноценной работы Fused D-LSA на CUDA необходимо поддержать `dst->src[5]` в обоих путях:
+
+### 4.1. Критическое правило для CUDA: запрет полной деквантизации KV-кэша при разреженном декодинге
+В штатном `ggml-cuda` (`fattn-common.cuh`, `launch_fattn`) для MMA-ядра флаги `need_f16_K = true` и `need_f16_V = true` вызывают `to_fp16_cuda` на **весь** тензор `K` и `V` перед запуском ядра внимания! Если контекст равен 64K, а `K` хранится в `Q8_0`, то полная конвертация 64K строк в FP16 на каждом токене уничтожит всё ускорение D-LSA.
+**Решение:**
+- При `dst->src[5] != nullptr` и `Q->ne[1] == 1` в `ggml_cuda_get_best_fattn_kernel` (`fattn.cu`) **принудительно выбирать `BEST_FATTN_KERNEL_VEC`**, если `K` или `V` квантованы, либо использовать MMA только когда KV-кэш уже хранится в `GGML_TYPE_F16`.
+
+### 4.2. Доработка векторизованного ядра `ggml/src/ggml-cuda/fattn-vec.cuh`
+1. Расширить сигнатуру `flash_attn_ext_vec`, добавив указатель `const int32_t * __restrict__ sparse_idx_ptr`:
+   - Если `dst->src[5] != nullptr`, передавать `(const int32_t *) dst->src[5]->data` и число элементов `n_kv_max = ggml_get_op_params_i32(dst, 4)`.
+2. В цикле по строкам кэша (`fattn-vec.cuh`, строки `250-377`):
+   ```cuda
+   const int k_VKQ_max = sparse_idx ? n_sparse_padded : (KV_max ? KV_max[sequence*gridDim.x + blockIdx.x] : ne11);
+   for (int k_VKQ_0 = blockIdx.y*nthreads; k_VKQ_0 < k_VKQ_max; k_VKQ_0 += gridDim.y*nthreads) {
+       for (int i_KQ_0 = 0; i_KQ_0 < nthreads_KQ; ++i_KQ_0) {
+           const int local_slot = k_VKQ_0 + threadIdx.y*WARP_SIZE + (nthreads_KQ == WARP_SIZE ? 0 : (threadIdx.x & ~(nthreads_KQ-1))) + i_KQ_0;
+           const int phys_row   = sparse_idx ? (local_slot < k_VKQ_max ? sparse_idx[local_slot] : -1) : local_slot;
+           
+           float sum = -FLT_MAX / 2.0f;
+           if (phys_row >= 0) {
+               sum = vec_dot_KQ(K_base + phys_row * nb11, Q_reg[j], Q_i32[j], Q_ds[j]);
+               sum = warp_reduce_sum<nthreads_KQ>(sum);
+           }
+           // Далее штатный онлайн-софтмакс...
+       }
+       // И аналогично в цикле накопления V:
+       const int local_v_slot = k_VKQ_0 + threadIdx.y*WARP_SIZE + k0 + (nthreads_V == WARP_SIZE ? 0 : threadIdx.x / nthreads_V);
+       const int phys_v_row   = sparse_idx ? (local_v_slot < k_VKQ_max ? sparse_idx[local_v_slot] : -1) : local_v_slot;
+       if (phys_v_row >= 0) {
+           dequantize_V(V_base + phys_v_row * nb21, tmp, ...);
+       }
+   }
+   ```
+
+### 4.3. Доработка Tensor Core MMA ядра `ggml/src/ggml-cuda/fattn-mma-f16.cuh`
+В `fattn-mma-f16.cuh` уже реализован шаблонный параметр `bool use_sparse`, который читает массив `indices` внутри `flash_attn_ext_f16_process_tile`! Сейчас он требует наличия `mask != nullptr` и вызывает `ggml_cuda_flash_attn_ext_compact_mask`.
+Что нужно изменить:
+1. В `ggml_cuda_flash_attn_ext_mma_f16_shall_use_sparse` (`fattn.cu`):
+   ```cpp
+   const bool has_direct_idx = dst->src[5] != nullptr;
+   return GGML_CUDA_CC_IS_NVIDIA(cc) && turing_mma_available(cc) &&
+       (mask != nullptr || has_direct_idx) && n_kv_max > 0 && max_bias == 0.0f && logit_softcap == 0.0f &&
+       K->ne[1] >= std::max<int64_t>(1024, 2*n_gather);
+   ```
+2. В `launch_fattn` (`fattn-common.cuh`, строка `1102`):
+   ```cpp
+   if (use_sparse) {
+       const int32_t n_kv_max_query = ggml_get_op_params_i32(KQV, 4);
+       if (dst->src[5] != nullptr) {
+           // Прямой путь D-LSA без сканирования маски!
+           n_kv_max = dst->src[5]->ne[0];
+           KV_max.alloc(size_t(n_kv_max) + 1);
+           CUDA_CHECK(cudaMemcpyAsync(KV_max.ptr, dst->src[5]->data, n_kv_max * sizeof(int32_t), cudaMemcpyDeviceToDevice, main_stream));
+           CUDA_CHECK(cudaMemsetAsync(KV_max.ptr + n_kv_max, 0, sizeof(int32_t), main_stream)); // Или запись n_kv_max_query
+       } else {
+           // Штатный путь через compact_mask
+           ...
+       }
+   }
+   ```
+3. В `flash_attn_ext_f16` (`fattn-mma-f16.cuh`, строка `1894`):
+   Если передан прямой тензор `src[5]`, `sparse_indices` указывает прямо на `(const int *) dst->sr================================================================================
+
+# Как обучать латентные мапперы (проекторы $W_q, W_k$) для Dynamic Latent Sparse Attention (D-LSA)
+
+> [!NOTE]
+> В оригинальной работе и репозитории **[Prefrontal-AI/latent-sparse-attention](https://github.com/Prefrontal-AI/latent-sparse-attention)** детально описаны механизм иерархической кластеризации ключей методом Уорда (Algorithm 1: Ward's Hierarchical Agglomerative Clustering) и архитектура разреженной выборки корзин во время инференса. Однако вопрос того, **как именно получить и обучить низкоразмерные проекционные мапперы $W_q, W_k \in \mathbb{R}^{d_{\text{in}} \times d_{\text{idx}}}$ для уже обученной (в том числе квантованной в GGUF/AWQ/GPTQ) модели без полного претрейна**, в оригинальных материалах оставлен за кадром.
+>
+> Настоящая статья закрывает этот пробел и содержит полное математическое и практическое руководство с готовым к запуску кодом на PyTorch.
+
+---
+
+## 1. Роль мапперов в архитектуре D-LSA и почему «наивный SVD» не работает
+
+В архитектуре [Prefrontal-AI/latent-sparse-attention](https://github.com/Prefrontal-AI/latent-sparse-attention) каждый слой полного внимания снабжается парой легких линейных мапперов (индексных проекторов):
+- **Ключевой маппер** $W_k^{(l)} \in \mathbb{R}^{d_{\text{in}} \times d_{\text{idx}}}$, сжимающий конкатенированный вектор всех KV-голов токена ($d_{\text{in}} = H_{kv} \cdot d_{\text{head}}$, например $8 \times 128 = 1024$) в компактный единичный вектор на сфере $\mathbb{S}^{d_{\text{idx}}-1}$ ($d_{\text{idx}} = 64$):
+  $$\hat{k}_j = \frac{K_j W_k^{(l)}}{\|K_j W_k^{(l)}\|_2} \in \mathbb{R}^{64}$$
+- **Запросный маппер** $W_q^{(l)} \in \mathbb{R}^{d_{\text{in}} \times d_{\text{idx}}}$, сжимающий запрос текущего токена в то же самое 64-мерное сферическое пространство для быстрого поиска релевантных центроидов корзин $c_b$:
+  $$\hat{q}_i = \frac{Q_i W_q^{(l)}}{\|Q_i W_q^{(l)}\|_2} \in \mathbb{R}^{64}, \quad s_{i, b} = \langle \hat{q}_i, c_b \rangle$$
+
+### Три главные ошибки при попытке получить $W_q, W_k$ «в лоб»:
+
+1. **Ошибка 1: SVD статических матриц весов модели ($W_{\text{attn\_k}}, W_{\text{attn\_q}}$)**
+   Многие пытаются взять правые сингулярные векторы матрицы весов `blk.l.attn_k.weight`. Это **не работает**, потому что реальные ключи в трансформере проходят через сильно анизотропный `RMSNorm` с весами $\gamma$, имеют резко неравномерный спектр по каналам и, главное, поворачиваются позиционным кодированием **RoPE** ($\text{freq\_base} = 10^4 \dots 10^7$). Без учета RoPE и распределения реальных скрытых состояний $h^{(l)}$ проектор смотрит в «мертвые» направления.
+2. **Ошибка 2: Независимое сжатие $Q$ и $K$ (PCA без выравнивания подпространств)**
+   Если обучить $W_k$ сохранять дисперсию ключей $K$, а $W_q$ — дисперсию запросов $Q$ независимо друг от друга, то $k$-я ось проекции запроса $\hat{q}$ вообще не обязана совпадать по знаку и смыслу с $k$-й осью проекции ключа $\hat{k}$! Скалярное произведение $\langle \hat{q}_i, \hat{k}_j \rangle$ превращается в шум.
+3. **Ошибка 3: Коллапс размерности (Subspace Collapse) при градиентном обучении**
+   Если минимизировать только MSE или кросс-энтропию между латентным сходством $\langle \hat{q}_i, \hat{k}_j \rangle$ и весами внимания, все ключи стягиваются в узкий конус вокруг доминирующего направления (sink-моды). В результате алгоритм Уорда теряет разрешающую способность и складывает разнородные токены в одни и те же корзины.
+
+---
+
+## 2. Трехэтапный пайплайн обучения мапперов (SVD Warm-Start + InfoNCE Distillation + Whitening)
+
+Чтобы обучить идеальные мапперы для любой модели за **2–3 минуты на одном GPU / Apple Silicon MPS** без сохранения гигантских дампов активаций на диск, мы разработали послойный (streaming layer-by-layer) алгоритм:
+
+```mermaid
+flowchart TD
+    Corpus["1. Калибровочный мультидоменный корпус (1024-2048 токенов: Код + Математика + Текст)"] --> Emb["Токенизация и деквантизация входного эмбеддинга h_0"]
+    
+    subgraph LayerLoop["Последовательный цикл по слоям l = 0 ... L-1 (Streaming)"]
+        Norm["RMSNorm(h_l) -> Q_raw, K_raw, V_raw"] --> RoPE["Применение точного RoPE слоя l"]
+        RoPE --> TrueAttn["Вычисление эталонной матрицы внимания P_true = Mean_h(Softmax(Q K^T / sqrt(d) + M_causal))"]
+        TrueAttn --> Stage1["Этап 1: Аналитический SVD ковариации активаций + Procrustes выравнивание Q и K"]
+        Stage1 --> Stage2["Этап 2: Контрастивная дистилляция распределений внимания (Causal InfoNCE / KL Loss)"]
+        Stage2 --> Stage3["Этап 3: Ортонормальная регуляризация (Subspace Whitening) + Ward Cluster Loss"]
+        Stage3 --> ForwardH["Обновление h_{l+1} = h_l + Attn(h_l) + FFN(h_l) и освобождение памяти слоя l"]
+    end
+    
+    Emb --> LayerLoop
+    ForwardH --> Export["Экспорт blk.l.lsa_proj_q.weight и blk.l.lsa_proj_k.weight в FP16 Sidecar (GGUF / Safetensors)"]
+```
+
+---
+
+## 3. Математическая формулировка целевой функции
+
+### 3.1. Подготовка входов для GQA (Grouped-Query Attention)
+Пусть слой имеет $H_q$ голов запросов (например, 32) и $H_{kv}$ голов ключей/значений (например, 8), размерность головы $d_h = 128$. Коэффициент группы $G = H_q / H_{kv} = 4$.
+- Входом ключевого маппера служит конкатенация всех $H_{kv}$ голов ключа (после `RMSNorm`, до или после `RoPE` в зависимости от того, какие ключи лежат в KV-кэше раннера; в `llama.cpp` в KV-кэше лежат **пост-RoPE** ключи!):
+  $$K_{\text{in}} \in \mathbb{R}^{T \times (H_{kv} \cdot d_h)}$$
+- Входом запросного маппера служит усредненный по каждой GQA-группе вектор запроса:
+  $$Q_{\text{in}, t, g} = \frac{1}{G} \sum_{m=1}^{G} Q_{t, (g-1)G + m}, \quad Q_{\text{in}} \in \mathbb{R}^{T \times (H_{kv} \cdot d_h)}$$
+
+### 3.2. Этап 1: Согласованная спектральная инициализация (Cross-Covariance SVD)
+Вместо двух независимых PCA мы раскладываем **взаимную кросс-ковариационную матрицу** запросов и ключей на каузальных парах (или инициализируем $W_k$ главными компонентами $K_{\text{in}}^T K_{\text{in}}$, а $W_q$ — решением задачи Прокруста):
+$$C_{qk} = \sum_{i=16}^{T} \sum_{j \le i} P_{i,j}^{\text{true}} \cdot Q_{\text{in}, i}^T K_{\text{in}, j} \in \mathbb{R}^{d_{\text{in}} \times d_{\text{in}}}$$
+Разложение по сингулярным числам $U \Sigma V^T = \text{SVD}(C_{qk})$ сразу дает согласованную пару базисов:
+$$W_q^{(0)} = U_{:, :d_{\text{idx}}}, \quad W_k^{(0)} = V_{:, :d_{\text{idx}}}$$
+В этом базисе $m$-я координата $\hat{q}$ и $m$-я координата $\hat{k}$ уже сонаправлены с первого же шага!
+
+### 3.3. Этап 2: Каузальная дистилляция распределения внимания (Causal InfoNCE / KL)
+Для каждой позиции запроса $i \in [16, T)$ распределение вероятностей в латентном пространстве определяется с температурой $\tau = 0.1$:
+$$q_i^{\text{lat}} = \frac{Q_{\text{in}, i} W_q}{\|Q_{\text{in}, i} W_q\|_2 + \varepsilon}, \quad k_j^{\text{lat}} = \frac{K_{\text{in}, j} W_k}{\|K_{\text{in}, j} W_k\|_2 + \varepsilon}$$
+$$\hat{P}_{i, j} = \frac{\exp(\langle q_i^{\text{lat}}, k_j^{\text{lat}} \rangle / \tau)}{\sum_{t=0}^{i} \exp(\langle q_i^{\text{lat}}, k_t^{\text{lat}} \rangle / \tau)}, \quad j \le i$$
+Функция потерь минимизирует кросс-энтропию (эквивалентно KL-дивергенции) относительно реальной важности внимания модели $P_{i, j}^{\text{true}}$ (при этом первые $N_{\text{sink}} = 4$ токенов можно исключить из таргета дистилляции и перенормировать $P^{\text{true}}$, так как sink-токены всегда включаются в выборку безусловно!):
+$$\mathcal{L}_{\text{distill}} = -\frac{1}{T - 16} \sum_{i=16}^{T-1} \sum_{j=N_{\text{sink}}}^{i} \tilde{P}_{i, j}^{\text{true}} \log \hat{P}_{i, j}$$
+
+### 3.4. Этап 3: Сферический Whitening (защита от коллапса кластеризации Уорда)
+Чтобы векторы $\hat{k}_j$ равномерно заполняли 64-мерную сферу и алгоритм Уорда формировал сбалансированные корзины, накладывается штраф на отклонение ковариации латентных ключей от единичной матрицы:
+$$\mathcal{L}_{\text{whiten}} = \lambda_{\text{cov}} \left\| \frac{1}{T} (K^{\text{lat}})^T K^{\text{lat}} - \frac{1}{d_{\text{idx}}} I_{d_{\text{idx}}} \right\|_F^2$$
+
+---
+
+## 4. Полный эталонный код обучения мапперов (PyTorch)
+
+Ниже приведен самодостаточный, готовый к использованию скрипт, который читает любой (в том числе квантованный) GGUF-файл модели или веса HuggingFace, проводит послойное обучение мапперов с учетом RoPE и GQA и сохраняет готовый Sidecar-файл `.gguf` (а также при необходимости `.safetensors`).
+
+```python
+#!/usr/bin/env python3
+"""
+Эталонный скрипт обучения латентных мапперов (проекторов W_q, W_k) для D-LSA.
+Основано на архитектуре: https://github.com/Prefrontal-AI/latent-sparse-attention
+Поддерживает:
+  - Прямое чтение квантованных GGUF моделей (Q4_K_M, Q8_0, FP16) без загрузки всей модели в VRAM
+  - Послойный прогон (Streaming Forward Pass) с точным RoPE и GQA
+  - Cross-Covariance SVD инициализацию (согласованные оси Q и K)
+  - Sink-Free Causal InfoNCE дистилляцию + Spherical Whitening регуляризацию
+  - Оценку Recall@TopP на реальных корзинах Уорда (Ward HAC validation)
+"""
+
+import os
+import sys
+import time
+import json
+import argparse
+from pathlib import Path
+import numpy as np
+import torch
+import torch.nn as nn
+import torch.optim as optim
+
+# Подключение штатного пакета gguf из репозитория llama.cpp
+REPO_ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(REPO_ROOT / "gguf-py"))
+import gguf
+from gguf import GGUFWriter
+
+
+def rms_norm(x: torch.Tensor, weight: torch.Tensor, eps: float = 1e-5) -> torch.Tensor:
+    """Точная реализация RMSNorm."""
+    variance = x.pow(2).mean(dim=-1, keepdim=True)
+    return x * torch.rsqrt(variance + eps) * weight
+
+
+def silu(x: torch.Tensor) -> torch.Tensor:
+    return x * torch.sigmoid(x)
+
+
+def apply_rope(
+    x: torch.Tensor,
+    n_rot: int = 128,
+    freq_base: float = 10000.0,
+    rope_neox: bool = False,
+) -> torch.Tensor:
+    """
+    Применение Rotary Position Embedding (RoPE) к тензору [T, n_heads, head_dim].
+    ВАЖНО: поскольку в KV-кэше раннера хранятся пост-RoPE ключи, мапперы должны
+    обучаться именно на пост-RoPE представлениях K_rot и Q_rot!
+    """
+    seq_len, n_heads, head_dim = x.shape
+    device = x.device
+    dim = min(n_rot, head_dim)
+

@@ -1,11 +1,11 @@
 {
-  "model": "./models/Qwen3.6-35B-A3B-GGUF/Qwen3.6-35B-A3B-recurrent.gguf",
+  "model": "./models/Qwen3.6-35B-A3B-GGUF/Qwen3.6-35B-A3B-UD-Q3_K_M.gguf",
   "n_prefill": 512,
   "n_decode": 64,
   "loops": 1,
   "alpha": 0.15,
-  "vanilla": {"nll": 0.542701, "ppl": 1.72065},
+  "vanilla": {"nll": 1.76601, "ppl": 5.84747},
   "layers": [
-    {"layer": -1, "loops": 1, "alpha": 0.15, "nll": 0.844592, "ppl": 2.32703, "dnll": 0.301891, "kl": 0.233671, "top1": 0.9375, "verdict": "DIVERGENT"}
+    {"layer": -1, "loops": 1, "alpha": 0.15, "nll": 1.95416, "ppl": 7.05796, "dnll": 0.188148, "kl": 0.0590545, "top1": 0.9375, "verdict": "SENSITIVE"}
   ]
 }

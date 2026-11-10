@@ -1,0 +1,11 @@
+{
+  "model": "./models/Qwen3.6-35B-A3B-GGUF/Qwen3.6-35B-A3B-recurrent.gguf",
+  "n_prefill": 512,
+  "n_decode": 64,
+  "loops": 1,
+  "alpha": 0.15,
+  "vanilla": {"nll": 1.77414, "ppl": 5.89518},
+  "layers": [
+    {"layer": 7, "loops": 1, "alpha": 0.15, "nll": 1.97677, "ppl": 7.21938, "dnll": 0.202633, "kl": 0.0567495, "top1": 0.984375, "verdict": "SENSITIVE"}
+  ]
+}

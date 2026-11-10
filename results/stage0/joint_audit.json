@@ -4,8 +4,8 @@
   "n_decode": 64,
   "loops": 1,
   "alpha": 0.15,
-  "vanilla": {"nll": 0.542701, "ppl": 1.72065},
+  "vanilla": {"nll": 1.79984, "ppl": 6.04871},
   "layers": [
-    {"layer": -1, "loops": 1, "alpha": 0.15, "nll": 0.964573, "ppl": 2.62367, "dnll": 0.421872, "kl": 0.418133, "top1": 0.90625, "verdict": "DIVERGENT"}
+    {"layer": -1, "loops": 1, "alpha": 0.15, "nll": 1.96668, "ppl": 7.14691, "dnll": 0.166835, "kl": 0.0921283, "top1": 0.96875, "verdict": "SENSITIVE"}
   ]
 }
