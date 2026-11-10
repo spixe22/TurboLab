@@ -48,7 +48,7 @@ def wait_healthy(port: int, timeout: int = 60) -> bool:
     return False
 
 
-def start_server(model_path: str, loop_spec: str, port: int = 8089) -> subprocess.Popen:
+def start_server(model_path: str, loop_spec: str, port: int = 8089, lora_path: str = "", prefill_only: bool = False) -> subprocess.Popen:
     kill_port(port)
     time.sleep(0.5)
 
@@ -57,6 +57,16 @@ def start_server(model_path: str, loop_spec: str, port: int = 8089) -> subproces
         env["LLAMA_LOOP_LAYERS"] = loop_spec
     else:
         env["LLAMA_LOOP_LAYERS"] = "off"
+
+    if lora_path:
+        env["LLAMA_LOOP_LORA"] = lora_path
+    else:
+        env.pop("LLAMA_LOOP_LORA", None)
+
+    if prefill_only:
+        env["LLAMA_LOOP_PREFILL_ONLY"] = "1"
+    else:
+        env.pop("LLAMA_LOOP_PREFILL_ONLY", None)
 
     cmd = [
         "./llama.cpp/build/bin/llama-server",
@@ -87,7 +97,7 @@ def complete(port: int, prompt: str, max_tokens: int = 256) -> str:
         "n_predict": max_tokens,
         "temperature": 0.0,
         "seed": 42,
-        "stop": ["\ndef ", "\nclass ", "\nif __name__", "\n# Test", "```"],
+        "stop": ["\ndef ", "\nclass ", "\nif __name__", "\n# Test", "\n# The function", "\n# Example", "```"],
     }
     data = json.dumps(payload).encode("utf-8")
     req = urllib.request.Request(url, data=data, headers={"Content-Type": "application/json"})
@@ -102,6 +112,9 @@ def clean_code(prompt: str, raw_completion: str) -> str:
         code = code.split("```python")[1].split("```")[0]
     elif "```" in code:
         code = code.split("```")[1].split("```")[0]
+    for stop_str in ["\n# Test", "\n# Example", "\n# The function", "\nprint("]:
+        if stop_str in code:
+            code = code.split(stop_str)[0]
     return code
 
 
@@ -177,9 +190,12 @@ def evaluate_tasks(port: int, tasks: list, mode_name: str) -> dict:
 
 def main():
     parser = argparse.ArgumentParser(description="HumanEval Pass@1 Evaluator")
-    parser.add_argument("--vanilla-model", type=str, default="./models/Qwen3.6-35B-A3B-GGUF/Qwen3.6-35B-A3B-UD-Q3_K_M.gguf")
-    parser.add_argument("--recurrent-model", type=str, default="./models/Qwen3.6-35B-A3B-GGUF/Qwen3.6-35B-A3B-recurrent.gguf")
-    parser.add_argument("--loop-spec", type=str, default="7:1:0.15,10:1:0.15")
+    parser.add_argument("--vanilla-model", type=str, default="./models/GLM-4.7-Flash-GGUF/GLM-4.7-Flash-Q4_K_M.gguf")
+    parser.add_argument("--recurrent-model", type=str, default="./models/GLM-4.7-Flash-GGUF/GLM-4.7-Flash-Q4_K_M.gguf")
+    parser.add_argument("--loop-spec", type=str, default="16:1:0.08,22:1:0.08,24:1:0.08")
+    parser.add_argument("--lora-path", type=str, default="")
+    parser.add_argument("--prefill-only", action="store_true", help="Enable prefill-only recurrence (thinking phase only)")
+    parser.add_argument("--skip-vanilla", action="store_true", help="Skip vanilla baseline run if already evaluated")
     parser.add_argument("--n-tasks", type=int, default=20, help="Number of HumanEval tasks to evaluate")
     parser.add_argument("--port", type=int, default=8089)
     parser.add_argument("--out", type=str, default="results/stage0/humaneval_pass1_results.json")
@@ -191,21 +207,31 @@ def main():
     all_res = {}
 
     # 1. Run Vanilla Baseline
-    print("\n>>> STAGE 1: Testing Vanilla Baseline (r=0)...")
-    srv_vanilla = start_server(args.vanilla_model, loop_spec="off", port=args.port)
-    try:
-        all_res["vanilla"] = evaluate_tasks(args.port, tasks, "Vanilla Baseline")
-    finally:
-        srv_vanilla.terminate()
-        srv_vanilla.wait()
-        kill_port(args.port)
-        time.sleep(1)
+    if not args.skip_vanilla:
+        print("\n>>> STAGE 1: Testing Vanilla Baseline (r=0)...")
+        srv_vanilla = start_server(args.vanilla_model, loop_spec="off", port=args.port, lora_path="")
+        try:
+            all_res["vanilla"] = evaluate_tasks(args.port, tasks, "Vanilla Baseline")
+        finally:
+            srv_vanilla.terminate()
+            srv_vanilla.wait()
+            kill_port(args.port)
+            time.sleep(1)
+    else:
+        # Load vanilla from existing 50 tasks results if present
+        ref_path = "results/stage0/glm_humaneval_50_joint_16_22_24.json"
+        if os.path.exists(ref_path):
+            with open(ref_path) as f:
+                prev = json.load(f)
+                all_res["vanilla"] = prev["vanilla"]
+                print(f"[vanilla] Reusing {len(all_res['vanilla']['results'])} cached vanilla task results (Pass@1: {all_res['vanilla']['pass_rate_pct']}%)")
 
     # 2. Run Recurrent Model
-    print("\n>>> STAGE 2: Testing Surgically Patched Recurrent Model...")
-    srv_rec = start_server(args.recurrent_model, loop_spec=args.loop_spec, port=args.port)
+    mode_label = f"Recurrent [{args.loop_spec}]" + (f" + LoRA ({os.path.basename(args.lora_path)})" if args.lora_path else "")
+    print(f"\n>>> STAGE 2: Testing {mode_label}...")
+    srv_rec = start_server(args.recurrent_model, loop_spec=args.loop_spec, port=args.port, lora_path=args.lora_path, prefill_only=args.prefill_only)
     try:
-        all_res["recurrent"] = evaluate_tasks(args.port, tasks, f"Recurrent [{args.loop_spec}]")
+        all_res["recurrent"] = evaluate_tasks(args.port, tasks, mode_label)
     finally:
         srv_rec.terminate()
         srv_rec.wait()
