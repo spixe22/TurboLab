@@ -1,0 +1,198 @@
+{
+  "vanilla": {
+    "mode": "Vanilla Baseline",
+    "total": 15,
+    "passed": 12,
+    "pass_rate_pct": 80.0,
+    "results": [
+      {
+        "task_id": "HumanEval/0",
+        "status": "PASS",
+        "time_sec": 0.84,
+        "completion": "    for i in range(len(numbers)):\n        for j in range(i + 1, len(numbers)):\n            if abs(nu..."
+      },
+      {
+        "task_id": "HumanEval/1",
+        "status": "PASS",
+        "time_sec": 1.56,
+        "completion": "    result = []\n    current_group = []\n    depth = 0\n    for char in paren_string:\n        if char =..."
+      },
+      {
+        "task_id": "HumanEval/2",
+        "status": "PASS",
+        "time_sec": 0.29,
+        "completion": "    return number - int(number)\n\n"
+      },
+      {
+        "task_id": "HumanEval/3",
+        "status": "PASS",
+        "time_sec": 0.69,
+        "completion": "    balance = 0\n    for operation in operations:\n        balance += operation\n        if balance < 0..."
+      },
+      {
+        "task_id": "HumanEval/4",
+        "status": "PASS",
+        "time_sec": 0.64,
+        "completion": "    mean = sum(numbers) / len(numbers)\n    return sum(abs(x - mean) for x in numbers) / len(numbers)..."
+      },
+      {
+        "task_id": "HumanEval/5",
+        "status": "PASS",
+        "time_sec": 0.91,
+        "completion": "    if not numbers:\n        return []\n    result = [numbers[0]]\n    for num in numbers[1:]:\n        ..."
+      },
+      {
+        "task_id": "HumanEval/6",
+        "status": "FAIL",
+        "time_sec": 1.38,
+        "completion": "    result = []\n    current_level = 0\n    for char in paren_string:\n        if char == '(':\n        ..."
+      },
+      {
+        "task_id": "HumanEval/7",
+        "status": "PASS",
+        "time_sec": 0.34,
+        "completion": "    return [s for s in strings if substring in s]\n\n"
+      },
+      {
+        "task_id": "HumanEval/8",
+        "status": "FAIL",
+        "time_sec": 0.53,
+        "completion": "    if not numbers:\n        return (0, 1)\n    return (sum(numbers), product(numbers))\n\n"
+      },
+      {
+        "task_id": "HumanEval/9",
+        "status": "FAIL",
+        "time_sec": 0.98,
+        "completion": "    max_so_far = numbers[0]\n    result = [max_so_far]\n    for num in numbers[1:]:\n        if num > m..."
+      },
+      {
+        "task_id": "HumanEval/10",
+        "status": "PASS",
+        "time_sec": 0.96,
+        "completion": "    if not string:\n        return ''\n    for i in range(len(string)):\n        if is_palindrome(strin..."
+      },
+      {
+        "task_id": "HumanEval/11",
+        "status": "PASS",
+        "time_sec": 0.87,
+        "completion": "    result = ''\n    for i in range(len(a)):\n        if a[i] == b[i]:\n            result += '0'\n     ..."
+      },
+      {
+        "task_id": "HumanEval/12",
+        "status": "PASS",
+        "time_sec": 0.43,
+        "completion": "    if not strings:\n        return None\n    return max(strings, key=len)\n\n"
+      },
+      {
+        "task_id": "HumanEval/13",
+        "status": "PASS",
+        "time_sec": 0.46,
+        "completion": "    while b:\n        a, b = b, a % b\n    return a\n"
+      },
+      {
+        "task_id": "HumanEval/14",
+        "status": "PASS",
+        "time_sec": 0.53,
+        "completion": "    result = []\n    for i in range(len(string)):\n        result.append(string[:i+1])\n    return resu..."
+      }
+    ]
+  },
+  "recurrent": {
+    "mode": "Recurrent [7:1:0.15,10:1:0.15]",
+    "total": 15,
+    "passed": 14,
+    "pass_rate_pct": 93.33333333333333,
+    "results": [
+      {
+        "task_id": "HumanEval/0",
+        "status": "PASS",
+        "time_sec": 0.82,
+        "completion": "    for i in range(len(numbers)):\n        for j in range(i + 1, len(numbers)):\n            if abs(nu..."
+      },
+      {
+        "task_id": "HumanEval/1",
+        "status": "PASS",
+        "time_sec": 1.48,
+        "completion": "    result = []\n    current_group = []\n    depth = 0\n    for char in paren_string:\n        if char =..."
+      },
+      {
+        "task_id": "HumanEval/2",
+        "status": "PASS",
+        "time_sec": 0.26,
+        "completion": "    return number - int(number)\n\n"
+      },
+      {
+        "task_id": "HumanEval/3",
+        "status": "PASS",
+        "time_sec": 0.66,
+        "completion": "    balance = 0\n    for operation in operations:\n        balance += operation\n        if balance < 0..."
+      },
+      {
+        "task_id": "HumanEval/4",
+        "status": "PASS",
+        "time_sec": 0.58,
+        "completion": "    mean = sum(numbers) / len(numbers)\n    return sum(abs(x - mean) for x in numbers) / len(numbers)..."
+      },
+      {
+        "task_id": "HumanEval/5",
+        "status": "PASS",
+        "time_sec": 0.81,
+        "completion": "    if not numbers:\n        return []\n    result = [numbers[0]]\n    for number in numbers[1:]:\n     ..."
+      },
+      {
+        "task_id": "HumanEval/6",
+        "status": "PASS",
+        "time_sec": 1.39,
+        "completion": "    result = []\n    for group in paren_string.split():\n        count = 0\n        max_count = 0\n     ..."
+      },
+      {
+        "task_id": "HumanEval/7",
+        "status": "PASS",
+        "time_sec": 0.35,
+        "completion": "    return [s for s in strings if substring in s]\n\n"
+      },
+      {
+        "task_id": "HumanEval/8",
+        "status": "FAIL",
+        "time_sec": 0.51,
+        "completion": "    if not numbers:\n        return (0, 1)\n    return (sum(numbers), product(numbers))\n\n"
+      },
+      {
+        "task_id": "HumanEval/9",
+        "status": "PASS",
+        "time_sec": 0.89,
+        "completion": "    max_so_far = float('-inf')\n    result = []\n    for num in numbers:\n        if num > max_so_far:\n..."
+      },
+      {
+        "task_id": "HumanEval/10",
+        "status": "PASS",
+        "time_sec": 0.96,
+        "completion": "    if not string:\n        return ''\n    for i in range(len(string)):\n        if is_palindrome(strin..."
+      },
+      {
+        "task_id": "HumanEval/11",
+        "status": "PASS",
+        "time_sec": 0.83,
+        "completion": "    result = ''\n    for i in range(len(a)):\n        if a[i] == b[i]:\n            result += '0'\n     ..."
+      },
+      {
+        "task_id": "HumanEval/12",
+        "status": "PASS",
+        "time_sec": 0.43,
+        "completion": "    if not strings:\n        return None\n    return max(strings, key=len)\n\n"
+      },
+      {
+        "task_id": "HumanEval/13",
+        "status": "PASS",
+        "time_sec": 0.41,
+        "completion": "    while b:\n        a, b = b, a % b\n    return a\n\n"
+      },
+      {
+        "task_id": "HumanEval/14",
+        "status": "PASS",
+        "time_sec": 0.51,
+        "completion": "    result = []\n    for i in range(len(string)):\n        result.append(string[:i+1])\n    return resu..."
+      }
+    ]
+  }
+}
