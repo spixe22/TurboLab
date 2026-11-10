@@ -63,6 +63,8 @@ def start_server(model_path: str, loop_spec: str, port: int = 8089) -> subproces
         "-m", model_path,
         "-ngl", "99",
         "-c", "4096",
+        "-fa", "on",
+        "-t", "8",
         "--port", str(port),
         "-np", "1",
         "--no-cache-prompt",

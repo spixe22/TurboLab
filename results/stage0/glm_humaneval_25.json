@@ -1,0 +1,318 @@
+{
+  "vanilla": {
+    "mode": "Vanilla Baseline",
+    "total": 25,
+    "passed": 15,
+    "pass_rate_pct": 60.0,
+    "results": [
+      {
+        "task_id": "HumanEval/0",
+        "status": "PASS",
+        "time_sec": 1.7,
+        "completion": "    for i in range(len(numbers)):\n        for j in range(i + 1, len(numbers)):\n            if abs(nu..."
+      },
+      {
+        "task_id": "HumanEval/1",
+        "status": "PASS",
+        "time_sec": 2.44,
+        "completion": "    # Remove spaces\n    paren_string = paren_string.replace(' ', '')\n    \n    # Initialize result li..."
+      },
+      {
+        "task_id": "HumanEval/2",
+        "status": "PASS",
+        "time_sec": 0.26,
+        "completion": "    return number - int(number)\n"
+      },
+      {
+        "task_id": "HumanEval/3",
+        "status": "PASS",
+        "time_sec": 4.61,
+        "completion": "    balance = 0\n    for op in operations:\n        balance += op\n        if balance < 0:\n            ..."
+      },
+      {
+        "task_id": "HumanEval/4",
+        "status": "PASS",
+        "time_sec": 0.95,
+        "completion": "    if not numbers:\n        return 0.0\n    mean = sum(numbers) / len(numbers)\n    return sum(abs(x -..."
+      },
+      {
+        "task_id": "HumanEval/5",
+        "status": "PASS",
+        "time_sec": 4.18,
+        "completion": "    result = []\n    for i, num in enumerate(numbers):\n        result.append(num)\n        if i != len..."
+      },
+      {
+        "task_id": "HumanEval/6",
+        "status": "FAIL",
+        "time_sec": 0.29,
+        "completion": "    # Your code here\n    pass\n"
+      },
+      {
+        "task_id": "HumanEval/7",
+        "status": "PASS",
+        "time_sec": 0.45,
+        "completion": "    return [s for s in strings if substring in s]\n\n"
+      },
+      {
+        "task_id": "HumanEval/8",
+        "status": "PASS",
+        "time_sec": 0.7,
+        "completion": "    total = 0\n    product = 1\n    for num in numbers:\n        total += num\n        product *= num\n  ..."
+      },
+      {
+        "task_id": "HumanEval/9",
+        "status": "PASS",
+        "time_sec": 0.76,
+        "completion": "    result = []\n    current_max = None\n    for num in numbers:\n        if current_max is None or num..."
+      },
+      {
+        "task_id": "HumanEval/10",
+        "status": "FAIL",
+        "time_sec": 4.12,
+        "completion": "   \\\\\n   \\\\\nphp\n   \\\\\n\\\\\nphp\n\\\\\n\\\\\n\\\\\n\\\\\n\\\\\n\\\\\n\\\\\n\\\\\n\\\\\n\\\\\n\\\\\n\\\\\n\\\\\n\\\\\n\\\\\n\\\\\n\\\\\n\\\\\n\\\\\n\\\\\n\\\\\n\\\\\n\\\\\n\\\\..."
+      },
+      {
+        "task_id": "HumanEval/11",
+        "status": "FAIL",
+        "time_sec": 1.17,
+        "completion": "    # Convert strings to integers\n    int_a = int(a, 2)\n    int_b = int(b, 2)\n    # XOR operation\n  ..."
+      },
+      {
+        "task_id": "HumanEval/12",
+        "status": "PASS",
+        "time_sec": 4.08,
+        "completion": "    if not strings:\n        return None\n    longest_str = strings[0]\n    for s in strings[1:]:\n     ..."
+      },
+      {
+        "task_id": "HumanEval/13",
+        "status": "FAIL",
+        "time_sec": 4.35,
+        "completion": "    while b:\n        a, b = b, a % b\n   \\\\\n   \\\\\n   \\\\\n\\end{\\\\\n\\end{\\\\\n\\end{\\\\\n\\end\\\\\n\\end\\\\\n\\end\\\\\n..."
+      },
+      {
+        "task_id": "HumanEval/14",
+        "status": "PASS",
+        "time_sec": 0.61,
+        "completion": "    return [string[:i] for i in range(1, len(string) + 1)]\n\n"
+      },
+      {
+        "task_id": "HumanEval/15",
+        "status": "FAIL",
+        "time_sec": 0.49,
+        "completion": "    return ' '.join(str(i) for i in range(n + \\\\1))\n"
+      },
+      {
+        "task_id": "HumanEval/16",
+        "status": "FAIL",
+        "time_sec": 4.49,
+        "completion": "   \\\\\n   \\\\\n\\\\\n\\\\\n\\\\\n\\\\\n\\\\\n\\\\\n\\\\\n\\\\\n\\\\\n\\\\\n\\\\\n\\\\\n\\\\\n\\\\\n\\\\\n\\\\\n\\\\\n\\\\\n\\\\\n\\\\\n\\\\\n\\\\\n\\\\\n\\\\\n\\\\\n\\\\\n\\\\\n\\\\\n\\\\\n\\..."
+      },
+      {
+        "task_id": "HumanEval/17",
+        "status": "FAIL",
+        "time_sec": 0.41,
+        "completion": "    # Your code here\n    pass\n"
+      },
+      {
+        "task_id": "HumanEval/18",
+        "status": "FAIL",
+        "time_sec": 4.48,
+        "completion": "    # Write your code herephp\n    # Hint: Use a while loop and str.find()\n    # Example: while subst..."
+      },
+      {
+        "task_id": "HumanEval/19",
+        "status": "PASS",
+        "time_sec": 2.52,
+        "completion": "    # Map each word to its integer value\n    word_to_num = {\n        'zero': 0, 'one': 1, 'two': 2, ..."
+      },
+      {
+        "task_id": "HumanEval/20",
+        "status": "PASS",
+        "time_sec": 1.96,
+        "completion": "    # Sort the numbers\n    sorted_numbers = sorted(numbers)\n    # Initialize the closest pair\n    cl..."
+      },
+      {
+        "task_id": "HumanEval/21",
+        "status": "PASS",
+        "time_sec": 1.33,
+        "completion": "    min_val = min(numbers)\n    max_val = max(numbers)\n    if min_val == max_val:\n        return [0.0..."
+      },
+      {
+        "task_id": "HumanEval/22",
+        "status": "PASS",
+        "time_sec": 0.41,
+        "completion": "    return [x for x in values if isinstance(x, int)]\n\n"
+      },
+      {
+        "task_id": "HumanEval/23",
+        "status": "FAIL",
+        "time_sec": 3.91,
+        "completion": "   \\nphp\n   \\\\\n   \\\\\n\\\\\n\\\\\n\\\\\n\\\\\n\\\\\n\\\\\n\\\\\n\\\\\n\\\\\n\\\\\n\\\\\n\\\\\n\\\\\n\\\\\n\\\\\n\\\\\n\\\\\n\\\\\n\\\\\n\\\\\n\\\\\n\\\\\n\\\\\n\\\\\n\\\\\n\\\\\n\\..."
+      },
+      {
+        "task_id": "HumanEval/24",
+        "status": "FAIL",
+        "time_sec": 1.07,
+        "completion": "    # Write your code here\n    pass\n\n# Do not change anything below this line\\\n"
+      }
+    ]
+  },
+  "recurrent": {
+    "mode": "Recurrent [42:1:0.10]",
+    "total": 25,
+    "passed": 15,
+    "pass_rate_pct": 60.0,
+    "results": [
+      {
+        "task_id": "HumanEval/0",
+        "status": "PASS",
+        "time_sec": 25.89,
+        "completion": "    # Check if any two numbers are closer than threshold\n    for i in range(len(numbers)):\n        f..."
+      },
+      {
+        "task_id": "HumanEval/1",
+        "status": "PASS",
+        "time_sec": 19.13,
+        "completion": "    # Remove spaces\n    paren_string = paren_string.replace(' ', '')\n    \n    # Initialize result li..."
+      },
+      {
+        "task_id": "HumanEval/2",
+        "status": "PASS",
+        "time_sec": 1.58,
+        "completion": "    return number - int(number)\n"
+      },
+      {
+        "task_id": "HumanEval/3",
+        "status": "PASS",
+        "time_sec": 15.33,
+        "completion": "    balance = 0\n    for op in operations:\n        balance += op\n        if balance < 0:\n            ..."
+      },
+      {
+        "task_id": "HumanEval/4",
+        "status": "PASS",
+        "time_sec": 3.65,
+        "completion": "    if not numbers:\n        return 0.0\n\n    mean = sum(numbers) / len(numbers)\n    return sum(abs(x ..."
+      },
+      {
+        "task_id": "HumanEval/5",
+        "status": "PASS",
+        "time_sec": 13.6,
+        "completion": "    result = []\n    for i, num in enumerate(numbers):\n        result.append(num)\n        if i != len..."
+      },
+      {
+        "task_id": "HumanEval/6",
+        "status": "FAIL",
+        "time_sec": 16.69,
+        "completion": "    # Your code here\n    pass\n\n# The problem is to implement the function parse_nested_parens.\n# The..."
+      },
+      {
+        "task_id": "HumanEval/7",
+        "status": "PASS",
+        "time_sec": 1.04,
+        "completion": "    return [s for s in strings if substring in s]\n\n"
+      },
+      {
+        "task_id": "HumanEval/8",
+        "status": "PASS",
+        "time_sec": 3.31,
+        "completion": "    total = 0\n    product = 1\n    for num in numbers:\n        total += num\n        product *= num\n  ..."
+      },
+      {
+        "task_id": "HumanEval/9",
+        "status": "PASS",
+        "time_sec": 3.15,
+        "completion": "    result = []\n    current_max = None\n    for num in numbers:\n        if current_max is None or num..."
+      },
+      {
+        "task_id": "HumanEval/10",
+        "status": "FAIL",
+        "time_sec": 22.77,
+        "completion": "   \\\\\n   \\\\\nphp\n   \\\\\n\\\\\nphp\n\\\\\n\\\\\n\\\\\n\\\\\n\\\\\n\\\\\n\\\\\n\\\\\n\\\\\n\\\\\n\\\\\n\\\\\n\\\\\n\\\\\n\\\\\n\\\\\n\\\\\n\\\\\n\\\\\n\\\\\n\\\\\n\\\\\n\\\\\n\\\\..."
+      },
+      {
+        "task_id": "HumanEval/11",
+        "status": "FAIL",
+        "time_sec": 5.94,
+        "completion": "    # Convert strings to integers\n    a_int = int(a, 2)\n    b_int = int(b, 2)\n    # XOR operation\n  ..."
+      },
+      {
+        "task_id": "HumanEval/12",
+        "status": "PASS",
+        "time_sec": 15.36,
+        "completion": "    if not strings:\n        return None\n    longest_str = strings[0]\n    for s in strings:\n        i..."
+      },
+      {
+        "task_id": "HumanEval/13",
+        "status": "FAIL",
+        "time_sec": 2.71,
+        "completion": "    # Euclidean algorithm\n   \\n    while b != \\\\0:\n        a, b = b, a % b\n\\\\n    return a\n"
+      },
+      {
+        "task_id": "HumanEval/14",
+        "status": "PASS",
+        "time_sec": 4.02,
+        "completion": "    return [string[:i] for i in range(1, len(string)+1)]\n"
+      },
+      {
+        "task_id": "HumanEval/15",
+        "status": "FAIL",
+        "time_sec": 2.27,
+        "completion": "    return ' '.join(str(i) for i in range(n + \\\\1))\n"
+      },
+      {
+        "task_id": "HumanEval/16",
+        "status": "FAIL",
+        "time_sec": 8.92,
+        "completion": "   \\\\\n   \\\\\n\\\\\n\\\\\n\\\\\n\\\\\n\\\\\n\\\\\n\\\\\n\\\\\n\\\\\n\\\\\n\\\\\n\\\\\n\\\\\n\\\\\n\\\\\n\\\\\n\\\\\n\\\\\n\\\\\n\\\\\n\\\\\n\\\\\n\\\\\n\\\\\n\\\\\n\\\\\n\\\\\n\\\\\n\\\\\n\\..."
+      },
+      {
+        "task_id": "HumanEval/17",
+        "status": "FAIL",
+        "time_sec": 0.4,
+        "completion": "    # Your code here\n    pass\n"
+      },
+      {
+        "task_id": "HumanEval/18",
+        "status": "FAIL",
+        "time_sec": 3.95,
+        "completion": "    # Write your code herephp\n    # Hint: Use a while loop and the find method.\n   \\\\\n   \\\\\n\\\\\n\\\\\n\\\\..."
+      },
+      {
+        "task_id": "HumanEval/19",
+        "status": "PASS",
+        "time_sec": 3.3,
+        "completion": "    # Map each numeral to its integer value\n    numeral_to_int = {\n        'zero': 0,\n        'one':..."
+      },
+      {
+        "task_id": "HumanEval/20",
+        "status": "PASS",
+        "time_sec": 2.7,
+        "completion": "    # Sort the numbers\n    sorted_numbers = sorted(numbers)\n    # Initialize the closest pair\n    cl..."
+      },
+      {
+        "task_id": "HumanEval/21",
+        "status": "PASS",
+        "time_sec": 1.04,
+        "completion": "    min_val = min(numbers)\n    max_val = max(numbers)\n    if min_val == max_val:\n        return [0.0..."
+      },
+      {
+        "task_id": "HumanEval/22",
+        "status": "PASS",
+        "time_sec": 0.38,
+        "completion": "    return [value for value in values if isinstance(value, int)]\n\n"
+      },
+      {
+        "task_id": "HumanEval/23",
+        "status": "FAIL",
+        "time_sec": 3.86,
+        "completion": "   \\nphp\n   \\\\\n   \\\\\n\\\\\n\\\\\n\\\\\n\\\\\n\\\\\n\\\\\n\\\\\n\\\\\n\\\\\n\\\\\n\\\\\n\\\\\n\\\\\n\\\\\n\\\\\n\\\\\n\\\\\n\\\\\n\\\\\n\\\\\n\\\\\n\\\\\n\\\\\n\\\\\n\\\\\n\\\\\n\\..."
+      },
+      {
+        "task_id": "HumanEval/24",
+        "status": "FAIL",
+        "time_sec": 3.87,
+        "completion": "    # Write your code here\n    pass\n\n# Write your code here\n# Write your code here\n# Write your code..."
+      }
+    ]
+  }
+}
