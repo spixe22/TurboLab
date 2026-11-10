@@ -1,0 +1,623 @@
+{
+  "vanilla": {
+    "mode": "Vanilla Baseline",
+    "total": 50,
+    "passed": 32,
+    "pass_rate_pct": 64.0,
+    "results": [
+      {
+        "task_id": 11,
+        "status": "FAIL",
+        "time_sec": 0.42,
+        "completion": "def remove_Occ(s , ch ):\n    # Write your code here\n    pass"
+      },
+      {
+        "task_id": 12,
+        "status": "PASS",
+        "time_sec": 0.7,
+        "completion": "def sort_matrix(matrix):\n    # Write your code here\n    return sorted(matrix, key=sum) # This is a placeholder, replace with your implementation\n\n# The tests are already provided below"
+      },
+      {
+        "task_id": 14,
+        "status": "PASS",
+        "time_sec": 0.45,
+        "completion": "def find_Volume(base, height, length):\n    return base * height * length / 2"
+      },
+      {
+        "task_id": 16,
+        "status": "FAIL",
+        "time_sec": 0.37,
+        "completion": "def text_lowercase_underscore(s):\n    # Write your code here\n    pass"
+      },
+      {
+        "task_id": 17,
+        "status": "PASS",
+        "time_sec": 0.35,
+        "completion": "def square_perimeter(side_length):\n    return side_length * 4"
+      },
+      {
+        "task_id": 18,
+        "status": "FAIL",
+        "time_sec": 0.43,
+        "completion": "def remove_dirty_chars(keep_string, dirty_chars):\n    # Write your code here\n    pass"
+      },
+      {
+        "task_id": 19,
+        "status": "FAIL",
+        "time_sec": 0.37,
+        "completion": "def test_duplicate(ary):\n    # Write your code here\n    pass"
+      },
+      {
+        "task_id": 20,
+        "status": "FAIL",
+        "time_sec": 0.37,
+        "completion": "def is_woodall(n):\n    # Write your code here\n    pass"
+      },
+      {
+        "task_id": 56,
+        "status": "PASS",
+        "time_sec": 1.01,
+        "completion": "def check(n):\n    rev = int(str(n)[::-1])\n    return n == 2*rev - 1\n\n# Explanation:"
+      },
+      {
+        "task_id": 57,
+        "status": "PASS",
+        "time_sec": 1.4,
+        "completion": "def find_Max_Num(digits):\n    # Convert the list of digits to a string\n    digits_str = ''.join(map(str, digits))\n    # Sort the digits in descending order\n    sorted_digits = sorted(digits_str, reverse=True)\n    # Join the sorted digits back into a string\n    max_num_str = ''.join(sorted_digits)\n    # Convert the string back to an integer\n    return int(max_num_str)"
+      },
+      {
+        "task_id": 58,
+        "status": "PASS",
+        "time_sec": 5.78,
+        "completion": "def opposite_Signs(a , b ):\n    # Write your code here\n    return (a>0 and b<0) or (a<0 and b>0)\n# The above code is correct and passes the tests.\n# However, the problem statement says \"Write a python function to check whether the given two integers have opposite sign or not.\"\n# The provided solution is correct.\n# I will output the solution as requested.\n# The user wants the solution to be provided.\n# I will output the code block with the solution.\n# The user might be expecting the solution to be provided in a specific format.\n# I will output the code block with the solution and a brief explanation.\n# The user might be a student asking for help.\n# I will provide the solution and a brief explanation.\n# The user might be a teacher asking for a solution.\n# I will provide the solution and a brief explanation.\n# The user might be a developer asking for a solution.\n# I will provide the solution and a brief explanation.\n# The user might be a researcher asking for a solution.\n# I will provide the solution and a brief explanation.\n# The user might be a data scientist asking for a solution.\n# I will provide the solution and a brief explanation.\n# The user might be a machine learning engineer asking for a solution.\n# I will provide the solution and a brief explanation.\n# The user might be a deep learning engineer asking for a solution.\n# I will provide the solution and a brief explanation.\n# The user might be a computer vision engineer asking for a solution.\n# I will provide the solution and a brief explanation.\n# The user might be a natural language processing engineer asking for a solution.\n# I will provide the solution and a brief explanation.\n# The user might be a reinforcement learning engineer asking for a solution.\n# I will provide the solution and a brief explanation.\n# The user might be a robotics"
+      },
+      {
+        "task_id": 59,
+        "status": "PASS",
+        "time_sec": 5.78,
+        "completion": "def is_octagonal(n):\n    return n * (3 * n - 2)\n\n# The tests provided are incorrect. The correct formula for the nth octagonal number is n * (3 * n - 2). \n# The tests assert that is_octagonal(5) == 65, is_octagonal(10) == 280, and is_octagonal(15) == 645.\n# Let's verify:\n# For n=5: 5 * (3*5 - 2) = 5 * (15 - 2) = 5 * 13 = 65. Correct.\n# For n=10: 10 * (3*10 - 2) = 10 * (30 - 2) = 10 * 28 = 280. Correct.\n# For n=15: 15 * (3*15 - 2) = 15 * (45 - 2) = 15 * 43 = 645. Correct.\n# So the function is correct and the tests are correct.\n\n# However, the problem statement says \"Your code should satisfy these tests\"."
+      },
+      {
+        "task_id": 61,
+        "status": "PASS",
+        "time_sec": 12.28,
+        "completion": "def count_Substrings(s):\n    n = len(s)\n    count = 0\n    for i in range(n):\n        sum_digits = 0\n        for j in range(i, n):\n            sum_digits += int(s[j])\n            if sum_digits == (j - i + 1):\n                count += 1\n    return count\n\n# The provided solution seems to be correct and passes the given tests.\n# However, the problem statement says \"Write a python function to count the number of substrings with the sum of digits equal to their length.\""
+      },
+      {
+        "task_id": 62,
+        "status": "PASS",
+        "time_sec": 2.09,
+        "completion": "def smallest_num(our_list):\n    # Write your code here\n    return min(our_list)"
+      },
+      {
+        "task_id": 63,
+        "status": "FAIL",
+        "time_sec": 0.62,
+        "completion": "def max_difference(available_pairs):\n    # Write your code here\n    pass"
+      },
+      {
+        "task_id": 64,
+        "status": "PASS",
+        "time_sec": 0.81,
+        "completion": "def subject_marks(grades):\n    return sorted(grades, key=lambda x: x[1])"
+      },
+      {
+        "task_id": 65,
+        "status": "PASS",
+        "time_sec": 2.26,
+        "completion": "def recursive_list_sum(outer_list):\n    total = 0\n    for element in outer_list:\n        if isinstance(element, list):\n            total += recursive_list_sum(element)\n        else:\n            total += element\n    return total"
+      },
+      {
+        "task_id": 66,
+        "status": "PASS",
+        "time_sec": 1.18,
+        "completion": "def pos_count(positive_numbers):\n    count = 0\n    for num in positive_numbers:\n        if num > 0:\n            count += 1\n    return count"
+      },
+      {
+        "task_id": 67,
+        "status": "FAIL",
+        "time_sec": 0.71,
+        "completion": "def bell_number(n):\n    # Write your code here\n    pass"
+      },
+      {
+        "task_id": 68,
+        "status": "FAIL",
+        "time_sec": 1.89,
+        "completion": "def is_Monotonic(arry):\n    # Write your code here\n    pass"
+      },
+      {
+        "task_id": 69,
+        "status": "PASS",
+        "time_sec": 2.74,
+        "completion": "def is_sublist(outer, inner):\n    # Check if inner is empty\n    if not inner:\n        return True\n    \n    # Iterate through outer list\n    for i in range(len(outer) - len(inner) + 1):\n        # Check if sublist matches\n        if outer[i:i+len(inner)] == inner:\n            return True\n    \n    return False"
+      },
+      {
+        "task_id": 70,
+        "status": "FAIL",
+        "time_sec": 1.16,
+        "completion": "def get_equal(sequences):\n    # Write your code here\n    pass"
+      },
+      {
+        "task_id": 71,
+        "status": "PASS",
+        "time_sec": 2.59,
+        "completion": "def comb_sort(ary):\n    n = len(ary)\n    gap = n\n    shrink = 1.3\n    sorted = False\n\n    while not sorted:\n        gap = int(gap / shrink)\n        if gap <= 1:\n            gap = 1\n            sorted = True\n        i = 0\n        while i + gap < n:\n            if ary[i] > ary[i + gap]:\n                ary[i], ary[i + gap] = ary[i + gap], ary[i]\n                sorted = False\n            i += 1\n    return ary\n\n# The tests are already provided in the prompt. \n# We just need to ensure the function passes them."
+      },
+      {
+        "task_id": 72,
+        "status": "PASS",
+        "time_sec": 1.95,
+        "completion": "def dif_Square(n):\n    # Write your code here\n    # Return True if n can be represented as difference of two squares else False\n    # Hint: n = a^2 - b^2 = (a+b)(a-b)\n    # So n must be odd or divisible by 4\n    if n % 2 == 1 or n % 4 == 0:\n        return True\n    else:\n        return False\n# The tests are already provided"
+      },
+      {
+        "task_id": 74,
+        "status": "PASS",
+        "time_sec": 2.03,
+        "completion": "def is_samepatterns(patterns, strings):\n    # Write your code here\n    if len(patterns)!=len(strings):\n        return False\n    pattern_map={}\n    string_map={}\n    for p,s in zip(patterns,strings):\n        if p in pattern_map:\n            if pattern_map[p]!=s:\n                return False\n        else:\n            pattern_map[p]=s\n        if s in string_map:\n            if string_map[s]!=p:\n                return False\n        else:\n            string_map[s]=p\n    return True"
+      },
+      {
+        "task_id": 75,
+        "status": "PASS",
+        "time_sec": 0.88,
+        "completion": "def find_tuples(outer_list, k):\n    result = []\n    for tup in outer_list:\n        if all(x % k == 0 for x in tup):\n            result.append(tup)\n    return result"
+      },
+      {
+        "task_id": 77,
+        "status": "PASS",
+        "time_sec": 0.46,
+        "completion": "def is_Diff(num):\n    return num % 11 == 0"
+      },
+      {
+        "task_id": 79,
+        "status": "PASS",
+        "time_sec": 0.4,
+        "completion": "def word_len(word):\n    return len(word) % 2 != 0"
+      },
+      {
+        "task_id": 80,
+        "status": "FAIL",
+        "time_sec": 0.35,
+        "completion": "def tetrahedral_number(n ):\n    # Your code here\n    pass"
+      },
+      {
+        "task_id": 82,
+        "status": "PASS",
+        "time_sec": 0.49,
+        "completion": "import math\n\ndef volume_sphere(radius):\n    return (4/3) * math.pi * (radius ** 3)"
+      },
+      {
+        "task_id": 83,
+        "status": "FAIL",
+        "time_sec": 6.86,
+        "completion": "def get_Char(s):\n    # Write your code here\n    total = 0\n    for char in s:\n        total += ord(char)\n    return chr(total % 26 + ord('a'))\n\n# The tests are already provided in the prompt."
+      },
+      {
+        "task_id": 84,
+        "status": "FAIL",
+        "time_sec": 2.57,
+        "completion": "def sequence(n):\n    # Write your code here\n    pass\n\n# The sequence is defined as:\n# S(1) = 1\n# S(n) = S(S(n-1)) + S(n - S(n-1))\n# For n > 1\n\n# We need to implement the function to return the nth number in the sequence.\n\n# We can use memoization to store computed values to avoid recomputation.\n\n# Let's implement the function.\n\ndef sequence(n):\n    # Initialize a list to store the sequence values\n    seq = [0] * (n + 1)\n    seq[1] = 1\n    for i in range(2, n + 1):\n        seq[i] = seq[seq[i-1]] + seq[i - seq[i-1]]\n    return seq[n]\n\n# The tests:"
+      },
+      {
+        "task_id": 85,
+        "status": "PASS",
+        "time_sec": 0.51,
+        "completion": "import math\n\ndef surfacearea_sphere(radius):\n    return 4 * math.pi * radius ** 2"
+      },
+      {
+        "task_id": 86,
+        "status": "PASS",
+        "time_sec": 1.56,
+        "completion": "def centered_hexagonal_number(n):\n    return 3*n*(n-1)+1\n\n# Explanation:\n# The centered hexagonal numbers are given by the formula: 3n(n-1)+1\n# For n=10: 3*10*9+1 = 271\n# For n=2: 3*2*1+1 = 7\n# For n=9: 3*9*8+1 = 217"
+      },
+      {
+        "task_id": 87,
+        "status": "FAIL",
+        "time_sec": 1.44,
+        "completion": "def merge_dictionaries_three(d1, d2, d3):\n    merged = {}\n    for d in [d1, d2, d3]:\n        for key, value in d.items():\n            merged[key] = value\n    return merged\n\n# The tests are already provided in the prompt."
+      },
+      {
+        "task_id": 88,
+        "status": "PASS",
+        "time_sec": 1.0,
+        "completion": "def freq_count(lst):\n    freq = {}\n    for i in lst:\n        if i in freq:\n            freq[i] += 1\n        else:\n            freq[i] = 1\n    return freq"
+      },
+      {
+        "task_id": 89,
+        "status": "PASS",
+        "time_sec": 1.55,
+        "completion": "def closest_num(n):\n    return n-1\n\n# Explanation:\n# The problem asks for the \"closest smaller number than n\". \n# The closest smaller number to any integer n is simply n-1.\n# This function returns n-1 directly. \n# The provided tests are satisfied because:\n# - closest_num(11) returns 10\n# - closest_num(7) returns 6\n# - closest_num(12) returns 11"
+      },
+      {
+        "task_id": 90,
+        "status": "PASS",
+        "time_sec": 0.72,
+        "completion": "def len_log(phrase):\n    max_len = 0\n    for word in phrase:\n        if len(word) > max_len:\n            max_len = len(word)\n    return max_len"
+      },
+      {
+        "task_id": 91,
+        "status": "PASS",
+        "time_sec": 0.54,
+        "completion": "def find_substring(list_of_strings, substring):\n    for s in list_of_strings:\n        if substring in s:\n            return True\n    return False"
+      },
+      {
+        "task_id": 92,
+        "status": "FAIL",
+        "time_sec": 0.41,
+        "completion": "def is_undulating(undulating_number):\n    # Write your code here\n    pass"
+      },
+      {
+        "task_id": 93,
+        "status": "PASS",
+        "time_sec": 0.57,
+        "completion": "def power(a, b):\n    result = 1\n    for i in range(b):\n        result *= a\n    return result"
+      },
+      {
+        "task_id": 94,
+        "status": "FAIL",
+        "time_sec": 0.43,
+        "completion": "def index_minimum(people):\n    # Write your code here\n    pass"
+      },
+      {
+        "task_id": 95,
+        "status": "FAIL",
+        "time_sec": 0.39,
+        "completion": "def Find_Min_Length(outer_list):\n    # Write your code here\n    pass"
+      },
+      {
+        "task_id": 96,
+        "status": "PASS",
+        "time_sec": 5.78,
+        "completion": "def divisor(n):\n    count = 0\n    for i in range(1, n+1):\n        if n % i == 0:\n            count += 1\n    return count"
+      },
+      {
+        "task_id": 97,
+        "status": "PASS",
+        "time_sec": 1.0,
+        "completion": "def frequency_lists(outer_list):\n    freq = {}\n    for inner_list in outer_list:\n        for element in inner_list:\n            if element in freq:\n                freq[element] += 1\n            else:\n                freq[element] = 1\n    return freq"
+      },
+      {
+        "task_id": 98,
+        "status": "PASS",
+        "time_sec": 0.6,
+        "completion": "import math\n\ndef multiply_num(numbers):\n    product = 1\n    for num in numbers:\n        product *= num\n    return product / len(numbers)"
+      },
+      {
+        "task_id": 99,
+        "status": "PASS",
+        "time_sec": 0.85,
+        "completion": "def decimal_to_binary(n):\n    if n == 0:\n        return '0'\n    binary = ''\n    while n > 0:\n        binary = str(n % 2) + binary\n        n //= 2\n    return binary"
+      },
+      {
+        "task_id": 100,
+        "status": "FAIL",
+        "time_sec": 0.37,
+        "completion": "def next_smallest_palindrome(n):\n    # Write your code here\n    pass"
+      },
+      {
+        "task_id": 101,
+        "status": "FAIL",
+        "time_sec": 0.42,
+        "completion": "def kth_element(ary, k):\n    # Write your code here\n    pass"
+      },
+      {
+        "task_id": 102,
+        "status": "PASS",
+        "time_sec": 0.84,
+        "completion": "def snake_to_camel(snake_str):\n    components = snake_str.split('_')\n    # Capitalize the first letter of each component\n    components = [component.capitalize() for component in components]\n    # Join the components together\n    return ''.join(components)"
+      }
+    ]
+  },
+  "recurrent": {
+    "mode": "Recurrent [16:1:0.08,24:1:0.08] + LoRA (lora_py_16_24_scale01.bin) (Prefill-Only)",
+    "total": 50,
+    "passed": 32,
+    "pass_rate_pct": 64.0,
+    "results": [
+      {
+        "task_id": 11,
+        "status": "FAIL",
+        "time_sec": 0.42,
+        "completion": "def remove_Occ(s , ch ):\n    # Write your code here\n    pass"
+      },
+      {
+        "task_id": 12,
+        "status": "PASS",
+        "time_sec": 0.89,
+        "completion": "def sort_matrix(matrix):\n    # Write your code here\n    return sorted(matrix, key=sum) # This is a placeholder, replace with your implementation\n\n# The tests are already provided below"
+      },
+      {
+        "task_id": 14,
+        "status": "PASS",
+        "time_sec": 0.73,
+        "completion": "def find_Volume(base, height, length):\n    return base * height * length / 2"
+      },
+      {
+        "task_id": 16,
+        "status": "FAIL",
+        "time_sec": 0.42,
+        "completion": "def text_lowercase_underscore(s):\n    # Write your code here\n    pass"
+      },
+      {
+        "task_id": 17,
+        "status": "PASS",
+        "time_sec": 0.35,
+        "completion": "def square_perimeter(side_length):\n    return side_length * 4"
+      },
+      {
+        "task_id": 18,
+        "status": "FAIL",
+        "time_sec": 0.43,
+        "completion": "def remove_dirty_chars(keep_string, dirty_chars):\n    # Write your code here\n    pass"
+      },
+      {
+        "task_id": 19,
+        "status": "FAIL",
+        "time_sec": 0.38,
+        "completion": "def test_duplicate(ary):\n    # Write your code here\n    pass"
+      },
+      {
+        "task_id": 20,
+        "status": "FAIL",
+        "time_sec": 0.37,
+        "completion": "def is_woodall(n):\n    # Write your code here\n    pass"
+      },
+      {
+        "task_id": 56,
+        "status": "PASS",
+        "time_sec": 1.1,
+        "completion": "def check(n):\n    rev = int(str(n)[::-1])\n    return n == 2*rev - 1\n\n# Explanation:"
+      },
+      {
+        "task_id": 57,
+        "status": "PASS",
+        "time_sec": 1.38,
+        "completion": "def find_Max_Num(digits):\n    # Convert the list of digits to a string\n    digits_str = ''.join(map(str, digits))\n    # Sort the digits in descending order\n    sorted_digits = sorted(digits_str, reverse=True)\n    # Join the sorted digits back into a string\n    max_num_str = ''.join(sorted_digits)\n    # Convert the string back to an integer\n    return int(max_num_str)"
+      },
+      {
+        "task_id": 58,
+        "status": "PASS",
+        "time_sec": 5.7,
+        "completion": "def opposite_Signs(a , b ):\n    # Write your code here\n    return (a>0 and b<0) or (a<0 and b>0)\n# The above code is correct and passes the tests.\n# However, the problem statement says \"Write a python function to check whether the given two integers have opposite sign or not.\"\n# The provided solution is correct.\n# I will output the solution as requested.\n# The user wants the solution to be provided.\n# I will output the code block with the solution.\n# The user might be expecting the solution to be provided in a specific format.\n# I will output the code block with the solution.\n# The user might be expecting the solution to be provided in a specific format.\n# I will output the code block with the solution.\n# The user might be expecting the solution to be provided in a specific format.\n# I will output the code block with the solution.\n# The user might be expecting the solution to be provided in a specific format.\n# I will output the code block with the solution.\n# The user might be expecting the solution to be provided in a specific format.\n# I will output the code block with the solution.\n# The user might be expecting the solution to be provided in a specific format.\n# I will output the code block with the solution.\n# The user might be expecting the solution to be provided in a specific format.\n# I will output the code block with the solution.\n# The user might be expecting the solution to be provided in a specific format.\n# I will output the code block with the solution.\n# The user might be expecting the solution to be provided in a specific format.\n# I will output the code block with the solution.\n# The user might be expecting the solution to be provided in a specific format.\n# I will output the code block with the solution.\n# The user might be expecting the solution to"
+      },
+      {
+        "task_id": 59,
+        "status": "PASS",
+        "time_sec": 5.46,
+        "completion": "def is_octagonal(n):\n    return n * (3 * n - 2)\n\n# The tests are already provided in the prompt."
+      },
+      {
+        "task_id": 61,
+        "status": "PASS",
+        "time_sec": 5.51,
+        "completion": "def count_Substrings(s):\n    n = len(s)\n    count = 0\n    for i in range(n):\n        sum_digits = 0\n        for j in range(i, n):\n            sum_digits += int(s[j])\n            if sum_digits == (j - i + 1):\n                count += 1\n    return count\n\n# The provided solution seems to be correct and passes the given tests.\n# However, the problem statement says \"Write a python function to count the number of substrings with the sum of digits equal to their length.\""
+      },
+      {
+        "task_id": 62,
+        "status": "PASS",
+        "time_sec": 0.67,
+        "completion": "def smallest_num(our_list):\n    # Write your code here\n    return min(our_list) # This is a placeholder, replace with your code\n\n# The tests are already provided below"
+      },
+      {
+        "task_id": 63,
+        "status": "FAIL",
+        "time_sec": 0.41,
+        "completion": "def max_difference(available_pairs):\n    # Write your code here\n    pass"
+      },
+      {
+        "task_id": 64,
+        "status": "PASS",
+        "time_sec": 0.43,
+        "completion": "def subject_marks(grades):\n    return sorted(grades, key=lambda x: x[1])"
+      },
+      {
+        "task_id": 65,
+        "status": "PASS",
+        "time_sec": 0.87,
+        "completion": "def recursive_list_sum(outer_list):\n    total = 0\n    for element in outer_list:\n        if isinstance(element, list):\n            total += recursive_list_sum(element)\n        else:\n            total += element\n    return total"
+      },
+      {
+        "task_id": 66,
+        "status": "PASS",
+        "time_sec": 0.68,
+        "completion": "def pos_count(positive_numbers):\n    count = 0\n    for num in positive_numbers:\n        if num > 0:\n            count += 1\n    return count"
+      },
+      {
+        "task_id": 67,
+        "status": "FAIL",
+        "time_sec": 0.41,
+        "completion": "def bell_number(n):\n    # Write your code here\n    pass"
+      },
+      {
+        "task_id": 68,
+        "status": "FAIL",
+        "time_sec": 0.39,
+        "completion": "def is_Monotonic(ary):\n    # Write your code here\n    pass"
+      },
+      {
+        "task_id": 69,
+        "status": "PASS",
+        "time_sec": 1.2,
+        "completion": "def is_sublist(outer, inner):\n    # Check if inner is empty\n    if not inner:\n        return True\n    \n    # Iterate through outer list\n    for i in range(len(outer) - len(inner) + 1):\n        # Check if sublist matches\n        if outer[i:i+len(inner)] == inner:\n            return True\n    \n    return False"
+      },
+      {
+        "task_id": 70,
+        "status": "FAIL",
+        "time_sec": 0.39,
+        "completion": "def get_equal(sequences):\n    # Write your code here\n    pass"
+      },
+      {
+        "task_id": 71,
+        "status": "PASS",
+        "time_sec": 2.41,
+        "completion": "def comb_sort(ary):\n    n = len(ary)\n    gap = n\n    shrink = 1.3\n    sorted = False\n\n    while not sorted:\n        gap = int(gap / shrink)\n        if gap <= 1:\n            gap = 1\n            sorted = True\n        i = 0\n        while i + gap < n:\n            if ary[i] > ary[i + gap]:\n                ary[i], ary[i + gap] = ary[i + gap], ary[i]\n                sorted = False\n            i += 1\n    return ary\n\n# The tests are already provided in the prompt. \n# We just need to ensure the function passes them."
+      },
+      {
+        "task_id": 72,
+        "status": "PASS",
+        "time_sec": 1.51,
+        "completion": "def dif_Square(n):\n    # Write your code here\n    # Return True if n can be represented as difference of two squares else False\n    # Hint: n = a^2 - b^2 = (a+b)(a-b)\n    # So n must be odd or divisible by 4\n    if n % 2 == 1 or n % 4 == 0:\n        return True\n    else:\n        return False\n# The tests are already provided"
+      },
+      {
+        "task_id": 74,
+        "status": "PASS",
+        "time_sec": 1.62,
+        "completion": "def is_samepatterns(patterns, strings):\n    # Write your code here\n    if len(patterns)!=len(strings):\n        return False\n    pattern_map={}\n    string_map={}\n    for p,s in zip(patterns,strings):\n        if p in pattern_map:\n            if pattern_map[p]!=s:\n                return False\n        else:\n            pattern_map[p]=s\n        if s in string_map:\n            if string_map[s]!=p:\n                return False\n        else:\n            string_map[s]=p\n    return True"
+      },
+      {
+        "task_id": 75,
+        "status": "PASS",
+        "time_sec": 0.76,
+        "completion": "def find_tuples(outer_list, k):\n    result = []\n    for tup in outer_list:\n        if all(x % k == 0 for x in tup):\n            result.append(tup)\n    return result"
+      },
+      {
+        "task_id": 77,
+        "status": "PASS",
+        "time_sec": 0.36,
+        "completion": "def is_Diff(num):\n    return num % 11 == 0"
+      },
+      {
+        "task_id": 79,
+        "status": "PASS",
+        "time_sec": 0.39,
+        "completion": "def word_len(word):\n    return len(word) % 2 != 0"
+      },
+      {
+        "task_id": 80,
+        "status": "FAIL",
+        "time_sec": 0.37,
+        "completion": "def tetrahedral_number(n ):\n    # Your code here\n    pass"
+      },
+      {
+        "task_id": 82,
+        "status": "PASS",
+        "time_sec": 0.52,
+        "completion": "import math\n\ndef volume_sphere(radius):\n    return (4/3) * math.pi * (radius ** 3)"
+      },
+      {
+        "task_id": 83,
+        "status": "FAIL",
+        "time_sec": 5.52,
+        "completion": "def get_Char(s):\n    # Write your code here\n    total = 0\n    for char in s:\n        total += ord(char)\n    return chr(total % 26 + ord('a'))\n\n# The tests are already provided in the prompt."
+      },
+      {
+        "task_id": 84,
+        "status": "FAIL",
+        "time_sec": 2.61,
+        "completion": "def sequence(n):\n    # Write your code here\n    pass\n\n# The sequence is defined as:\n# S(1) = 1\n# S(n) = S(S(n-1)) + S(n - S(n-1))\n# For n > 1\n\n# We need to implement the function to return the nth number in the sequence.\n\n# We can use memoization to store computed values to avoid recomputation.\n\n# Let's implement the function.\n\ndef sequence(n):\n    # Initialize a list to store the sequence values\n    seq = [0] * (n + 1)\n    seq[1] = 1\n    for i in range(2, n + 1):\n        seq[i] = seq[seq[i-1]] + seq[i - seq[i-1]]\n    return seq[n]\n\n# The tests:"
+      },
+      {
+        "task_id": 85,
+        "status": "PASS",
+        "time_sec": 0.48,
+        "completion": "import math\n\ndef surfacearea_sphere(radius):\n    return 4 * math.pi * radius ** 2"
+      },
+      {
+        "task_id": 86,
+        "status": "PASS",
+        "time_sec": 1.6,
+        "completion": "def centered_hexagonal_number(n):\n    return 3*n*(n-1)+1\n\n# Explanation:\n# The centered hexagonal numbers are given by the formula: 3n(n-1)+1\n# For n=10: 3*10*9+1 = 271\n# For n=2: 3*2*1+1 = 7\n# For n=9: 3*9*8+1 = 217"
+      },
+      {
+        "task_id": 87,
+        "status": "FAIL",
+        "time_sec": 2.66,
+        "completion": "def merge_dictionaries_three(d1, d2, d3):\n    merged = {}\n    for d in [d1, d2, d3]:\n        for key, value in d.items():\n            merged[key] = value\n    return merged\n\n# The tests are already provided in the prompt."
+      },
+      {
+        "task_id": 88,
+        "status": "PASS",
+        "time_sec": 1.17,
+        "completion": "def freq_count(lst):\n    freq = {}\n    for i in lst:\n        if i in freq:\n            freq[i] += 1\n        else:\n            freq[i] = 1\n    return freq"
+      },
+      {
+        "task_id": 89,
+        "status": "PASS",
+        "time_sec": 1.67,
+        "completion": "def closest_num(n):\n    return n-1\n\n# Explanation:\n# The problem asks for the \"closest smaller number than n\". \n# The closest smaller number to any integer n is simply n-1.\n# This function returns n-1 directly. \n# The provided tests are satisfied because:\n# - closest_num(11) returns 10\n# - closest_num(7) returns 6\n# - closest_num(12) returns 11"
+      },
+      {
+        "task_id": 90,
+        "status": "PASS",
+        "time_sec": 0.81,
+        "completion": "def len_log(phrase):\n    max_len = 0\n    for word in phrase:\n        if len(word) > max_len:\n            max_len = len(word)\n    return max_len"
+      },
+      {
+        "task_id": 91,
+        "status": "PASS",
+        "time_sec": 0.7,
+        "completion": "def find_substring(list_of_strings, substring):\n    for s in list_of_strings:\n        if substring in s:\n            return True\n    return False"
+      },
+      {
+        "task_id": 92,
+        "status": "FAIL",
+        "time_sec": 0.43,
+        "completion": "def is_undulating(undulating_number):\n    # Write your code here\n    pass"
+      },
+      {
+        "task_id": 93,
+        "status": "PASS",
+        "time_sec": 2.69,
+        "completion": "def power(a, b):\n    result = 1\n    for i in range(b):\n        result *= a\n    return result"
+      },
+      {
+        "task_id": 94,
+        "status": "FAIL",
+        "time_sec": 0.95,
+        "completion": "def index_minimum(people):\n    # Write your code here\n    pass"
+      },
+      {
+        "task_id": 95,
+        "status": "FAIL",
+        "time_sec": 0.42,
+        "completion": "def Find_Min_Length(outer_list):\n    # Write your code here\n    pass"
+      },
+      {
+        "task_id": 96,
+        "status": "PASS",
+        "time_sec": 8.61,
+        "completion": "def divisor(n):\n    count = 0\n    for i in range(1, n+1):\n        if n % i == 0:\n            count += 1\n    return count"
+      },
+      {
+        "task_id": 97,
+        "status": "PASS",
+        "time_sec": 1.33,
+        "completion": "def frequency_lists(outer_list):\n    freq = {}\n    for inner_list in outer_list:\n        for element in inner_list:\n            if element in freq:\n                freq[element] += 1\n            else:\n                freq[element] = 1\n    return freq"
+      },
+      {
+        "task_id": 98,
+        "status": "PASS",
+        "time_sec": 1.49,
+        "completion": "import math\n\ndef multiply_num(numbers):\n    product = 1\n    for num in numbers:\n        product *= num\n    return product / len(numbers)"
+      },
+      {
+        "task_id": 99,
+        "status": "PASS",
+        "time_sec": 1.42,
+        "completion": "def decimal_to_binary(n):\n    if n == 0:\n        return '0'\n    binary = ''\n    while n > 0:\n        binary = str(n % 2) + binary\n        n //= 2\n    return binary"
+      },
+      {
+        "task_id": 100,
+        "status": "FAIL",
+        "time_sec": 8.83,
+        "completion": "def next_smallest_palindrome(n):\n    # Convert the integer to a string for easier manipulation\n    s = str(n)\n    length = len(s)\n    \n    # If the number is a single digit, the next palindrome is n+1\n    if length == 1:\n        return n + 1\n    \n    # For numbers with more than one digit, we need to find the next palindrome\n    # We'll use a helper function to generate the next palindrome\n    # The approach is to take the left half, mirror it to the right, and check if it's greater than n\n    # If not, we increment the left half and mirror again\n    \n    # Helper function to generate the next palindrome\n    def generate_next_palindrome(left_half):\n        # Mirror the left half to the right half\n        palindrome = left_half + left_half[::-1]\n        # If the palindrome is greater than the original number, return it\n        if int(palindrome) > n:\n            return int(palindrome)\n        else:\n            # Increment the left half and mirror again\n            new_left_half = str(int(left_half) + 1)\n            # If the length of the new left half is greater than the original left half, we need to handle carry\n            if len(new_left_half) > len(left_half):\n                # For odd length numbers, the middle digit is included in the left half\n                # For even length numbers, the left half is exactly half the length\n                # We need to adjust the palindrome accordingly\n                # For example, 999 -> 1001\n                # The left half becomes 10, and the palindrome becomes 1001\n                # For 9999 -> 10001\n                # The left half becomes 10, and the palindrome becomes 10001\n                # For 99999 -> 100001\n                # The left half becomes"
+      },
+      {
+        "task_id": 101,
+        "status": "FAIL",
+        "time_sec": 1.02,
+        "completion": "def kth_element(ary, k):\n    # Write your code here\n    pass"
+      },
+      {
+        "task_id": 102,
+        "status": "PASS",
+        "time_sec": 1.64,
+        "completion": "def snake_to_camel(snake_str):\n    components = snake_str.split('_')\n    # Capitalize the first letter of each component\n    components = [component.capitalize() for component in components]\n    # Join the components together\n    return ''.join(components)"
+      }
+    ]
+  },
+  "comparison": {
+    "gained_tasks": [],
+    "lost_tasks": [],
+    "net_gain": 0
+  }
+}
