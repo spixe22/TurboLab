@@ -1,0 +1,50 @@
+{
+  "model": "./models/Qwen3.6-35B-A3B-GGUF/Qwen3.6-35B-A3B-recurrent.gguf",
+  "active_layers": [
+    7,
+    10
+  ],
+  "joint_spec": "7:1:0.15,10:1:0.15",
+  "joint_metrics": {
+    "vanilla_ppl": 2.1886,
+    "recurrent_ppl": 2.0014,
+    "dnll": -0.0078,
+    "top1_agreement": 0.90625,
+    "verdict": "STABLE_IMPROVEMENT"
+  },
+  "per_layer_metrics": {
+    "4": {
+      "layer": 4,
+      "loops": 1,
+      "alpha": 0.15,
+      "nll": 0.617926,
+      "ppl": 1.85508,
+      "dnll": 0.216219,
+      "kl": 0.30295,
+      "top1": 0.90625,
+      "verdict": "SENSITIVE"
+    },
+    "5": {
+      "layer": 5,
+      "loops": 1,
+      "alpha": 0.15,
+      "nll": 1.03574,
+      "ppl": 2.8172,
+      "dnll": 0.406447,
+      "kl": 0.714128,
+      "top1": 0.875,
+      "verdict": "DIVERGENT"
+    },
+    "8": {
+      "layer": 8,
+      "loops": 1,
+      "alpha": 0.15,
+      "nll": 0.870321,
+      "ppl": 2.38768,
+      "dnll": 0.32762,
+      "kl": 0.174893,
+      "top1": 0.9375,
+      "verdict": "DIVERGENT"
+    }
+  }
+}

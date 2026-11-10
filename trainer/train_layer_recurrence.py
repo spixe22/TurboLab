@@ -74,6 +74,7 @@ def main():
     parser.add_argument("--lr", type=float, default=1e-3, help="Learning rate")
     parser.add_argument("--device", type=str, default="mps" if torch.backends.mps.is_available() else "cpu")
     parser.add_argument("--damping", type=float, default=0.20, help="Target contraction factor for f1")
+    parser.add_argument("--train-router", action="store_true", help="Also train the router gating matrix ffn_gate_inp")
     args = parser.parse_args()
 
     device = args.device
@@ -86,23 +87,26 @@ def main():
     def get_tensor(name):
         return next(t for t in reader.tensors if t.name == name)
 
-    name_up   = f"blk.{layer}.ffn_up_shexp.weight"
-    name_gate = f"blk.{layer}.ffn_gate_shexp.weight"
-    name_down = f"blk.{layer}.ffn_down_shexp.weight"
-    name_sgate= f"blk.{layer}.ffn_gate_inp_shexp.weight"
-    name_norm = f"blk.{layer}.post_attention_norm.weight"
+    name_up     = f"blk.{layer}.ffn_up_shexp.weight"
+    name_gate   = f"blk.{layer}.ffn_gate_shexp.weight"
+    name_down   = f"blk.{layer}.ffn_down_shexp.weight"
+    name_sgate  = f"blk.{layer}.ffn_gate_inp_shexp.weight"
+    name_norm   = f"blk.{layer}.post_attention_norm.weight"
+    name_router = f"blk.{layer}.ffn_gate_inp.weight"
 
-    t_up   = get_tensor(name_up)
-    t_gate = get_tensor(name_gate)
-    t_down = get_tensor(name_down)
-    t_sgate= get_tensor(name_sgate)
-    t_norm = get_tensor(name_norm)
+    t_up     = get_tensor(name_up)
+    t_gate   = get_tensor(name_gate)
+    t_down   = get_tensor(name_down)
+    t_sgate  = get_tensor(name_sgate)
+    t_norm   = get_tensor(name_norm)
+    t_router = get_tensor(name_router)
 
-    w_up_0   = torch.tensor(dequantize_q8_0(t_up.data, (512, 2048)), dtype=torch.float32, device=device)
-    w_gate_0 = torch.tensor(dequantize_q8_0(t_gate.data, (512, 2048)), dtype=torch.float32, device=device)
-    w_down_0 = torch.tensor(dequantize_q8_0(t_down.data, (2048, 512)), dtype=torch.float32, device=device)
-    w_sgate_0 = torch.tensor(t_sgate.data, dtype=torch.float32, device=device)
-    w_norm   = torch.tensor(t_norm.data, dtype=torch.float32, device=device)
+    w_up_0     = torch.tensor(dequantize_q8_0(t_up.data, (512, 2048)), dtype=torch.float32, device=device)
+    w_gate_0   = torch.tensor(dequantize_q8_0(t_gate.data, (512, 2048)), dtype=torch.float32, device=device)
+    w_down_0   = torch.tensor(dequantize_q8_0(t_down.data, (2048, 512)), dtype=torch.float32, device=device)
+    w_sgate_0  = torch.tensor(t_sgate.data, dtype=torch.float32, device=device)
+    w_norm     = torch.tensor(t_norm.data, dtype=torch.float32, device=device)
+    w_router_0 = torch.tensor(t_router.data.reshape(256, 2048), dtype=torch.float32, device=device)
 
     # Initial decomposition
     with torch.no_grad():
@@ -115,6 +119,9 @@ def main():
         f_shexp_1 = shexp_fwd(h1_norm, w_gate_0, w_up_0, w_down_0, w_sgate_0)
         f_moe_1 = f1 - f_shexp_1
 
+        router_logits_0 = h_norm @ w_router_0.T
+        router_logits_1 = h1_norm @ w_router_0.T
+
     f0_norm_val = f0.norm(dim=-1).mean().item()
     f1_norm_val = f1.norm(dim=-1).mean().item()
     print(f"[trainer] Before Surgery: ||f0||={f0_norm_val:.4f}, ||f1||={f1_norm_val:.4f} (ratio={f1_norm_val/f0_norm_val:.3f})")
@@ -124,8 +131,14 @@ def main():
     w_gate = torch.nn.Parameter(w_gate_0.clone())
     w_down = torch.nn.Parameter(w_down_0.clone())
     w_sgate = torch.nn.Parameter(w_sgate_0.clone())
+    w_router = torch.nn.Parameter(w_router_0.clone()) if args.train_router else None
 
-    optimizer = torch.optim.AdamW([w_up, w_gate, w_down, w_sgate], lr=args.lr, weight_decay=1e-4)
+    params_to_opt = [w_up, w_gate, w_down, w_sgate]
+    if args.train_router:
+        params_to_opt.append(w_router)
+        print("[trainer] Router Gate ffn_gate_inp included in optimization")
+
+    optimizer = torch.optim.AdamW(params_to_opt, lr=args.lr, weight_decay=1e-4)
 
     target_f1_norm = f0_norm_val * args.damping
 
@@ -157,7 +170,18 @@ def main():
             + (w_sgate - w_sgate_0).pow(2).mean()
         )
 
-        total_loss = 200.0 * loss_anchor + 2.0 * loss_contract + 0.05 * loss_reg
+        loss_router = 0.0
+        if args.train_router:
+            # Anchor router on pass 0
+            cur_rlogits_0 = h_norm @ w_router.T
+            loss_router_anc = torch.nn.functional.mse_loss(cur_rlogits_0, router_logits_0)
+            # Damp router on pass 1
+            cur_rlogits_1 = cur_h1_norm @ w_router.T
+            loss_router_damp = torch.relu(cur_rlogits_1.max(dim=-1).values - 3.0).pow(2).mean()
+            loss_router_reg = (w_router - w_router_0).pow(2).mean()
+            loss_router = 50.0 * loss_router_anc + 1.0 * loss_router_damp + 0.01 * loss_router_reg
+
+        total_loss = 200.0 * loss_anchor + 2.0 * loss_contract + 0.05 * loss_reg + loss_router
         total_loss.backward()
         optimizer.step()
 
@@ -185,7 +209,7 @@ def main():
 
     out_model = args.out_model if args.out_model else args.model.replace(".gguf", "-recurrent.gguf")
 
-    if not os.path.exists(out_model) or os.path.samefile(args.model, out_model):
+    if not os.path.exists(out_model):
         print(f"[trainer] Creating APFS copy-on-write clone: {out_model}")
         res = os.system(f"cp -c '{args.model}' '{out_model}'")
         if res != 0:
@@ -194,13 +218,20 @@ def main():
 
     # Patch weights directly at byte offsets
     print(f"[trainer] Patching layer {layer} weights in {out_model}...")
+    tensors_to_patch = [
+        (name_up, t_up, raw_up),
+        (name_gate, t_gate, raw_gate),
+        (name_down, t_down, raw_down),
+        (name_sgate, t_sgate, raw_sgate),
+    ]
+    if args.train_router and w_router is not None:
+        router_np = w_router.detach().cpu().numpy().astype(np.float32)
+        raw_router = router_np.tobytes()
+        assert len(raw_router) == t_router.n_bytes
+        tensors_to_patch.append((name_router, t_router, raw_router))
+
     with open(out_model, "r+b") as f:
-        for name, t_meta, raw_data in [
-            (name_up, t_up, raw_up),
-            (name_gate, t_gate, raw_gate),
-            (name_down, t_down, raw_down),
-            (name_sgate, t_sgate, raw_sgate),
-        ]:
+        for name, t_meta, raw_data in tensors_to_patch:
             f.seek(t_meta.data_offset)
             f.write(raw_data)
             print(f"  Patched {name:40s} at offset {t_meta.data_offset} ({len(raw_data)} bytes)")

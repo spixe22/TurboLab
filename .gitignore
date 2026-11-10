@@ -11,6 +11,8 @@ inspect_tool
 # Models and weights
 models/*.gguf
 models/*.pt
+results/**/*.bin
+*.bin
 
 # Python caches
 __pycache__/
