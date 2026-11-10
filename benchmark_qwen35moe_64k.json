@@ -1,0 +1,28 @@
+{
+  "vanilla": [
+    {
+      "instance_id": "sphinx-doc__sphinx-10325",
+      "prompt_tokens": 61720,
+      "prompt_tps": 933.3,
+      "pred_tokens": 256,
+      "pred_tps": 42.39,
+      "wall_time_sec": 72.233,
+      "has_valid_diff_format": true,
+      "gold_line_overlap": 0.0667,
+      "extracted_patch_head": "<think>\n\n</think>\n\nTo solve the issue where `:inherited-members:` currently only supports a single class name (or `True`/`None`), we need to modify the `inherited_members_option` parser and the logic in `Documenter.filter_members` to handle a list of class names.\n\nHere is the plan:\n1.  Modify `inher"
+    }
+  ],
+  "lsa": [
+    {
+      "instance_id": "sphinx-doc__sphinx-10325",
+      "prompt_tokens": 61720,
+      "prompt_tps": 924.92,
+      "pred_tokens": 256,
+      "pred_tps": 57.47,
+      "wall_time_sec": 71.245,
+      "has_valid_diff_format": false,
+      "gold_line_overlap": 0.0,
+      "extracted_patch_head": "<think>\n\n</think>\n\nTo solve the issue of supporting multiple values for the `inherited-members` option in Sphinx autodoc, we need to modify the `inherited-members` option parsing logic to accept a comma-separated list of class names, and then update the `Documenter` class to filter the members based"
+    }
+  ]
+}

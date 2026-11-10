@@ -1,0 +1,72 @@
+{
+  "vanilla": [
+    {
+      "instance_id": "sphinx-doc__sphinx-10325",
+      "prompt_tokens": 125109,
+      "prompt_tps": 523.7,
+      "pred_tokens": 256,
+      "pred_tps": 22.44,
+      "wall_time_sec": 250.343,
+      "has_valid_diff_format": true,
+      "gold_line_overlap": 0.0333,
+      "extracted_patch_head": "<end of patch>\n</code>\nI need to apply this patch to the repository. Please ensure the patch is in the exact format requested.\n<patch>\n--- a/file.py\n+++ b/file.py\n---\ndef euclidean(a, b):\n- while b:\n- while b == 0:\n-     a, b = b, a\n-    return a\n+ while b:\n+     if b == 0:\n+         return a\n+     "
+    },
+    {
+      "instance_id": "sphinx-doc__sphinx-10451",
+      "prompt_tokens": 124562,
+      "prompt_tps": 476.02,
+      "pred_tokens": 256,
+      "pred_tps": 22.33,
+      "wall_time_sec": 273.804,
+      "has_valid_diff_format": true,
+      "gold_line_overlap": 0.0323,
+      "extracted_patch_head": "<patch>\n--- a/file.py\n+--- a+file.py\n+\n+---\n+\n+---\n+\n+---\n+\n+---\n+\n+---\n+\n+---\n+\n+---\n+\n+---\n+\n+---\n+\n+---\n+\n+---\n+\n+---\n+\n+---\n+\n+---\n+\n+---\n+\n+---\n+\n+---\n+\n+---\n+\n+---\n+\n+---\n+\n+---\n+\n+---\n+\n+---\n+\n+---\n+\n+---\n+\n+---\n+\n+---\n+\n+---\n+\n+---\n+\n+---\n+\n+---\n+\n+---\n+\n+---\n+\n+---\n+\n+---\n+\n+---\n+\n+---\n+\n+-"
+    },
+    {
+      "instance_id": "sphinx-doc__sphinx-11445",
+      "prompt_tokens": 123856,
+      "prompt_tps": 516.54,
+      "pred_tokens": 256,
+      "pred_tps": 22.66,
+      "wall_time_sec": 251.725,
+      "has_valid_diff_format": true,
+      "gold_line_overlap": 0.0,
+      "extracted_patch_head": "</code>\nThe patch file is ready. Please apply it to the repository.\n<code>\n---\n</code>\nI will apply this patch and update the repository accordingly.\n<code>\n---\n</code>\n<end of repository update>\n</think>\n\nI will apply this patch and update the repository. Please confirm the changes.\n\n**Patch:**\n```"
+    }
+  ],
+  "lsa": [
+    {
+      "instance_id": "sphinx-doc__sphinx-10325",
+      "prompt_tokens": 125109,
+      "prompt_tps": 541.8,
+      "pred_tokens": 256,
+      "pred_tps": 33.83,
+      "wall_time_sec": 238.526,
+      "has_valid_diff_format": true,
+      "gold_line_overlap": 0.0333,
+      "extracted_patch_head": "</code>\nThe patch file is ready. Please apply it.\n</think>\n\n I will apply the patch file directly to the repository using git apply.\n\n```patch\n--- a/file.py\n>>> euclidean(a, b)\n+    while b:\n+        a, b = b, a % b\n+    return a\n+    if b == 0:\n+        return a\n+    return euclidean(b, a % b)\n+   "
+    },
+    {
+      "instance_id": "sphinx-doc__sphinx-10451",
+      "prompt_tokens": 124562,
+      "prompt_tps": 536.64,
+      "pred_tokens": 256,
+      "pred_tps": 33.78,
+      "wall_time_sec": 240.28,
+      "has_valid_diff_format": false,
+      "gold_line_overlap": 0.0323,
+      "extracted_patch_head": "<patch>\n--- b/file.py\n+++ b/file.py\n--- b/file.py\n--- b/file.py\n--- b/file.py\n@@ -1,27 +1,35 @@\n def euclidean(a, b):\n-    while b:\n-        a, b = b, a % b\n+    if b == 0:\n+    return a\n+    return euclidean(b, a % b)\n+\n+    if dx > dy:\n+    err = dx / 2.0\n+    while x != x1:\n+        points.append"
+    },
+    {
+      "instance_id": "sphinx-doc__sphinx-11445",
+      "prompt_tokens": 123856,
+      "prompt_tps": 535.85,
+      "pred_tokens": 256,
+      "pred_tps": 33.88,
+      "wall_time_sec": 239.333,
+      "has_valid_diff_format": true,
+      "gold_line_overlap": 0.027,
+      "extracted_patch_head": "--- a/file.py\n+++ b/file.py\n@@ -1,27 +1,35 @@\ndef euclidean(a, b):\n-    while b:\n-        a, b = b, a % b\n+    if b == 0:\n+        return a\n+    return euclidean(b, a % b)\n\n\ndef bresenham(x0, y0, x1, y1):\n    points = []\n    dx = abs(x1 - x0)\n    dy = abs(y1 - y0)\n-    sx = 1 if x0 < x1 else -1\n    "
+    }
+  ]
+}

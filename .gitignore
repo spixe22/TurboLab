@@ -1,0 +1,21 @@
+# Build and temporary binaries
+a.out
+create_lsa_sidecar
+inspect_gemma
+inspect_tool
+*.o
+
+# Logs
+*.log
+
+# Models and weights
+models/*.gguf
+models/*.pt
+
+# Python caches
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# llama.cpp build
+llama.cpp/build/
