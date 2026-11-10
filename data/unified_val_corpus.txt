@@ -1,0 +1,3968 @@
+
+
+
+// Domain 1: Systems Code & Algorithms (Validation - Unseen)
+#include <cstdint>
+#include <cstddef>
+#include <array>
+#include <string_view>
+
+struct FastMurmur3 {
+    static constexpr uint64_t rotl64(uint64_t x, int8_t r) {
+        return (x << r) | (x >> (64 - r));
+    }
+
+    static uint64_t hash256(const uint8_t * data, size_t len, uint64_t seed) {
+        const size_t nblocks = len / 16;
+        uint64_t h1 = seed;
+        uint64_t h2 = seed;
+        const uint64_t c1 = 0x87c37b91114253d5ULL;
+        const uint64_t c2 = 0x4cf5ad432745937fULL;
+
+        const uint64_t * blocks = reinterpret_cast<const uint64_t *>(data);
+        for (size_t i = 0; i < nblocks; ++i) {
+            uint64_t k1 = blocks[i * 2 + 0] * c1;
+            k1 = rotl64(k1, 31) * c2;
+            h1 ^= k1;
+            h1 = rotl64(h1, 27) + h2;
+            h1 = h1 * 5 + 0x52dce729;
+
+            uint64_t k2 = blocks[i * 2 + 1] * c2;
+            k2 = rotl64(k2, 33) * c1;
+            h2 ^= k2;
+            h2 = rotl64(h2, 31) + h1;
+            h2 = h2 * 5 + 0x38495ab5;
+        }
+        return h1 ^ h2;
+    }
+};
+
+// Thread pool task scheduling with work stealing
+class WorkStealingPool {
+    struct Worker {
+        std::atomic<bool> active{true};
+        void loop();
+    };
+    std::vector<std::thread> workers;
+};
+================================================================================
+
+
+## Domain 2: Mathematical Foundations & Convergence Analysis (Validation - Unseen)
+
+### Lemma 2 (Perturbation Bounds in Non-linear Iterative Systems)
+Consider the non-linear recursion $z_{k+1} = g(z_k) + e_k$, where $g$ has Lipschitz constant $L < 1$ and $e_k$ represents quantization noise with $\|e_k\| \le \epsilon$.
+The error relative to the noiseless trajectory $z^*_{k+1} = g(z^*_k)$ satisfies:
+$$ \|z_k - z^*_k\| \le L^k \|z_0 - z^*_0\| + \frac{\epsilon}{1 - L}. $$
+This bound demonstrates that when $L \le 0.20$, the asymptotic noise accumulation is bounded by:
+$$ \lim_{k \to \infty} \|z_k - z^*_k\| \le 1.25 \epsilon. $$
+Conversely, if $L \ge 1.0$, the error term $\sum_{j=0}^{k-1} L^j \epsilon$ diverges linearly or exponentially, destroying the semantic consistency of LLM generations.
+================================================================================
+
+
+## Домен 3: Системная инженерия и алгоритмы машинного обучения (Validation - Unseen)
+
+При валидации рекурентного слоя необходимо отслеживать не только функцию потерь на обучающем наборе, но и генерализацию на отложенных последовательностях.
+Ошибки квантования в формате GGML Q8_0 и Q4_K_M приводят к дискретным шумам при вычислении матричных произведений `mul_mv`.
+Если веса сжатия обучены исключительно на коротком фрагменте кода, модель рискует переобучиться под локальные паттерны активаций, что вызовет резкий рост кросс-энтропии (NLL) при встрече с абстрактными математическими рассуждениями или многоязычными текстами.
+Поэтому процедура фиксированной хирургии весов должна оценивать валидационный коэффициент сжатия $\gamma_{\text{val}}$ на независимом корпусе.
+================================================================================
+
+
+## Domain 4: Software Reliability & System Architecture (Validation - Unseen)
+
+Zero-copy IPC architectures rely on shared memory segments (`shm_open`, `mmap`) synchronized via POSIX semaphores or futex primitives.
+When building real-time sidecar services for large language models, exchanging tensor pointers across process boundaries avoids high serialization overhead:
+- Tensor headers define shape, stride, GGML type, and byte offsets.
+- Metal shared buffers (`MTLResourceStorageModeShared`) allow GPU compute kernels and CPU supervisory tasks to read the same physical memory without copy passes.
+- Verification checks must audit that recurrent residual updates do not cause memory corruption or race conditions during speculative batch execution.
+================================================================================
+
+#include "models.h"
+#include <sstream>
+#include <fstream>
+#include <mutex>
+#include <unordered_map>
+#include <nlohmann/json.hpp>
+#include "llama-impl.h"
+#include "llama-memory-recurrent.h"
+#include "llama-kv-cache.h"
+#include "llama-lsa.h"
+
+void llama_model_qwen35moe::load_arch_hparams(llama_model_loader & ml) {
+    ml.get_key_or_arr(LLM_KV_EXPERT_FEED_FORWARD_LENGTH, hparams.n_ff_exp_arr, hparams.n_layer_all, false);
+    ml.get_key(LLM_KV_EXPERT_SHARED_FEED_FORWARD_LENGTH, hparams.n_ff_shexp, false);
+    ml.get_key(LLM_KV_ATTENTION_LAYERNORM_RMS_EPS,       hparams.f_norm_rms_eps);
+
+    ml.get_key_or_arr(LLM_KV_ROPE_DIMENSION_SECTIONS,    hparams.rope_sections, 4, true);
+
+    // Load linear attention (gated delta net) parameters
+    ml.get_key(LLM_KV_SSM_CONV_KERNEL,    hparams.ssm_d_conv);
+    ml.get_key(LLM_KV_SSM_INNER_SIZE,     hparams.ssm_d_inner);
+    ml.get_key(LLM_KV_SSM_STATE_SIZE,     hparams.ssm_d_state);
+    ml.get_key(LLM_KV_SSM_TIME_STEP_RANK, hparams.ssm_dt_rank);
+    ml.get_key(LLM_KV_SSM_GROUP_COUNT,    hparams.ssm_n_group);
+
+    // Mark recurrent layers (linear attention layers). MTP layers are dense
+    // attention-only and must be flagged non-recurrent.
+    if (!ml.get_key_or_arr(LLM_KV_ATTENTION_RECURRENT_LAYERS, hparams.is_recr_impl, hparams.n_layer_all, false)) {
+        uint32_t full_attn_interval = 4;
+        ml.get_key(LLM_KV_FULL_ATTENTION_INTERVAL, full_attn_interval, false);
+        for (uint32_t i = 0; i < hparams.n_layer_all; ++i) {
+            hparams.is_recr_impl[i] = (i < hparams.n_layer()) && ((i + 1) % full_attn_interval != 0);
+        }
+    }
+
+    switch (hparams.n_layer()) {
+        case 40: type = LLM_TYPE_35B_A3B; break;
+        case 48: type = LLM_TYPE_122B_A10B; break;
+        case 60: type = LLM_TYPE_397B_A17B; break;
+        default: type = LLM_TYPE_UNKNOWN;
+    }
+}
+
+void llama_model_qwen35moe::load_arch_tensors(llama_model_loader & ml) {
+    LLAMA_LOAD_LOCALS;
+
+    const auto nf = nextn_flags(ml);
+    const int trunk_flags = nf.trunk;
+    const int mtp_flags   = nf.mtp;
+
+    tok_embd = create_tensor(tn(LLM_TENSOR_TOKEN_EMBD, "weight"), { n_embd, n_vocab }, 0);
+
+    // output
+    output_norm = create_tensor(tn(LLM_TENSOR_OUTPUT_NORM, "weight"), { n_embd }, 0);
+    output = create_tensor(tn(LLM_TENSOR_OUTPUT, "weight"), { n_embd, n_vocab }, TENSOR_NOT_REQUIRED);
+
+    // if output is NULL, init from the input tok embed
+    if (output == NULL) {
+        output = create_tensor(tn(LLM_TENSOR_TOKEN_EMBD, "weight"), { n_embd, n_vocab }, TENSOR_DUPLICATED);
+    }
+
+    auto load_block_trunk = [&](int il, int flags) {
+        auto & layer = layers[il];
+
+        const int64_t n_ff_exp   = hparams.n_ff_exp() ? hparams.n_ff_exp() : n_ff / n_expert_used;
+        const int64_t n_ff_shexp = hparams.n_ff_shexp ? hparams.n_ff_shexp : n_ff;
+
+        // Calculate dimensions from hyperparameters
+        const int64_t head_k_dim = hparams.ssm_d_state;
+        const int64_t head_v_dim = hparams.ssm_d_state;
+        const int64_t n_k_heads  = hparams.ssm_n_group;
+        const int64_t n_v_heads  = hparams.ssm_dt_rank;
+        const int64_t key_dim    = head_k_dim * n_k_heads;
+        const int64_t value_dim  = head_v_dim * n_v_heads;
+        const int64_t conv_dim   = key_dim * 2 + value_dim;
+
+        layer.attn_norm      = create_tensor(tn(LLM_TENSOR_ATTN_NORM,      "weight", il), { n_embd }, flags);
+        layer.attn_post_norm = create_tensor(tn(LLM_TENSOR_ATTN_POST_NORM, "weight", il), { n_embd }, flags);
+
+        if (!hparams.is_recr(il)) {
+            // Attention layers
+            create_tensor_qkv(layer, il, n_embd, n_embd_head_k * n_head * 2, n_embd_k_gqa, n_embd_v_gqa, flags);
+            layer.wo = create_tensor(tn(LLM_TENSOR_ATTN_OUT, "weight", il), { n_embd_head_k * n_head, n_embd }, flags);
+
+            // Q/K normalization for attention layers
+            layer.attn_q_norm = create_tensor(tn(LLM_TENSOR_ATTN_Q_NORM, "weight", il), { n_embd_head_k }, flags);
+            layer.attn_k_norm = create_tensor(tn(LLM_TENSOR_ATTN_K_NORM, "weight", il), { n_embd_head_k }, flags);
+        } else {
+            // Linear attention (gated delta net) specific tensors
+            // Create tensors with calculated dimensions
+            layer.wqkv           = create_tensor(tn(LLM_TENSOR_ATTN_QKV,       "weight", il), { n_embd, key_dim * 2 + value_dim }, TENSOR_NOT_REQUIRED);
+            layer.wqkv_gate      = create_tensor(tn(LLM_TENSOR_ATTN_GATE,      "weight", il), { n_embd, value_dim }, TENSOR_NOT_REQUIRED);
+            layer.ssm_conv1d     = create_tensor(tn(LLM_TENSOR_SSM_CONV1D,     "weight", il), { hparams.ssm_d_conv, conv_dim }, flags);
+            layer.ssm_dt         = create_tensor(tn(LLM_TENSOR_SSM_DT,         "bias",   il), { hparams.ssm_dt_rank }, flags);
+            layer.ssm_a          = create_tensor(tn(LLM_TENSOR_SSM_A_NOSCAN,             il), { hparams.ssm_dt_rank }, flags);
+            layer.ssm_beta       = create_tensor(tn(LLM_TENSOR_SSM_BETA,       "weight", il), { n_embd, n_v_heads }, flags);
+            layer.ssm_alpha      = create_tensor(tn(LLM_TENSOR_SSM_ALPHA,      "weight", il), { n_embd, n_v_heads }, flags);
+            layer.ssm_norm       = create_tensor(tn(LLM_TENSOR_SSM_NORM,       "weight", il), { head_v_dim }, flags);
+            layer.ssm_out        = create_tensor(tn(LLM_TENSOR_SSM_OUT,        "weight", il), { value_dim, n_embd }, flags);
+        }
+
+        // Routed experts
+        layer.ffn_gate_inp  = create_tensor(tn(LLM_TENSOR_FFN_GATE_INP,  "weight", il), { n_embd, n_expert }, flags);
+        layer.ffn_down_exps = create_tensor(tn(LLM_TENSOR_FFN_DOWN_EXPS, "weight", il), { n_ff_exp, n_embd, n_expert }, flags);
+        create_tensor_gate_up_exps(layer, il, n_embd, n_ff_exp, n_expert, flags);
+
+        // Shared experts
+        layer.ffn_gate_inp_shexp = create_tensor(tn(LLM_TENSOR_FFN_GATE_INP_SHEXP, "weight", il), { n_embd }, flags);
+        layer.ffn_gate_shexp     = create_tensor(tn(LLM_TENSOR_FFN_GATE_SHEXP,     "weight", il), { n_embd, n_ff_shexp }, flags);
+        layer.ffn_up_shexp       = create_tensor(tn(LLM_TENSOR_FFN_UP_SHEXP,       "weight", il), { n_embd, n_ff_shexp }, flags);
+        layer.ffn_down_shexp     = create_tensor(tn(LLM_TENSOR_FFN_DOWN_SHEXP,     "weight", il), { n_ff_shexp, n_embd }, flags);
+    };
+
+    auto load_block_mtp = [&](int il) {
+        auto & layer = layers[il];
+
+        const int64_t n_ff_exp   = hparams.n_ff_exp() ? hparams.n_ff_exp() : n_ff / n_expert_used;
+        const int64_t n_ff_shexp = hparams.n_ff_shexp ? hparams.n_ff_shexp : n_ff;
+
+        // MTP block looks like a full-attention Qwen3.5 decoder block with MoE FFN.
+        layer.attn_norm      = create_tensor(tn(LLM_TENSOR_ATTN_NORM,      "weight", il), { n_embd }, mtp_flags);
+        layer.attn_post_norm = create_tensor(tn(LLM_TENSOR_ATTN_POST_NORM, "weight", il), { n_embd }, mtp_flags);
+
+        create_tensor_qkv(layer, il, n_embd, n_embd_head_k * n_head * 2, n_embd_k_gqa, n_embd_v_gqa, mtp_flags);
+        layer.wo          = create_tensor(tn(LLM_TENSOR_ATTN_OUT,    "weight", il), { n_embd_head_k * n_head, n_embd }, mtp_flags);
+        layer.attn_q_norm = create_tensor(tn(LLM_TENSOR_ATTN_Q_NORM, "weight", il), { n_embd_head_k }, mtp_flags);
+        layer.attn_k_norm = create_tensor(tn(LLM_TENSOR_ATTN_K_NORM, "weight", il), { n_embd_head_k }, mtp_flags);
+
+        // Routed experts
+        layer.ffn_gate_inp  = create_tensor(tn(LLM_TENSOR_FFN_GATE_INP,  "weight", il), { n_embd, n_expert }, mtp_flags);
+        layer.ffn_down_exps = create_tensor(tn(LLM_TENSOR_FFN_DOWN_EXPS, "weight", il), { n_ff_exp, n_embd, n_expert }, mtp_flags);
+        create_tensor_gate_up_exps(layer, il, n_embd, n_ff_exp, n_expert, mtp_flags);
+
+        // Shared experts
+        layer.ffn_gate_inp_shexp = create_tensor(tn(LLM_TENSOR_FFN_GATE_INP_SHEXP, "weight", il), { n_embd }, mtp_flags);
+        layer.ffn_gate_shexp     = create_tensor(tn(LLM_TENSOR_FFN_GATE_SHEXP,     "weight", il), { n_embd, n_ff_shexp }, mtp_flags);
+        layer.ffn_up_shexp       = create_tensor(tn(LLM_TENSOR_FFN_UP_SHEXP,       "weight", il), { n_embd, n_ff_shexp }, mtp_flags);
+        layer.ffn_down_shexp     = create_tensor(tn(LLM_TENSOR_FFN_DOWN_SHEXP,     "weight", il), { n_ff_shexp, n_embd }, mtp_flags);
+
+        // NextN-specific tensors that define the MTP block.
+        layer.nextn.eh_proj          = create_tensor(tn(LLM_TENSOR_NEXTN_EH_PROJ,          "weight", il), { 2 * n_embd, n_embd }, mtp_flags);
+        layer.nextn.enorm            = create_tensor(tn(LLM_TENSOR_NEXTN_ENORM,            "weight", il), { n_embd },              mtp_flags);
+        layer.nextn.hnorm            = create_tensor(tn(LLM_TENSOR_NEXTN_HNORM,            "weight", il), { n_embd },              mtp_flags);
+        layer.nextn.embed_tokens     = create_tensor(tn(LLM_TENSOR_NEXTN_EMBED_TOKENS,     "weight", il), { n_embd, n_vocab },     mtp_flags|TENSOR_NOT_REQUIRED);
+        layer.nextn.shared_head_head = create_tensor(tn(LLM_TENSOR_NEXTN_SHARED_HEAD_HEAD, "weight", il), { n_embd, n_vocab },     mtp_flags|TENSOR_NOT_REQUIRED);
+        layer.nextn.shared_head_norm = create_tensor(tn(LLM_TENSOR_NEXTN_SHARED_HEAD_NORM, "weight", il), { n_embd },              mtp_flags|TENSOR_NOT_REQUIRED);
+    };
+
+    for (int i = 0; i < n_layer; ++i) {
+        load_block_trunk(i, trunk_flags);
+    }
+    for (int i = n_layer; i < n_layer_all; ++i) {
+        load_block_mtp(i);
+    }
+}
+
+std::unique_ptr<llm_graph_context> llama_model_qwen35moe::build_arch_graph(const llm_graph_params & params) const {
+    if (params.gtype == LLM_GRAPH_TYPE_DECODER_MTP) {
+        return std::make_unique<graph_mtp>(params);
+    }
+    return std::make_unique<graph>(params);
+}
+
+namespace {
+struct loop_rule {
+    int count = 0;
+    float alpha = 0.15f;
+    bool entropy_gate = false;
+    float entropy_tau = 1.5f;
+    float entropy_beta = 0.4f;
+
+    bool operator==(const loop_rule & other) const {
+        return count == other.count &&
+               alpha == other.alpha &&
+               entropy_gate == other.entropy_gate &&
+               entropy_tau == other.entropy_tau &&
+               entropy_beta == other.entropy_beta;
+    }
+};
+
+using loop_recipe_t = std::map<int, loop_rule>;
+
+struct adaptive_layer_spec {
+    int layer;
+    int count;
+    float alpha;
+    bool entropy_gate = false;
+    float entropy_tau = 1.5f;
+    float entropy_beta = 0.4f;
+};
+
+struct adaptive_compute_config {
+    std::unordered_map<std::string, std::vector<adaptive_layer_spec>> profiles;
+    bool default_entropy_gate = false;
+    float default_entropy_tau = 1.5f;
+    float default_entropy_beta = 0.4f;
+
+    static const adaptive_compute_config & get_instance() {
+        static adaptive_compute_config cfg;
+        static bool initialized = false;
+        if (!initialized) {
+            initialized = true;
+            cfg.load();
+        }
+        return cfg;
+    }
+
+    void load() {
+        const char * path = getenv("LLAMA_ADAPTIVE_CONFIG");
+        std::string config_path = path && *path ? path : "config/adaptive_compute_35b.json";
+
+        std::ifstream file(config_path);
+        if (!file.is_open()) {
+            // Default built-in fallback
+            profiles["code"]        = {{4, 4, 0.09f}, {39, 1, 0.15f}};
+            profiles["math"]        = {{25, 1, 0.15f}};
+            profiles["math_damped"] = {{25, 1, 0.08f}};
+            profiles["ru"]          = {{1, 3, 0.104f}};
+            profiles["prose"]       = {{16, 2, 0.12f}};
+            return;
+        }
+
+        try {
+            nlohmann::json j;
+            file >> j;
+            if (j.contains("entropy_halting") && j["entropy_halting"].is_object()) {
+                const auto & eh = j["entropy_halting"];
+                default_entropy_gate = eh.value("enabled", false);
+                default_entropy_tau  = eh.value("tau", 1.5f);
+                default_entropy_beta = eh.value("beta", 0.4f);
+            }
+            if (j.contains("profiles") && j["profiles"].is_object()) {
+               ================================================================================
+
+# План 1: Внедрение Fused D-LSA и стабилизированных адаптивных вычислений в любом раннере моделей (Engine-Agnostic Specification)
+
+> [!IMPORTANT]
+> Данный документ полностью самодостаточен и не привязан к конкретному фреймворку. Он описывает математическую модель, структуры данных, контракты GPU-ядер и жизненный цикл кэшей для внедрения двух проверенных технологий в любой современный раннер LLM (`vLLM`, `SGLang`, `TensorRT-LLM`, `MLX`, `ExLlamaV2`, `Candle`, `ONNX Runtime`).
+> - **Первоисточник метода Dynamic Latent Sparse Attention (D-LSA)**: [Prefrontal-AI/latent-sparse-attention](https://github.com/Prefrontal-AI/latent-sparse-attention).
+> - **Руководство по обучению латентных мапперов (проекторов $W_q, W_k$)**: вынесено в отдельную статью [guide_training_dlsa_mappers.md](plans/guide_training_dlsa_mappers.md).
+
+---
+
+## 1. Архитектурный обзор лучших решений
+
+В результате серии экспериментов выделены два ортогональных механизма, дающих кратный прирост производительности и снижение перплексии без переобучения базовой модели:
+
+1. **Fused Dynamic Latent Sparse Attention (Fused D-LSA)**:
+   - Сжимает ключи $K$ в 64-мерное ортонормированное латентное подпространство ($d_{\text{idx}} = 64$), группирует далекий контекст в семантические корзины методом иерархической кластеризации Уорда (Ward's HAC) и передает разреженный список индексов $J$ **непосредственно внутрь тайлового цикла Flash Attention** без материализации промежуточных тензоров $K_{\text{sparse}}, V_{\text{sparse}}$.
+   - **Эффект**: преодоление квадратичной деградации внимания (ускорение декодирования **в 2.0 раза на 65K контексте** при 0% потерь качества генерации кода и снижении перплексии на длинном контексте до **-12.2%**).
+2. **Условно-гейтированные и спектрально-стабилизированные рекуррентные вычисления (Gated SVD-Stabilized Adaptive Compute)**:
+   - Точечное повторное прохождение выбранных FFN-блоков с весом $\alpha \in [0.08, 0.15]$, управляемое $O(T)$ векторным роутером домена, динамическим токенным гейтом неуверенности (энтропия маршрутизации или маржа логитов) и аналитическим SVD-демпфером ранга $r=4$.
+   - **Эффект**: компенсация шума квантования (3–4 бит), снижение перплексии до **-10.4%** и рост точности математических рассуждений (**+4.0% на GSM8K**) при нулевом расходе дополнительной VRAM.
+
+```mermaid
+flowchart TD
+    Tokens["Входной батч токенов"] --> Router["1. Латентный O(T) Роутер (Log-Odds Pooling)"]
+    Router --> Recipe["Выбор рецепта слоев (Sticky Session State)"]
+    
+    subgraph Layer["Трансформерный слой l"]
+        QKV["Вычисление Q, K, V + RoPE"] --> KVAppend["Запись K, V в физический KV-кэш"]
+        KVAppend --> IndexSync["2. Асинхронная проекция K_idx = Norm(K * W_k) и Ward HAC кластеризация"]
+        IndexSync --> GatherIdx["Выборка индексов J = Sinks U Top-P Buckets U Local Window"]
+        GatherIdx --> FusedFA["3. Fused Sparse Flash Attention (Gather внутри GPU-тайла)"]
+        
+        FusedFA --> FFN0["Базовый FFN проход (k = 0)"]
+        FFN0 --> GateCheck["4. Токенный гейт неуверенности g(H)"]
+        GateCheck --> RecFFN["Рекуррентный FFN + SVD Micro-LoRA демпфер (k >= 1)"]
+    end
+    
+    Recipe --> Layer
+    RecFFN --> NextLayer["Выход слоя l+1"]
+```
+
+---
+
+## 2. Подсистема А: Офлайн-калибровка и экспорт Sidecar-весов
+
+Никакие веса самой LLM не модифицируются. Все вспомогательные матрицы упаковываются в легковесный внешний файл (Sidecar в формате `safetensors` или `GGUF` объемом 10–15 МБ).
+
+### Шаг А.1. Обучение проекторов D-LSA с дистилляцией внимания (InfoNCE + Whitening)
+Проекторы **нельзя** инициализировать только статическим SVD матриц весов $W_q, W_k$ — необходимо прогнать калибровочный корпус (1024–2048 токенов из кода, математики и текста) последовательно через слои модели:
+1. На слое $l$ вычисляются реальные пост-RoPE активации $Q^{(l)} \in \mathbb{R}^{T \times H_q \times d_h}$ и $K^{(l)} \in \mathbb{R}^{T \times H_{kv} \times d_h}$.
+2. Вычисляется эталонная каузальная матрица важности внимания, усредненная по головам:
+   $$P_{i, j}^{\text{true}} = \frac{1}{H_q} \sum_{h=1}^{H_q} \text{Softmax}_j\left(\frac{Q_{i,h}^{(l)} (K_{j,h}^{(l)})^T}{\sqrt{d_h}} + M_{i,j}^{\text{causal}}\right)$$
+3. Формируются входные векторы индексатора размерности $d_{\text{in}} = H_{kv} \cdot d_h$:
+   - $K_{\text{in}} \in \mathbb{R}^{T \times d_{\text{in}}}$ — конкатенация всех KV-голов.
+   - $Q_{\text{in}} \in \mathbb{R}^{T \times d_{\text{in}}}$ — усреднение Q-голов внутри каждой GQA-группы.
+4. Начальное приближение матриц $W_k, W_q \in \mathbb{R}^{d_{\text{in}} \times d_{\text{idx}}}$ ($d_{\text{idx}} = 64$) берется из старших собственных векторов ковариационных матриц $K_{\text{in}}^T K_{\text{in}}$ и $Q_{\text{in}}^T Q_{\text{in}}$.
+5. Выполняется 50–100 шагов оптимизации `AdamW` по комбинированной функции потерь:
+   $$\hat{q}_i = \frac{Q_{\text{in}, i} W_q}{\|Q_{\text{in}, i} W_q\|_2}, \quad \hat{k}_j = \frac{K_{\text{in}, j} W_k}{\|K_{\text{in}, j} W_k\|_2}$$
+   $$\mathcal{L}_{\text{InfoNCE}} = -\frac{1}{|I|} \sum_{i \in I} \sum_{j \le i} P_{i,j}^{\text{true}} \log \text{Softmax}_j\left(\frac{\hat{q}_i \hat{k}_j^T}{\tau} + M_{i,j}^{\text{causal}}\right), \quad \tau = 0.1$$
+   $$\mathcal{L}_{\text{whiten}} = \lambda_{\text{cov}} \left\| \frac{1}{T} \hat{K}^T \hat{K} - I_{64} \right\|_F, \quad \mathcal{L} = \mathcal{L}_{\text{InfoNCE}} + \mathcal{L}_{\text{whiten}}$$
+
+### Шаг А.2. Аналитический расчет SVD Micro-LoRA демпфера (для рекуррентных слоев)
+Для слоев, используемых в рекуррентном режиме, вычисляется старший спектр выходной проекции $W_{\text{down}}$:
+1. Находятся первые $r=4$ правых сингулярных вектора $U_r \in \mathbb{R}^{d_{\text{model}} \times 4}$ матрицы $W_{\text{down}}$ (или ковариации остаточного сдвига $\Delta h$ на калибровочном наборе).
+2. Формируется проектор отрицательной обратной связи:
+   $$A = U_r^T \in \mathbb{R}^{4 \times d_{\text{model}}}, \quad B = -\kappa \cdot U_r \in \mathbb{R}^{d_{\text{model}} \times 4}, \quad \kappa \in [0.04, 0.06]$$
+   Такой адаптер удерживает спектральный радиус оператора перехода внутри единичного круга $|\lambda| \le 1$.
+
+---
+
+## 3. Подсистема Б: Внедрение Fused D-LSA в рантайм раннера
+
+### 3.1. Структуры данных индексатора (Per-Sequence / Per-Slot State)
+В раннерах с непрерывным батчингом (continuous batching) и PagedAttention состояние индексатора D-LSA должно быть **строго привязано к дескриптору последовательности (`SequenceGroup` / `Slot`)**, а не быть глобальным синглтоном:
+
+```
+LSASequenceState (на каждую активную последовательность и слой l):
+├── n_blocks_clustered : uint32               // Число закрытых блоков по 512 токенов
+├── centroids          : Tensor[B, 64] (FP16/FP32) // Единичные центроиды c_b всех корзин
+├── bucket_ptrs        : Array[B + 1] (int32) // CSR-указатели начала корзин
+├── bucket_indices     : Array[N_clustered] (int32) // Логические позиции токенов (или (block_id, offset) в PagedAttention)
+├── open_k_idx         : Tensor[<=512, 64]    // Буфер ключей текущего незавершенного блока
+└── open_positions     : Array[<=512] (int32) // Позиции ключей открытого блока
+```
+
+### 3.2. Жизненный цикл и инварианты синхронизации KV-кэша
+Главная ошибка при интеграции разреженных индексаторов в серверные раннеры — рассинхронизация с KV-кэшем. Обязательны 3 железных инварианта:
+1. **Инвариант зафиксированных токенов (Committed-Only Sync)**:
+   Физический буфер KV-кэша всегда выровнен по страницам/блокам (например, кратно 16, 64 или 256). Индексатор имеет право читать и проецировать ключи **только в диапазоне $[N_{\text{synced}}, \text{cur\_pos})$**, и **только после** того, как ядро записи в кэш (`reshape_and_cache` / `cpy_k`) завершило запись этих позиций.
+2. **Инвариант сброса и усечения (Prefix Cache & Rollback Hook)**:
+   - При сбросе последовательности (`cur_pos == 0`) вызывается `state.clear()`.
+   - При откате KV-кэша (например, после отклонения токенов в спекулятивном декодинге или при переиспользовании преф
+
+
+
+================================================================================
+// SWE-BENCH INSTANCE: mwaskom__seaborn-2848 (Repo: mwaskom, Chars: 35000)
+================================================================================
+
+You will be provided with a partial code base and an issue statement explaining a problem to resolve.
+<issue>
+PairGrid errors with `hue` assigned in `map`
+In seaborn version 0.9.0 I was able to use the following Code to plot scatterplots across a PairGrid with categorical hue. The reason I am not using the "hue" keyword in creating the PairGrid is, that I want one regression line (with regplot) and not one regression per hue-category.
+```python
+import seaborn as sns
+iris = sns.load_dataset("iris")
+g = sns.PairGrid(iris, y_vars=["sepal_length","sepal_width"], x_vars=["petal_length","petal_width"])
+g.map(sns.scatterplot, hue=iris["species"])
+g.map(sns.regplot, scatter=False)
+```
+
+However, since I updated to searbon 0.11.1 the following Error message occurs:
+```
+---------------------------------------------------------------------------
+KeyError                                  Traceback (most recent call last)
+~/.Software/miniforge3/envs/py3.9/lib/python3.8/site-packages/seaborn/_core.py in _lookup_single(self, key)
+    143             # Use a value that's in the original data vector
+--> 144             value = self.lookup_table[key]
+    145         except KeyError:
+
+KeyError: 'setosa'
+
+During handling of the above exception, another exception occurred:
+
+TypeError                                 Traceback (most recent call last)
+~/.Software/miniforge3/envs/py3.9/lib/python3.8/site-packages/seaborn/_core.py in _lookup_single(self, key)
+    148             try:
+--> 149                 normed = self.norm(key)
+    150             except TypeError as err:
+
+TypeError: 'NoneType' object is not callable
+
+During handling of the above exception, another exception occurred:
+
+TypeError                                 Traceback (most recent call last)
+<ipython-input-3-46dd21e9c95a> in <module>
+      2 iris = sns.load_dataset("iris")
+      3 g = sns.PairGrid(iris, y_vars=["sepal_length","sepal_width"], x_vars=["petal_length","species"])
+----> 4 g.map(sns.scatterplot, hue=iris["species"])
+      5 
+
+~/.Software/miniforge3/envs/py3.9/lib/python3.8/site-packages/seaborn/axisgrid.py in map(self, func, **kwargs)
+   1263         row_indices, col_indices = np.indices(self.axes.shape)
+   1264         indices = zip(row_indices.flat, col_indices.flat)
+-> 1265         self._map_bivariate(func, indices, **kwargs)
+   1266 
+   1267         return self
+
+~/.Software/miniforge3/envs/py3.9/lib/python3.8/site-packages/seaborn/axisgrid.py in _map_bivariate(self, func, indices, **kwargs)
+   1463             if ax is None:  # i.e. we are in corner mode
+   1464                 continue
+-> 1465             self._plot_bivariate(x_var, y_var, ax, func, **kws)
+   1466         self._add_axis_labels()
+   1467 
+
+~/.Software/miniforge3/envs/py3.9/lib/python3.8/site-packages/seaborn/axisgrid.py in _plot_bivariate(self, x_var, y_var, ax, func, **kwargs)
+   1503         kwargs.setdefault("hue_order", self._hue_order)
+   1504         kwargs.setdefault("palette", self._orig_palette)
+-> 1505         func(x=x, y=y, **kwargs)
+   1506 
+   1507         self._update_legend_data(ax)
+
+~/.Software/miniforge3/envs/py3.9/lib/python3.8/site-packages/seaborn/_decorators.py in inner_f(*args, **kwargs)
+     44             )
+     45         kwargs.update({k: arg for k, arg in zip(sig.parameters, args)})
+---> 46         return f(**kwargs)
+     47     return inner_f
+     48 
+
+~/.Software/miniforge3/envs/py3.9/lib/python3.8/site-packages/seaborn/relational.py in scatterplot(x, y, hue, style, size, data, palette, hue_order, hue_norm, sizes, size_order, size_norm, markers, style_order, x_bins, y_bins, units, estimator, ci, n_boot, alpha, x_jitter, y_jitter, legend, ax, **kwargs)
+    818     p._attach(ax)
+    819 
+--> 820     p.plot(ax, kwargs)
+    821 
+    822     return ax
+
+~/.Software/miniforge3/envs/py3.9/lib/python3.8/site-packages/seaborn/relational.py in plot(self, ax, kws)
+    626         # Apply the mapping from semantic variables to artist attributes
+    627         if "hue" in self.variables:
+--> 628             c = self._hue_map(data["hue"])
+    629 
+    630         if "size" in self.variables:
+
+~/.Software/miniforge3/envs/py3.9/lib/python3.8/site-packages/seaborn/_core.py in __call__(self, key, *args, **kwargs)
+     61         """Get the attribute(s) values for the data key."""
+     62         if isinstance(key, (list, np.ndarray, pd.Series)):
+---> 63             return [self._lookup_single(k, *args, **kwargs) for k in key]
+     64         else:
+     65             return self._lookup_single(key, *args, **kwargs)
+
+~/.Software/miniforge3/envs/py3.9/lib/python3.8/site-packages/seaborn/_core.py in <listcomp>(.0)
+     61         """Get the attribute(s) values for the data key."""
+     62         if isinstance(key, (list, np.ndarray, pd.Series)):
+---> 63             return [self._lookup_single(k, *args, **kwargs) for k in key]
+     64         else:
+     65             return self._lookup_single(key, *args, **kwargs)
+
+~/.Software/miniforge3/envs/py3.9/lib/python3.8/site-packages/seaborn/_core.py in _lookup_single(self, key)
+    149                 normed = self.norm(key)
+    150             except TypeError as err:
+--> 151                 if np.isnan(key):
+    152                     value = (0, 0, 0, 0)
+    153                 else:
+
+TypeError: ufunc 'isnan' not supported for the input types, and the inputs could not be safely coerced to any supported types according to the casting rule ''safe''
+```
+
+My further observations are:
+- the error does not occur when using the "hue" keyword when creating PairGrid
+- the error does not occur for numerical values for hue
+- changing the dtype to "categorical" does not help
+
+Edit:
+I tried all versions between 0.9.0 and the current release (0.11.1) and the error only occurs in the current release. If I use 0.11.0, the plot seems to work.
+
+</issue>
+<code>
+[start of README.md]
+1 <img src="doc/_static/logo-wide-lightbg.svg"><br>
+2 
+3 --------------------------------------
+4 
+5 seaborn: statistical data visualization
+6 =======================================
+7 
+8 [![PyPI Version](https://img.shields.io/pypi/v/seaborn.svg)](https://pypi.org/project/seaborn/)
+9 [![License](https://img.shields.io/pypi/l/seaborn.svg)](https://github.com/mwaskom/seaborn/blob/master/LICENSE)
+10 [![DOI](https://joss.theoj.org/papers/10.21105/joss.03021/status.svg)](https://doi.org/10.21105/joss.03021)
+11 [![Tests](https://github.com/mwaskom/seaborn/workflows/CI/badge.svg)](https://github.com/mwaskom/seaborn/actions)
+12 [![Code Coverage](https://codecov.io/gh/mwaskom/seaborn/branch/master/graph/badge.svg)](https://codecov.io/gh/mwaskom/seaborn)
+13 
+14 Seaborn is a Python visualization library based on matplotlib. It provides a high-level interface for drawing attractive statistical graphics.
+15 
+16 
+17 Documentation
+18 -------------
+19 
+20 Online documentation is available at [seaborn.pydata.org](https://seaborn.pydata.org).
+21 
+22 The docs include a [tutorial](https://seaborn.pydata.org/tutorial.html), [example gallery](https://seaborn.pydata.org/examples/index.html), [API reference](https://seaborn.pydata.org/api.html), and other useful information.
+23 
+24 To build the documentation locally, please refer to [`doc/README.md`](doc/README.md).
+25 
+26 There is also a [FAQ](https://github.com/mwaskom/seaborn/wiki/Frequently-Asked-Questions-(FAQs)) page, currently hosted on GitHub.
+27 
+28 Dependencies
+29 ------------
+30 
+31 Seaborn supports Python 3.7+ and no longer supports Python 2.
+32 
+33 Installation requires [numpy](https://numpy.org/), [pandas](https://pandas.pydata.org/), and [matplotlib](https://matplotlib.org/). Some functions will optionally use [scipy](https://www.scipy.org/) and/or [statsmodels](https://www.statsmodels.org/) if they are available.
+34 
+35 
+36 Installation
+37 ------------
+38 
+39 The latest stable release (and required dependencies) can be installed from PyPI:
+40 
+41     pip install seaborn
+42 
+43 It is also possible to include optional dependencies (only relevant for v0.12+):
+44 
+45     pip install seaborn[all]
+46 
+47 Seaborn can also be installed with conda:
+48 
+49     conda install seaborn
+50 
+51 Note that the main anaconda repository typically lags PyPI in adding new releases, but conda-forge (`-c conda-forge`) typically updates quickly.
+52 
+53 Citing
+54 ------
+55 
+56 A paper describing seaborn has been published in the [Journal of Open Source Software](https://joss.theoj.org/papers/10.21105/joss.03021). The paper provides an introduction to the key features of the library, and it can be used as a citation if seaborn proves integral to a scientific publication.
+57 
+58 Testing
+59 -------
+60 
+61 Testing seaborn requires installing additional packages listed in `ci/utils.txt`.
+62 
+63 To test the code, run `make test` in the source directory. This will exercise both the unit tests and docstring examples (using [pytest](https://docs.pytest.org/)) and generate a coverage report.
+64 
+65 The doctests require a network connection (unless all example datasets are cached), but the unit tests can be run offline with `make unittests`.
+66 
+67 Code style is enforced with `flake8` using the settings in the [`setup.cfg`](./setup.cfg) file. Run `make lint` to check.
+68  
+69 Development
+70 -----------
+71 
+72 Seaborn development takes place on Github: https://github.com/mwaskom/seaborn
+73 
+74 Please submit bugs that you encounter to the [issue tracker](https://github.com/mwaskom/seaborn/issues) with a reproducible example demonstrating the problem. Questions about usage are more at home on StackOverflow, where there is a [seaborn tag](https://stackoverflow.com/questions/tagged/seaborn).
+75 
+76 
+[end of README.md]
+[start of seaborn/axisgrid.py]
+1 from __future__ import annotations
+2 from itertools import product
+3 from inspect import signature
+4 import warnings
+5 from textwrap import dedent
+6 
+7 import numpy as np
+8 import pandas as pd
+9 import matplotlib as mpl
+10 import matplotlib.pyplot as plt
+11 
+12 from ._oldcore import VectorPlotter, variable_type, categorical_order
+13 from . import utils
+14 from .utils import _check_argument, adjust_legend_subtitles, _draw_figure
+15 from .palettes import color_palette, blend_palette
+16 from ._docstrings import (
+17     DocstringComponents,
+18     _core_docs,
+19 )
+20 
+21 __all__ = ["FacetGrid", "PairGrid", "JointGrid", "pairplot", "jointplot"]
+22 
+23 
+24 _param_docs = DocstringComponents.from_nested_components(
+25     core=_core_docs["params"],
+26 )
+27 
+28 
+29 class _BaseGrid:
+30     """Base class for grids of subplots."""
+31 
+32     def set(self, **kwargs):
+33         """Set attributes on each subplot Axes."""
+34         for ax in self.axes.flat:
+35             if ax is not None:  # Handle removed axes
+36                 ax.set(**kwargs)
+37         return self
+38 
+39     @property
+40     def fig(self):
+41         """DEPRECATED: prefer the `figure` property."""
+42         # Grid.figure is preferred because it matches the Axes attribute name.
+43         # But as the maintanace burden on having this property is minimal,
+44         # let's be slow about formally deprecating it. For now just note its deprecation
+45         # in the docstring; add a warning in version 0.13, and eventually remove it.
+46         return self._figure
+47 
+48     @property
+49     def figure(self):
+50         """Access the :class:`matplotlib.figure.Figure` object underlying the grid."""
+51         return self._figure
+52 
+53     def savefig(self, *args, **kwargs):
+54         """
+55         Save an image of the plot.
+56 
+57         This wraps :meth:`matplotlib.figure.Figure.savefig`, using bbox_inches="tight"
+58         by default. Parameters are passed through to the matplotlib function.
+59 
+60         """
+61         kwargs = kwargs.copy()
+62         kwargs.setdefault("bbox_inches", "tight")
+63         self.figure.savefig(*args, **kwargs)
+64 
+65 
+66 class Grid(_BaseGrid):
+67     """A grid that can have multiple subplots and an external legend."""
+68     _margin_titles = False
+69     _legend_out = True
+70 
+71     def __init__(self):
+72 
+73         self._tight_layout_rect = [0, 0, 1, 1]
+74         self._tight_layout_pad = None
+75 
+76         # This attribute is set externally and is a hack to handle newer functions that
+77         # don't add proxy artists onto the Axes. We need an overall cleaner approach.
+78         self._extract_legend_handles = False
+79 
+80     def tight_layout(self, *args, **kwargs):
+81         """Call fig.tight_layout within rect that exclude the legend."""
+82         kwargs = kwargs.copy()
+83         kwargs.setdefault("rect", self._tight_layout_rect)
+84         if self._tight_layout_pad is not None:
+85             kwargs.setdefault("pad", self._tight_layout_pad)
+86         self._figure.tight_layout(*args, **kwargs)
+87 
+88     def add_legend(self, legend_data=None, title=None, label_order=None,
+89                    adjust_subtitles=False, **kwargs):
+90         """Draw a legend, maybe placing it outside axes and resizing the figure.
+91 
+92         Parameters
+93         ----------
+94         legend_data : dict
+95             Dictionary mapping label names (or two-element tuples where the
+96             second element is a label name) to matplotlib artist handles. The
+97             default reads from ``self._legend_data``.
+98         title : string
+99             Title for the legend. The default reads from ``self._hue_var``.
+100         label_order : list of labels
+101             The order that the legend entries should appear in. The default
+102             reads from ``self.hue_names``.
+103         adjust_subtitles : bool
+104             If True, modify entries with invisible artists to left-align
+105             the labels and set the font size to that of a title.
+106         kwargs : key, value pairings
+107             Other keyword arguments are passed to the underlying legend methods
+108             on the Figure or Axes object.
+109 
+110         Returns
+111         -------
+112         self : Grid instance
+113             Returns self for easy chaining.
+114 
+115         """
+116         # Find the data for the legend
+117         if legend_data is None:
+118             legend_data = self._legend_data
+119         if label_order is None:
+120             if self.hue_names is None:
+121                 label_order = list(legend_data.keys())
+122             else:
+123                 label_order = list(map(utils.to_utf8, self.hue_names))
+124 
+125         blank_handle = mpl.patches.Patch(alpha=0, linewidth=0)
+126         handles = [legend_data.get(l, blank_handle) for l in label_order]
+127         title = self._hue_var if title is None else title
+128         title_size = mpl.rcParams["legend.title_fontsize"]
+129 
+130         # Unpack nested labels from a hierarchical legend
+131         labels = []
+132         for entry in label_order:
+133             if isinstance(entry, tuple):
+134                 _, label = entry
+135             else:
+136                 label = entry
+137             labels.append(label)
+138 
+139         # Set default legend kwargs
+140         kwargs.setdefault("scatterpoints", 1)
+141 
+142         if self._legend_out:
+143 
+144             kwargs.setdefault("frameon", False)
+145             kwargs.setdefault("loc", "center right")
+146 
+147             # Draw a full-figure legend outside the grid
+148             figlegend = self._figure.legend(handles, labels, **kwargs)
+149 
+150             self._legend = figlegend
+151             figlegend.set_title(title, prop={"size": title_size})
+152 
+153             if adjust_subtitles:
+154                 adjust_legend_subtitles(figlegend)
+155 
+156             # Draw the plot to set the bounding boxes correctly
+157             _draw_figure(self._figure)
+158 
+159             # Calculate and set the new width of the figure so the legend fits
+160             legend_width = figlegend.get_window_extent().width / self._figure.dpi
+161             fig_width, fig_height = self._figure.get_size_inches()
+162             self._figure.set_size_inches(fig_width + legend_width, fig_height)
+163 
+164             # Draw the plot again to get the new transformations
+165             _draw_figure(self._figure)
+166 
+167             # Now calculate how much space we need on the right side
+168             legend_width = figlegend.get_window_extent().width / self._figure.dpi
+169             space_needed = legend_width / (fig_width + legend_width)
+170             margin = .04 if self._margin_titles else .01
+171             self._space_needed = margin + space_needed
+172             right = 1 - self._space_needed
+173 
+174             # Place the subplot axes to give space for the legend
+175             self._figure.subplots_adjust(right=right)
+176             self._tight_layout_rect[2] = right
+177 
+178         else:
+179             # Draw a legend in the first axis
+180             ax = self.axes.flat[0]
+181             kwargs.setdefault("loc", "best")
+182 
+183             leg = ax.legend(handles, labels, **kwargs)
+184             leg.set_title(title, prop={"size": title_size})
+185             self._legend = leg
+186 
+187             if adjust_subtitles:
+188                 adjust_legend_subtitles(leg)
+189 
+190         return self
+191 
+192     def _update_legend_data(self, ax):
+193         """Extract the legend data from an axes object and save it."""
+194         data = {}
+195 
+196         # Get data directly from the legend, which is necessary
+197         # for newer functions that don't add labeled proxy artists
+198         if ax.legend_ is not None and self._extract_legend_handles:
+199             handles = ax.legend_.legendHandles
+200             labels = [t.get_text() for t in ax.legend_.texts]
+201             data.update({l: h for h, l in zip(handles, labels)})
+202 
+203         handles, labels = ax.get_legend_handles_labels()
+204         data.update({l: h for h, l in zip(handles, labels)})
+205 
+206         self._legend_data.update(data)
+207 
+208         # Now clear the legend
+209         ax.legend_ = None
+210 
+211     def _get_palette(self, data, hue, hue_order, palette):
+212         """Get a list of colors for the hue variable."""
+213         if hue is None:
+214             palette = color_palette(n_colors=1)
+215 
+216         else:
+217             hue_names = categorical_order(data[hue], hue_order)
+218             n_colors = len(hue_names)
+219 
+220             # By default use either the current color palette or HUSL
+221             if palette is None:
+222                 current_palette = utils.get_color_cycle()
+223                 if n_colors > len(current_palette):
+224                     colors = color_palette("husl", n_colors)
+225                 else:
+226                     colors = color_palette(n_colors=n_colors)
+227 
+228             # Allow for palette to map from hue variable names
+229             elif isinstance(palette, dict):
+230                 color_names = [palette[h] for h in hue_names]
+231                 colors = color_palette(color_names, n_colors)
+232 
+233             # Otherwise act as if we just got a list of colors
+234             else:
+235                 colors = color_palette(palette, n_colors)
+236 
+237             palette = color_palette(colors, n_colors)
+238 
+239         return palette
+240 
+241     @property
+242     def legend(self):
+243         """The :class:`matplotlib.legend.Legend` object, if present."""
+244         try:
+245             return self._legend
+246         except AttributeError:
+247             return None
+248 
+249 
+250 _facet_docs = dict(
+251 
+252     data=dedent("""\
+253     data : DataFrame
+254         Tidy ("long-form") dataframe where each column is a variable and each
+255         row is an observation.\
+256     """),
+257     rowcol=dedent("""\
+258     row, col : vectors or keys in ``data``
+259         Variables that define subsets to plot on different facets.\
+260     """),
+261     rowcol_order=dedent("""\
+262     {row,col}_order : vector of strings
+263         Specify the order in which levels of the ``row`` and/or ``col`` variables
+264         appear in the grid of subplots.\
+265     """),
+266     col_wrap=dedent("""\
+267     col_wrap : int
+268         "Wrap" the column variable at this width, so that the column facets
+269         span multiple rows. Incompatible with a ``row`` facet.\
+270     """),
+271     share_xy=dedent("""\
+272     share{x,y} : bool, 'col', or 'row' optional
+273         If true, the facets will share y axes across columns and/or x axes
+274         across rows.\
+275     """),
+276     height=dedent("""\
+277     height : scalar
+278         Height (in inches) of each facet. See also: ``aspect``.\
+279     """),
+280     aspect=dedent("""\
+281     aspect : scalar
+282         Aspect ratio of each facet, so that ``aspect * height`` gives the width
+283         of each facet in inches.\
+284     """),
+285     palette=dedent("""\
+286     palette : palette name, list, or dict
+287         Colors to use for the different levels of the ``hue`` variable. Should
+288         be something that can be interpreted by :func:`color_palette`, or a
+289         dictionary mapping hue levels to matplotlib colors.\
+290     """),
+291     legend_out=dedent("""\
+292     legend_out : bool
+293         If ``True``, the figure size will be extended, and the legend will be
+294         drawn outside the plot on the center right.\
+295     """),
+296     margin_titles=dedent("""\
+297     margin_titles : bool
+298         If ``True``, the titles for the row variable are drawn to the right of
+299         the last column. This option is experimental and may not work in all
+300         cases.\
+301     """),
+302     facet_kws=dedent("""\
+303     facet_kws : dict
+304         Additional parameters passed to :class:`FacetGrid`.
+305     """),
+306 )
+307 
+308 
+309 class FacetGrid(Grid):
+310     """Multi-plot grid for plotting conditional relationships."""
+311 
+312     def __init__(
+313         self, data, *,
+314         row=None, col=None, hue=None, col_wrap=None,
+315         sharex=True, sharey=True, height=3, aspect=1, palette=None,
+316         row_order=None, col_order=None, hue_order=None, hue_kws=None,
+317         dropna=False, legend_out=True, despine=True,
+318         margin_titles=False, xlim=None, ylim=None, subplot_kws=None,
+319         gridspec_kws=None, size=None,
+320     ):
+321 
+322         super().__init__()
+323 
+324         # Handle deprecations
+325         if size is not None:
+326             height = size
+327             msg = ("The `size` parameter has been renamed to `height`; "
+328                    "please update your code.")
+329             warnings.warn(msg, UserWarning)
+330 
+331         # Determine the hue facet layer information
+332         hue_var = hue
+333         if hue is None:
+334             hue_names = None
+335         else:
+336             hue_names = categorical_order(data[hue], hue_order)
+337 
+338         colors = self._get_palette(data, hue, hue_order, palette)
+339 
+340         # Set up the lists of names for the row and column facet variables
+341         if row is None:
+342             row_names = []
+343         else:
+344             row_names = categorical_order(data[row], row_order)
+345 
+346         if col is None:
+347             col_names = []
+348         else:
+349             col_names = categorical_order(data[col], col_order)
+350 
+351         # Additional dict of kwarg -> list of values for mapping the hue var
+352         hue_kws = hue_kws if hue_kws is not None else {}
+353 
+354         # Make a boolean mask that is True anywhere there is an NA
+355         # value in one of the faceting variables, but only if dropna is True
+356         none_na = np.zeros(len(data), bool)
+357         if dropna:
+358             row_na = none_na if row is None else data[row].isnull()
+359             col_na = none_na if col is None else data[col].isnull()
+360             hue_na = none_na if hue is None else data[hue].isnull()
+361             not_na = ~(row_na | col_na | hue_na)
+362         else:
+363             not_na = ~none_na
+364 
+365         # Compute the grid shape
+366         ncol = 1 if col is None else len(col_names)
+367         nrow = 1 if row is None else len(row_names)
+368         self._n_facets = ncol * nrow
+369 
+370         self._col_wrap = col_wrap
+371         if col_wrap is not None:
+372             if row is not None:
+373                 err = "Cannot use `row` and `col_wrap` together."
+374                 raise ValueError(err)
+375             ncol = col_wrap
+376             nrow = int(np.ceil(len(col_names) / col_wrap))
+377         self._ncol = ncol
+378         self._nrow = nrow
+379 
+380         # Calculate the base figure size
+381         # This can get stretched later by a legend
+382         # TODO this doesn't account for axis labels
+383         figsize = (ncol * height * aspect, nrow * height)
+384 
+385         # Validate some inputs
+386         if col_wrap is not None:
+387             margin_titles = False
+388 
+389         # Build the subplot keyword dictionary
+390         subplot_kws = {} if subplot_kws is None else subplot_kws.copy()
+391         gridspec_kws = {} if gridspec_kws is None else gridspec_kws.copy()
+392         if xlim is not None:
+393             subplot_kws["xlim"] = xlim
+394         if ylim is not None:
+395             subplot_kws["ylim"] = ylim
+396 
+397         # --- Initialize the subplot grid
+398 
+399         # Disable autolayout so legend_out works properly
+400         with mpl.rc_context({"figure.autolayout": False}):
+401             fig = plt.figure(figsize=figsize)
+402 
+403         if col_wrap is None:
+404 
+405             kwargs = dict(squeeze=False,
+406                           sharex=sharex, sharey=sharey,
+407                           subplot_kw=subplot_kws,
+408                           gridspec_kw=gridspec_kws)
+409 
+410             axes = fig.subplots(nrow, ncol, **kwargs)
+411 
+412             if col is None and row is None:
+413                 axes_dict = {}
+414             elif col is None:
+415                 axes_dict = dict(zip(row_names, axes.flat))
+416             elif row is None:
+417                 axes_dict = dict(zip(col_names, axes.flat))
+418             else:
+419                 facet_product = product(row_names, col_names)
+420                 axes_dict = dict(zip(facet_product, axes.flat))
+421 
+422         else:
+423 
+424             # If wrapping the col variable we need to make the grid ourselves
+425             if gridspec_kws:
+426                 warnings.warn("`gridspec_kws` ignored when using `col_wrap`")
+427 
+428             n_axes = len(col_names)
+429             axes = np.empty(n_axes, object)
+430             axes[0] = fig.add_subplot(nrow, ncol, 1, **subplot_kws)
+431             if sharex:
+432                 subplot_kws["sharex"] = axes[0]
+433             if sharey:
+434                 subplot_kws["sharey"] = axes[0]
+435             for i in range(1, n_axes):
+436                 axes[i] = fig.add_subplot(nrow, ncol, i + 1, **subplot_kws)
+437 
+438             axes_dict = dict(zip(col_names, axes))
+439 
+440         # --- Set up the class attributes
+441 
+442         # Attributes that are part of the public API but accessed through
+443         # a  property so that Sphinx adds them to the auto class doc
+444         self._figure = fig
+445         self._axes = axes
+446         self._axes_dict = axes_dict
+447         self._legend = None
+448 
+449         # Public attributes that aren't explicitly documented
+450         # (It's not obvious that having them be public was a good idea)
+451         self.data = data
+452         self.row_names = row_names
+453         self.col_names = col_names
+454         self.hue_names = hue_names
+455         self.hue_kws = hue_kws
+456 
+457         # Next the private variables
+458         self._nrow = nrow
+459         self._row_var = row
+460         self._ncol = ncol
+461         self._col_var = col
+462 
+463         self._margin_titles = margin_titles
+464         self._margin_titles_texts = []
+465         self._col_wrap = col_wrap
+466         self._hue_var = hue_var
+467         self._colors = colors
+468         self._legend_out = legend_out
+469         self._legend_data = {}
+470         self._x_var = None
+471         self._y_var = None
+472         self._sharex = sharex
+473         self._sharey = sharey
+474         self._dropna = dropna
+475         self._not_na = not_na
+476 
+477         # --- Make the axes look good
+478 
+479         self.set_titles()
+480         self.tight_layout()
+481 
+482         if despine:
+483             self.despine()
+484 
+485         if sharex in [True, 'col']:
+486             for ax in self._not_bottom_axes:
+487                 for label in ax.get_xticklabels():
+488                     label.set_visible(False)
+489                 ax.xaxis.offsetText.set_visible(False)
+490                 ax.xaxis.label.set_visible(False)
+491 
+492         if sharey in [True, 'row']:
+493             for ax in self._not_left_axes:
+494                 for label in ax.get_yticklabels():
+495                     label.set_visible(False)
+496                 ax.yaxis.offsetText.set_visible(False)
+497                 ax.yaxis.label.set_visible(False)
+498 
+499     __init__.__doc__ = dedent("""\
+500         Initialize the matplotlib figure and FacetGrid object.
+501 
+502         This class maps a dataset onto multiple axes arrayed in a grid of rows
+503         and columns that correspond to *levels* of variables in the dataset.
+504         The plots it produces are often called "lattice", "trellis", or
+505         "small-multiple" graphics.
+506 
+507         It can also represent levels of a third variable with the ``hue``
+508         parameter, which plots different subsets of data in different colors.
+509         This uses color to resolve elements on a third dimension, but only
+510         draws subsets on top of each other and will not tailor the ``hue``
+511         parameter for the specific visualization the way that axes-level
+512         functions that accept ``hue`` will.
+513 
+514         The basic workflow is to initialize the :class:`FacetGrid` object with
+515         the dataset and the variables that are used to structure the grid. Then
+516         one or more plotting functions can be applied to each subset by calling
+517         :meth:`FacetGrid.map` or :meth:`FacetGrid.map_dataframe`. Finally, the
+518         plot can be tweaked with other methods to do things like change the
+519         axis labels, use different ticks, or add a legend. See the detailed
+520         code examples below for more information.
+521 
+522         .. warning::
+523 
+524             When using seaborn functions that infer semantic mappings from a
+525             dataset, care must be taken to synchronize those mappings across
+526             facets (e.g., by defining the ``hue`` mapping with a palette dict or
+527             setting the data type of the variables to ``category``). In most cases,
+528             it will be better to use a figure-level function (e.g. :func:`relplot`
+529             or :func:`catplot`) than to use :class:`FacetGrid` directly.
+530 
+531         See the :ref:`tutorial <grid_tutorial>` for more information.
+532 
+533         Parameters
+534         ----------
+535         {data}
+536         row, col, hue : strings
+537             Variables that define subsets of the data, which will be drawn on
+538             separate facets in the grid. See the ``{{var}}_order`` parameters to
+539             control the order of levels of this variable.
+540         {col_wrap}
+541         {share_xy}
+542         {height}
+543         {aspect}
+544         {palette}
+545         {{row,col,hue}}_order : lists
+546             Order for the levels of the faceting variables. By default, this
+547             will be the order that the levels appear in ``data`` or, if the
+548             variables are pandas categoricals, the category order.
+549         hue_kws : dictionary of param -> list of values mapping
+550             Other keyword arguments to insert into the plotting call to let
+551             other plot attributes vary across levels of the hue variable (e.g.
+552             the markers in a scatterplot).
+553         {legend_out}
+554         despine : boolean
+555             Remove the top and right spines from the plots.
+556         {margin_titles}
+557         {{x, y}}lim: tuples
+558             Limits for each of the axes on each facet (only relevant when
+559             share{{x, y}} is True).
+560         subplot_kws : dict
+561             Dictionary of keyword arguments passed to matplotlib subplot(s)
+562             methods.
+563         gridspec_kws : dict
+564             Dictionary of keyword arguments passed to
+565             :class:`matplotlib.gridspec.GridSpec`
+566             (via :meth:`matplotlib.figure.Figure.subplots`).
+567             Ignored if ``col_wrap`` is not ``None``.
+568 
+569         See Also
+570         --------
+571         PairGrid : Subplot grid for plotting pairwise relationships
+572         relplot : Combine a relational plot and a :class:`FacetGrid`
+573         displot : Combine a distribution plot and a :class:`FacetGrid`
+574         catplot : Combine a categorical plot and a :class:`FacetGrid`
+575         lmplot : Combine a regression plot and a :class:`FacetGrid`
+576 
+577         Examples
+578         --------
+579 
+580         .. note::
+581 
+582             These examples use seaborn functions to demonstrate some of the
+583             advanced features of the class, but in most cases you will want
+584             to use figue-level functions (e.g. :func:`displot`, :func:`relplot`)
+585             to make the plots shown here.
+586 
+587         .. include:: ../docstrings/FacetGrid.rst
+588 
+589         """).format(**_facet_docs)
+590 
+591     def facet_data(self):
+592         """Generator for name indices and data subsets for each facet.
+593 
+594         Yields
+595         ------
+596         (i, j, k), data_ijk : tuple of ints, DataFrame
+597             The ints provide an index into the {row, col, hue}_names attribute,
+598             and the dataframe contains a subset of the full data corresponding
+599             to each facet. The generator yields subsets that correspond with
+600             the self.axes.flat iterator, or self.axes[i, j] when `col_wrap`
+601             is None.
+602 
+603         """
+604         data = self.data
+605 
+606         # Construct masks for the row variable
+607         if self.row_names:
+608             row_masks = [data[self._row_var] == n for n in self.row_names]
+609         else:
+610             row_masks = [np.repeat(True, len(self.data))]
+611 
+612         # Construct masks for the column variable
+613         if self.col_names:
+614             col_masks = [data[self._col_var] == n for n in self.col_names]
+615         else:
+616             col_masks = [np.repeat(True, len(self.data))]
+617 
+618         # Construct masks for the hue variable
+619         if self.hue_names:
+620             hue_masks = [data[self._hue_
+
+
+
+================================================================================
+// SWE-BENCH INSTANCE: pallets__flask-4045 (Repo: pallets, Chars: 35000)
+================================================================================
+
+You will be provided with a partial code base and an issue statement explaining a problem to resolve.
+<issue>
+Raise error when blueprint name contains a dot
+This is required since every dot is now significant since blueprints can be nested. An error was already added for endpoint names in 1.0, but should have been added for this as well.
+
+</issue>
+<code>
+[start of README.rst]
+1 Flask
+2 =====
+3 
+4 Flask is a lightweight `WSGI`_ web application framework. It is designed
+5 to make getting started quick and easy, with the ability to scale up to
+6 complex applications. It began as a simple wrapper around `Werkzeug`_
+7 and `Jinja`_ and has become one of the most popular Python web
+8 application frameworks.
+9 
+10 Flask offers suggestions, but doesn't enforce any dependencies or
+11 project layout. It is up to the developer to choose the tools and
+12 libraries they want to use. There are many extensions provided by the
+13 community that make adding new functionality easy.
+14 
+15 .. _WSGI: https://wsgi.readthedocs.io/
+16 .. _Werkzeug: https://werkzeug.palletsprojects.com/
+17 .. _Jinja: https://jinja.palletsprojects.com/
+18 
+19 
+20 Installing
+21 ----------
+22 
+23 Install and update using `pip`_:
+24 
+25 .. code-block:: text
+26 
+27     $ pip install -U Flask
+28 
+29 .. _pip: https://pip.pypa.io/en/stable/quickstart/
+30 
+31 
+32 A Simple Example
+33 ----------------
+34 
+35 .. code-block:: python
+36 
+37     # save this as app.py
+38     from flask import Flask
+39 
+40     app = Flask(__name__)
+41 
+42     @app.route("/")
+43     def hello():
+44         return "Hello, World!"
+45 
+46 .. code-block:: text
+47 
+48     $ flask run
+49       * Running on http://127.0.0.1:5000/ (Press CTRL+C to quit)
+50 
+51 
+52 Contributing
+53 ------------
+54 
+55 For guidance on setting up a development environment and how to make a
+56 contribution to Flask, see the `contributing guidelines`_.
+57 
+58 .. _contributing guidelines: https://github.com/pallets/flask/blob/main/CONTRIBUTING.rst
+59 
+60 
+61 Donate
+62 ------
+63 
+64 The Pallets organization develops and supports Flask and the libraries
+65 it uses. In order to grow the community of contributors and users, and
+66 allow the maintainers to devote more time to the projects, `please
+67 donate today`_.
+68 
+69 .. _please donate today: https://palletsprojects.com/donate
+70 
+71 
+72 Links
+73 -----
+74 
+75 -   Documentation: https://flask.palletsprojects.com/
+76 -   Changes: https://flask.palletsprojects.com/changes/
+77 -   PyPI Releases: https://pypi.org/project/Flask/
+78 -   Source Code: https://github.com/pallets/flask/
+79 -   Issue Tracker: https://github.com/pallets/flask/issues/
+80 -   Website: https://palletsprojects.com/p/flask/
+81 -   Twitter: https://twitter.com/PalletsTeam
+82 -   Chat: https://discord.gg/pallets
+83 
+[end of README.rst]
+[start of examples/tutorial/flaskr/auth.py]
+1 import functools
+2 
+3 from flask import Blueprint
+4 from flask import flash
+5 from flask import g
+6 from flask import redirect
+7 from flask import render_template
+8 from flask import request
+9 from flask import session
+10 from flask import url_for
+11 from werkzeug.security import check_password_hash
+12 from werkzeug.security import generate_password_hash
+13 
+14 from flaskr.db import get_db
+15 
+16 bp = Blueprint("auth", __name__, url_prefix="/auth")
+17 
+18 
+19 def login_required(view):
+20     """View decorator that redirects anonymous users to the login page."""
+21 
+22     @functools.wraps(view)
+23     def wrapped_view(**kwargs):
+24         if g.user is None:
+25             return redirect(url_for("auth.login"))
+26 
+27         return view(**kwargs)
+28 
+29     return wrapped_view
+30 
+31 
+32 @bp.before_app_request
+33 def load_logged_in_user():
+34     """If a user id is stored in the session, load the user object from
+35     the database into ``g.user``."""
+36     user_id = session.get("user_id")
+37 
+38     if user_id is None:
+39         g.user = None
+40     else:
+41         g.user = (
+42             get_db().execute("SELECT * FROM user WHERE id = ?", (user_id,)).fetchone()
+43         )
+44 
+45 
+46 @bp.route("/register", methods=("GET", "POST"))
+47 def register():
+48     """Register a new user.
+49 
+50     Validates that the username is not already taken. Hashes the
+51     password for security.
+52     """
+53     if request.method == "POST":
+54         username = request.form["username"]
+55         password = request.form["password"]
+56         db = get_db()
+57         error = None
+58 
+59         if not username:
+60             error = "Username is required."
+61         elif not password:
+62             error = "Password is required."
+63         elif (
+64             db.execute("SELECT id FROM user WHERE username = ?", (username,)).fetchone()
+65             is not None
+66         ):
+67             error = f"User {username} is already registered."
+68 
+69         if error is None:
+70             # the name is available, store it in the database and go to
+71             # the login page
+72             db.execute(
+73                 "INSERT INTO user (username, password) VALUES (?, ?)",
+74                 (username, generate_password_hash(password)),
+75             )
+76             db.commit()
+77             return redirect(url_for("auth.login"))
+78 
+79         flash(error)
+80 
+81     return render_template("auth/register.html")
+82 
+83 
+84 @bp.route("/login", methods=("GET", "POST"))
+85 def login():
+86     """Log in a registered user by adding the user id to the session."""
+87     if request.method == "POST":
+88         username = request.form["username"]
+89         password = request.form["password"]
+90         db = get_db()
+91         error = None
+92         user = db.execute(
+93             "SELECT * FROM user WHERE username = ?", (username,)
+94         ).fetchone()
+95 
+96         if user is None:
+97             error = "Incorrect username."
+98         elif not check_password_hash(user["password"], password):
+99             error = "Incorrect password."
+100 
+101         if error is None:
+102             # store the user id in a new session and return to the index
+103             session.clear()
+104             session["user_id"] = user["id"]
+105             return redirect(url_for("index"))
+106 
+107         flash(error)
+108 
+109     return render_template("auth/login.html")
+110 
+111 
+112 @bp.route("/logout")
+113 def logout():
+114     """Clear the current session, including the stored user id."""
+115     session.clear()
+116     return redirect(url_for("index"))
+117 
+[end of examples/tutorial/flaskr/auth.py]
+[start of src/flask/blueprints.py]
+1 import typing as t
+2 from collections import defaultdict
+3 from functools import update_wrapper
+4 
+5 from .scaffold import _endpoint_from_view_func
+6 from .scaffold import _sentinel
+7 from .scaffold import Scaffold
+8 from .typing import AfterRequestCallable
+9 from .typing import BeforeRequestCallable
+10 from .typing import ErrorHandlerCallable
+11 from .typing import TeardownCallable
+12 from .typing import TemplateContextProcessorCallable
+13 from .typing import TemplateFilterCallable
+14 from .typing import TemplateGlobalCallable
+15 from .typing import TemplateTestCallable
+16 from .typing import URLDefaultCallable
+17 from .typing import URLValuePreprocessorCallable
+18 
+19 if t.TYPE_CHECKING:
+20     from .app import Flask
+21 
+22 DeferredSetupFunction = t.Callable[["BlueprintSetupState"], t.Callable]
+23 
+24 
+25 class BlueprintSetupState:
+26     """Temporary holder object for registering a blueprint with the
+27     application.  An instance of this class is created by the
+28     :meth:`~flask.Blueprint.make_setup_state` method and later passed
+29     to all register callback functions.
+30     """
+31 
+32     def __init__(
+33         self,
+34         blueprint: "Blueprint",
+35         app: "Flask",
+36         options: t.Any,
+37         first_registration: bool,
+38     ) -> None:
+39         #: a reference to the current application
+40         self.app = app
+41 
+42         #: a reference to the blueprint that created this setup state.
+43         self.blueprint = blueprint
+44 
+45         #: a dictionary with all options that were passed to the
+46         #: :meth:`~flask.Flask.register_blueprint` method.
+47         self.options = options
+48 
+49         #: as blueprints can be registered multiple times with the
+50         #: application and not everything wants to be registered
+51         #: multiple times on it, this attribute can be used to figure
+52         #: out if the blueprint was registered in the past already.
+53         self.first_registration = first_registration
+54 
+55         subdomain = self.options.get("subdomain")
+56         if subdomain is None:
+57             subdomain = self.blueprint.subdomain
+58 
+59         #: The subdomain that the blueprint should be active for, ``None``
+60         #: otherwise.
+61         self.subdomain = subdomain
+62 
+63         url_prefix = self.options.get("url_prefix")
+64         if url_prefix is None:
+65             url_prefix = self.blueprint.url_prefix
+66         #: The prefix that should be used for all URLs defined on the
+67         #: blueprint.
+68         self.url_prefix = url_prefix
+69 
+70         self.name_prefix = self.options.get("name_prefix", "")
+71 
+72         #: A dictionary with URL defaults that is added to each and every
+73         #: URL that was defined with the blueprint.
+74         self.url_defaults = dict(self.blueprint.url_values_defaults)
+75         self.url_defaults.update(self.options.get("url_defaults", ()))
+76 
+77     def add_url_rule(
+78         self,
+79         rule: str,
+80         endpoint: t.Optional[str] = None,
+81         view_func: t.Optional[t.Callable] = None,
+82         **options: t.Any,
+83     ) -> None:
+84         """A helper method to register a rule (and optionally a view function)
+85         to the application.  The endpoint is automatically prefixed with the
+86         blueprint's name.
+87         """
+88         if self.url_prefix is not None:
+89             if rule:
+90                 rule = "/".join((self.url_prefix.rstrip("/"), rule.lstrip("/")))
+91             else:
+92                 rule = self.url_prefix
+93         options.setdefault("subdomain", self.subdomain)
+94         if endpoint is None:
+95             endpoint = _endpoint_from_view_func(view_func)  # type: ignore
+96         defaults = self.url_defaults
+97         if "defaults" in options:
+98             defaults = dict(defaults, **options.pop("defaults"))
+99         self.app.add_url_rule(
+100             rule,
+101             f"{self.name_prefix}{self.blueprint.name}.{endpoint}",
+102             view_func,
+103             defaults=defaults,
+104             **options,
+105         )
+106 
+107 
+108 class Blueprint(Scaffold):
+109     """Represents a blueprint, a collection of routes and other
+110     app-related functions that can be registered on a real application
+111     later.
+112 
+113     A blueprint is an object that allows defining application functions
+114     without requiring an application object ahead of time. It uses the
+115     same decorators as :class:`~flask.Flask`, but defers the need for an
+116     application by recording them for later registration.
+117 
+118     Decorating a function with a blueprint creates a deferred function
+119     that is called with :class:`~flask.blueprints.BlueprintSetupState`
+120     when the blueprint is registered on an application.
+121 
+122     See :doc:`/blueprints` for more information.
+123 
+124     :param name: The name of the blueprint. Will be prepended to each
+125         endpoint name.
+126     :param import_name: The name of the blueprint package, usually
+127         ``__name__``. This helps locate the ``root_path`` for the
+128         blueprint.
+129     :param static_folder: A folder with static files that should be
+130         served by the blueprint's static route. The path is relative to
+131         the blueprint's root path. Blueprint static files are disabled
+132         by default.
+133     :param static_url_path: The url to serve static files from.
+134         Defaults to ``static_folder``. If the blueprint does not have
+135         a ``url_prefix``, the app's static route will take precedence,
+136         and the blueprint's static files won't be accessible.
+137     :param template_folder: A folder with templates that should be added
+138         to the app's template search path. The path is relative to the
+139         blueprint's root path. Blueprint templates are disabled by
+140         default. Blueprint templates have a lower precedence than those
+141         in the app's templates folder.
+142     :param url_prefix: A path to prepend to all of the blueprint's URLs,
+143         to make them distinct from the rest of the app's routes.
+144     :param subdomain: A subdomain that blueprint routes will match on by
+145         default.
+146     :param url_defaults: A dict of default values that blueprint routes
+147         will receive by default.
+148     :param root_path: By default, the blueprint will automatically set
+149         this based on ``import_name``. In certain situations this
+150         automatic detection can fail, so the path can be specified
+151         manually instead.
+152 
+153     .. versionchanged:: 1.1.0
+154         Blueprints have a ``cli`` group to register nested CLI commands.
+155         The ``cli_group`` parameter controls the name of the group under
+156         the ``flask`` command.
+157 
+158     .. versionadded:: 0.7
+159     """
+160 
+161     warn_on_modifications = False
+162     _got_registered_once = False
+163 
+164     #: Blueprint local JSON encoder class to use. Set to ``None`` to use
+165     #: the app's :class:`~flask.Flask.json_encoder`.
+166     json_encoder = None
+167     #: Blueprint local JSON decoder class to use. Set to ``None`` to use
+168     #: the app's :class:`~flask.Flask.json_decoder`.
+169     json_decoder = None
+170 
+171     def __init__(
+172         self,
+173         name: str,
+174         import_name: str,
+175         static_folder: t.Optional[str] = None,
+176         static_url_path: t.Optional[str] = None,
+177         template_folder: t.Optional[str] = None,
+178         url_prefix: t.Optional[str] = None,
+179         subdomain: t.Optional[str] = None,
+180         url_defaults: t.Optional[dict] = None,
+181         root_path: t.Optional[str] = None,
+182         cli_group: t.Optional[str] = _sentinel,  # type: ignore
+183     ):
+184         super().__init__(
+185             import_name=import_name,
+186             static_folder=static_folder,
+187             static_url_path=static_url_path,
+188             template_folder=template_folder,
+189             root_path=root_path,
+190         )
+191         self.name = name
+192         self.url_prefix = url_prefix
+193         self.subdomain = subdomain
+194         self.deferred_functions: t.List[DeferredSetupFunction] = []
+195 
+196         if url_defaults is None:
+197             url_defaults = {}
+198 
+199         self.url_values_defaults = url_defaults
+200         self.cli_group = cli_group
+201         self._blueprints: t.List[t.Tuple["Blueprint", dict]] = []
+202 
+203     def _is_setup_finished(self) -> bool:
+204         return self.warn_on_modifications and self._got_registered_once
+205 
+206     def record(self, func: t.Callable) -> None:
+207         """Registers a function that is called when the blueprint is
+208         registered on the application.  This function is called with the
+209         state as argument as returned by the :meth:`make_setup_state`
+210         method.
+211         """
+212         if self._got_registered_once and self.warn_on_modifications:
+213             from warnings import warn
+214 
+215             warn(
+216                 Warning(
+217                     "The blueprint was already registered once but is"
+218                     " getting modified now. These changes will not show"
+219                     " up."
+220                 )
+221             )
+222         self.deferred_functions.append(func)
+223 
+224     def record_once(self, func: t.Callable) -> None:
+225         """Works like :meth:`record` but wraps the function in another
+226         function that will ensure the function is only called once.  If the
+227         blueprint is registered a second time on the application, the
+228         function passed is not called.
+229         """
+230 
+231         def wrapper(state: BlueprintSetupState) -> None:
+232             if state.first_registration:
+233                 func(state)
+234 
+235         return self.record(update_wrapper(wrapper, func))
+236 
+237     def make_setup_state(
+238         self, app: "Flask", options: dict, first_registration: bool = False
+239     ) -> BlueprintSetupState:
+240         """Creates an instance of :meth:`~flask.blueprints.BlueprintSetupState`
+241         object that is later passed to the register callback functions.
+242         Subclasses can override this to return a subclass of the setup state.
+243         """
+244         return BlueprintSetupState(self, app, options, first_registration)
+245 
+246     def register_blueprint(self, blueprint: "Blueprint", **options: t.Any) -> None:
+247         """Register a :class:`~flask.Blueprint` on this blueprint. Keyword
+248         arguments passed to this method will override the defaults set
+249         on the blueprint.
+250 
+251         .. versionadded:: 2.0
+252         """
+253         self._blueprints.append((blueprint, options))
+254 
+255     def register(self, app: "Flask", options: dict) -> None:
+256         """Called by :meth:`Flask.register_blueprint` to register all
+257         views and callbacks registered on the blueprint with the
+258         application. Creates a :class:`.BlueprintSetupState` and calls
+259         each :meth:`record` callbackwith it.
+260 
+261         :param app: The application this blueprint is being registered
+262             with.
+263         :param options: Keyword arguments forwarded from
+264             :meth:`~Flask.register_blueprint`.
+265         :param first_registration: Whether this is the first time this
+266             blueprint has been registered on the application.
+267         """
+268         first_registration = False
+269 
+270         if self.name in app.blueprints:
+271             assert app.blueprints[self.name] is self, (
+272                 "A name collision occurred between blueprints"
+273                 f" {self!r} and {app.blueprints[self.name]!r}."
+274                 f" Both share the same name {self.name!r}."
+275                 f" Blueprints that are created on the fly need unique"
+276                 f" names."
+277             )
+278         else:
+279             app.blueprints[self.name] = self
+280             first_registration = True
+281 
+282         self._got_registered_once = True
+283         state = self.make_setup_state(app, options, first_registration)
+284 
+285         if self.has_static_folder:
+286             state.add_url_rule(
+287                 f"{self.static_url_path}/<path:filename>",
+288                 view_func=self.send_static_file,
+289                 endpoint="static",
+290             )
+291 
+292         # Merge blueprint data into parent.
+293         if first_registration:
+294 
+295             def extend(bp_dict, parent_dict):
+296                 for key, values in bp_dict.items():
+297                     key = self.name if key is None else f"{self.name}.{key}"
+298 
+299                     parent_dict[key].extend(values)
+300 
+301             for key, value in self.error_handler_spec.items():
+302                 key = self.name if key is None else f"{self.name}.{key}"
+303                 value = defaultdict(
+304                     dict,
+305                     {
+306                         code: {
+307                             exc_class: func for exc_class, func in code_values.items()
+308                         }
+309                         for code, code_values in value.items()
+310                     },
+311                 )
+312                 app.error_handler_spec[key] = value
+313 
+314             for endpoint, func in self.view_functions.items():
+315                 app.view_functions[endpoint] = func
+316 
+317             extend(self.before_request_funcs, app.before_request_funcs)
+318             extend(self.after_request_funcs, app.after_request_funcs)
+319             extend(
+320                 self.teardown_request_funcs,
+321                 app.teardown_request_funcs,
+322             )
+323             extend(self.url_default_functions, app.url_default_functions)
+324             extend(self.url_value_preprocessors, app.url_value_preprocessors)
+325             extend(self.template_context_processors, app.template_context_processors)
+326 
+327         for deferred in self.deferred_functions:
+328             deferred(state)
+329 
+330         cli_resolved_group = options.get("cli_group", self.cli_group)
+331 
+332         if self.cli.commands:
+333             if cli_resolved_group is None:
+334                 app.cli.commands.update(self.cli.commands)
+335             elif cli_resolved_group is _sentinel:
+336                 self.cli.name = self.name
+337                 app.cli.add_command(self.cli)
+338             else:
+339                 self.cli.name = cli_resolved_group
+340                 app.cli.add_command(self.cli)
+341 
+342         for blueprint, bp_options in self._blueprints:
+343             url_prefix = options.get("url_prefix", "")
+344             if "url_prefix" in bp_options:
+345                 url_prefix = (
+346                     url_prefix.rstrip("/") + "/" + bp_options["url_prefix"].lstrip("/")
+347                 )
+348 
+349             bp_options["url_prefix"] = url_prefix
+350             bp_options["name_prefix"] = options.get("name_prefix", "") + self.name + "."
+351             blueprint.register(app, bp_options)
+352 
+353     def add_url_rule(
+354         self,
+355         rule: str,
+356         endpoint: t.Optional[str] = None,
+357         view_func: t.Optional[t.Callable] = None,
+358         **options: t.Any,
+359     ) -> None:
+360         """Like :meth:`Flask.add_url_rule` but for a blueprint.  The endpoint for
+361         the :func:`url_for` function is prefixed with the name of the blueprint.
+362         """
+363         if endpoint:
+364             assert "." not in endpoint, "Blueprint endpoints should not contain dots"
+365         if view_func and hasattr(view_func, "__name__"):
+366             assert (
+367                 "." not in view_func.__name__
+368             ), "Blueprint view function name should not contain dots"
+369         self.record(lambda s: s.add_url_rule(rule, endpoint, view_func, **options))
+370 
+371     def app_template_filter(self, name: t.Optional[str] = None) -> t.Callable:
+372         """Register a custom template filter, available application wide.  Like
+373         :meth:`Flask.template_filter` but for a blueprint.
+374 
+375         :param name: the optional name of the filter, otherwise the
+376                      function name will be used.
+377         """
+378 
+379         def decorator(f: TemplateFilterCallable) -> TemplateFilterCallable:
+380             self.add_app_template_filter(f, name=name)
+381             return f
+382 
+383         return decorator
+384 
+385     def add_app_template_filter(
+386         self, f: TemplateFilterCallable, name: t.Optional[str] = None
+387     ) -> None:
+388         """Register a custom template filter, available application wide.  Like
+389         :meth:`Flask.add_template_filter` but for a blueprint.  Works exactly
+390         like the :meth:`app_template_filter` decorator.
+391 
+392         :param name: the optional name of the filter, otherwise the
+393                      function name will be used.
+394         """
+395 
+396         def register_template(state: BlueprintSetupState) -> None:
+397             state.app.jinja_env.filters[name or f.__name__] = f
+398 
+399         self.record_once(register_template)
+400 
+401     def app_template_test(self, name: t.Optional[str] = None) -> t.Callable:
+402         """Register a custom template test, available application wide.  Like
+403         :meth:`Flask.template_test` but for a blueprint.
+404 
+405         .. versionadded:: 0.10
+406 
+407         :param name: the optional name of the test, otherwise the
+408                      function name will be used.
+409         """
+410 
+411         def decorator(f: TemplateTestCallable) -> TemplateTestCallable:
+412             self.add_app_template_test(f, name=name)
+413             return f
+414 
+415         return decorator
+416 
+417     def add_app_template_test(
+418         self, f: TemplateTestCallable, name: t.Optional[str] = None
+419     ) -> None:
+420         """Register a custom template test, available application wide.  Like
+421         :meth:`Flask.add_template_test` but for a blueprint.  Works exactly
+422         like the :meth:`app_template_test` decorator.
+423 
+424         .. versionadded:: 0.10
+425 
+426         :param name: the optional name of the test, otherwise the
+427                      function name will be used.
+428         """
+429 
+430         def register_template(state: BlueprintSetupState) -> None:
+431             state.app.jinja_env.tests[name or f.__name__] = f
+432 
+433         self.record_once(register_template)
+434 
+435     def app_template_global(self, name: t.Optional[str] = None) -> t.Callable:
+436         """Register a custom template global, available application wide.  Like
+437         :meth:`Flask.template_global` but for a blueprint.
+438 
+439         .. versionadded:: 0.10
+440 
+441         :param name: the optional name of the global, otherwise the
+442                      function name will be used.
+443         """
+444 
+445         def decorator(f: TemplateGlobalCallable) -> TemplateGlobalCallable:
+446             self.add_app_template_global(f, name=name)
+447             return f
+448 
+449         return decorator
+450 
+451     def add_app_template_global(
+452         self, f: TemplateGlobalCallable, name: t.Optional[str] = None
+453     ) -> None:
+454         """Register a custom template global, available application wide.  Like
+455         :meth:`Flask.add_template_global` but for a blueprint.  Works exactly
+456         like the :meth:`app_template_global` decorator.
+457 
+458         .. versionadded:: 0.10
+459 
+460         :param name: the optional name of the global, otherwise the
+461                      function name will be used.
+462         """
+463 
+464         def register_template(state: BlueprintSetupState) -> None:
+465             state.app.jinja_env.globals[name or f.__name__] = f
+466 
+467         self.record_once(register_template)
+468 
+469     def before_app_request(self, f: BeforeRequestCallable) -> BeforeRequestCallable:
+470         """Like :meth:`Flask.before_request`.  Such a function is executed
+471         before each request, even if outside of a blueprint.
+472         """
+473         self.record_once(
+474             lambda s: s.app.before_request_funcs.setdefault(None, []).append(f)
+475         )
+476         return f
+477 
+478     def before_app_first_request(
+479         self, f: BeforeRequestCallable
+480     ) -> BeforeRequestCallable:
+481         """Like :meth:`Flask.before_first_request`.  Such a function is
+482         executed before the first request to the application.
+483         """
+484         self.record_once(lambda s: s.app.before_first_request_funcs.append(f))
+485         return f
+486 
+487     def after_app_request(self, f: AfterRequestCallable) -> AfterRequestCallable:
+488         """Like :meth:`Flask.after_request` but for a blueprint.  Such a function
+489         is executed after each request, even if outside of the blueprint.
+490         """
+491         self.record_once(
+492             lambda s: s.app.after_request_funcs.setdefault(None, []).append(f)
+493         )
+494         return f
+495 
+496     def teardown_app_request(self, f: TeardownCallable) -> TeardownCallable:
+497         """Like :meth:`Flask.teardown_request` but for a blueprint.  Such a
+498         function is executed when tearing down each request, even if outside of
+499         the blueprint.
+500         """
+501         self.record_once(
+502             lambda s: s.app.teardown_request_funcs.setdefault(None, []).append(f)
+503         )
+504         return f
+505 
+506     def app_context_processor(
+507         self, f: TemplateContextProcessorCallable
+508     ) -> TemplateContextProcessorCallable:
+509         """Like :meth:`Flask.context_processor` but for a blueprint.  Such a
+510         function is executed each request, even if outside of the blueprint.
+511         """
+512         self.record_once(
+513             lambda s: s.app.template_context_processors.setdefault(None, []).append(f)
+514         )
+515         return f
+516 
+517     def app_errorhandler(self, code: t.Union[t.Type[Exception], int]) -> t.Callable:
+518         """Like :meth:`Flask.errorhandler` but for a blueprint.  This
+519         handler is used for all requests, even if outside of the blueprint.
+520         """
+521 
+522         def decorator(f: ErrorHandlerCallable) -> ErrorHandlerCallable:
+523             self.record_once(lambda s: s.app.errorhandler(code)(f))
+524             return f
+525 
+526         return decorator
+527 
+528     def app_url_value_preprocessor(
+529         self, f: URLValuePreprocessorCallable
+530     ) -> URLValuePreprocessorCallable:
+531         """Same as :meth:`url_value_preprocessor` but application wide."""
+532         self.record_once(
+533             lambda s: s.app.url_value_preprocessors.setdefault(None, []).append(f)
+534         )
+535         return f
+536 
+537     def app_url_defaults(self, f: URLDefaultCallable) -> URLDefaultCallable:
+538         """Same as :meth:`url_defaults` but application wide."""
+539         self.record_once(
+540             lambda s: s.app.url_default_functions.setdefault(None, []).append(f)
+541         )
+542         return f
+543 
+[end of src/flask/blueprints.py]
+[start of src/flask/helpers.py]
+1 import os
+2 import pkgutil
+3 import socket
+4 import sys
+5 import typing as t
+6 import warnings
+7 from datetime import datetime
+8 from datetime import timedelta
+9 from functools import update_wrapper
+10 from threading import RLock
+11 
+12 import werkzeug.utils
+13 from werkzeug.exceptions import NotFound
+14 from werkzeug.routing import BuildError
+15 from werkzeug.urls import url_quote
+16 
+17 from .globals import _app_ctx_stack
+18 from .globals import _request_ctx_stack
+19 from .globals import current_app
+20 from .globals import request
+21 from .globals import session
+22 from .signals import message_flashed
+23 
+24 if t.TYPE_CHECKING:
+25     from .wrappers import Response
+26 
+27 
+28 def get_env() -> str:
+29     """Get the environment the app is running in, indicated by the
+30     :envvar:`FLASK_ENV` environment variable. The default is
+31     ``'production'``.
+32     """
+33     return os.environ.get("FLASK_ENV") or "production"
+34 
+35 
+36 def get_debug_flag() -> bool:
+37     """Get whether debug mode should be enabled for the app, indicated
+38     by the :envvar:`FLASK_DEBUG` environment variable. The default is
+39     ``True`` if :func:`.get_env` returns ``'development'``, or ``False``
+40     otherwise.
+41     """
+42     val = os.environ.get("FLASK_DEBUG")
+43 
+44     if not val:
+45         return get_env() == "development"
+46 
+47     return val.lower() not in ("0", "false", "no")
+48 
+49 
+50 def get_load_dotenv(default: bool = True) -> bool:
+51     """Get whether the user has disabled loading dotenv files by setting
+52     :envvar:`FLASK_SKIP_DOTENV`. The default is ``True``, load the
+53     files.
+54 
+55     :param default: What to return if the env var isn't set.
+56     """
+57     val = os.environ.get("FLASK_SKIP_DOTENV")
+58 
+59     if not val:
+60         return default
+61 
+62     return val.lower() in ("0", "false", "no")
+63 
+64 
+65 def stream_with_context(
+66     generator_or_function: t.Union[t.Generator, t.Callable]
+67 ) -> t.Generator:
+68     """Request contexts disappear when the response is started on the server.
+69     This is done for efficiency reasons and to make it less likely to encounter
+70     memory leaks with badly written WSGI middlewares.  The downside is that if
+71     you are using streamed responses, the generator cannot access request bound
+72     information any more.
+73 
+74     This function however can help you keep the context around for longer::
+75 
+76         from flask import stream_with_context, request, Response
+77 
+78         @app.route('/stream')
+79         def streamed_response():
+80             @stream_with_context
+81             def generate():
+82                 yield 'Hello '
+83                 yield request.args['name']
+84                 yield '!'
+85             return Response(generate())
+86 
+87     Alternatively it can also be used around a specific generator::
+88 
+89         from flask import stream_with_context, request, Response
+90 
+91         @app.route('/stream')
+92         def streamed_response():
+93             def generate():
+94                 yield 'Hello '
+95                 yield request.args['name']
+96                 yield '!'
+97             return Response(stream_with_context(generate()))
+98 
+99     .. versionadded:: 0.9
+100     """
+101     try:
+102         gen = iter(generator_or_function)  # type: ignore
+103     except TypeError:
+104 
+105         def decorator(*args: t.Any, **kwargs: t.Any) -> t.Any:
+106             gen = generator_or_function(*args, **kwargs)  # type: ignore
+107             return stream_with_context(gen)
+108 
+109         return update_wrapper(decorator, generator_or_function)  # type: ignore
+110 
+111     def generator() -> t.Generator:
+112         ctx = _request_ctx_stack.top
+113         if ctx is None:
+114             raise RuntimeError(
+115                 "Attempted to stream with context but "
+116                 "there was no context in the first place to keep around."
+117             )
+118         with ctx:
+119             # Dummy sentinel.  Has to be inside the context block or we're
+120             # not actually keeping the context around.
+121             yield None
+122 
+123             # The try/finally is here so that if someone passes a WSGI level
+124             # iterator in we're still running the cleanup logic.  Generators
+125             # don't need that because they are closed on their destruction
+126             # automatically.
+127             try:
+128                 yield from gen
+129             finally:
+130                 if hasattr(gen, "close"):
+131                     gen.close()  # type: ignore
+132 
+133     # The trick is to start the generator.  Then the code execution runs until
+134     # the first dummy None is yielded at which point the context was already
+135     # pushed.  This item is discarded.  Then when the iteration continues the
+136     # real generator is executed.
+137     wrapped_g = generator()
+138     next(wrapped_g)
+139     return wrapped_g
+140 
+141 
+142 def make_response(*args: t.Any) -> "Response":
+143     """Sometimes it is necessary to set additional headers in a view
+
+
+
+================================================================================
+// SWE-BENCH INSTANCE: psf__requests-1963 (Repo: psf, Chars: 35000)
+================================================================================
+
+You will be provided with a partial code base and an issue statement explaining a problem to resolve.
+<issue>
+`Session.resolve_redirects` copies the original request for all subsequent requests, can cause incorrect method selection
+Consider the following redirection chain:
+
+```
+POST /do_something HTTP/1.1
+Host: server.example.com
+...
+
+HTTP/1.1 303 See Other
+Location: /new_thing_1513
+
+GET /new_thing_1513
+Host: server.example.com
+...
+
+HTTP/1.1 307 Temporary Redirect
+Location: //failover.example.com/new_thing_1513
+```
+
+The intermediate 303 See Other has caused the POST to be converted to
+a GET.  The subsequent 307 should preserve the GET.  However, because
+`Session.resolve_redirects` starts each iteration by copying the _original_
+request object, Requests will issue a POST!
+
+
+</issue>
+<code>
+[start of README.rst]
+1 Requests: HTTP for Humans
+2 =========================
+3 
+4 .. image:: https://badge.fury.io/py/requests.png
+5     :target: http://badge.fury.io/py/requests
+6 
+7 .. image:: https://pypip.in/d/requests/badge.png
+8         :target: https://crate.io/packages/requests/
+9 
+10 
+11 Requests is an Apache2 Licensed HTTP library, written in Python, for human
+12 beings.
+13 
+14 Most existing Python modules for sending HTTP requests are extremely
+15 verbose and cumbersome. Python's builtin urllib2 module provides most of
+16 the HTTP capabilities you should need, but the api is thoroughly broken.
+17 It requires an enormous amount of work (even method overrides) to
+18 perform the simplest of tasks.
+19 
+20 Things shouldn't be this way. Not in Python.
+21 
+22 .. code-block:: pycon
+23 
+24     >>> r = requests.get('https://api.github.com', auth=('user', 'pass'))
+25     >>> r.status_code
+26     204
+27     >>> r.headers['content-type']
+28     'application/json'
+29     >>> r.text
+30     ...
+31 
+32 See `the same code, without Requests <https://gist.github.com/973705>`_.
+33 
+34 Requests allow you to send HTTP/1.1 requests. You can add headers, form data,
+35 multipart files, and parameters with simple Python dictionaries, and access the
+36 response data in the same way. It's powered by httplib and `urllib3
+37 <https://github.com/shazow/urllib3>`_, but it does all the hard work and crazy
+38 hacks for you.
+39 
+40 
+41 Features
+42 --------
+43 
+44 - International Domains and URLs
+45 - Keep-Alive & Connection Pooling
+46 - Sessions with Cookie Persistence
+47 - Browser-style SSL Verification
+48 - Basic/Digest Authentication
+49 - Elegant Key/Value Cookies
+50 - Automatic Decompression
+51 - Unicode Response Bodies
+52 - Multipart File Uploads
+53 - Connection Timeouts
+54 - Thread-safety
+55 - HTTP(S) proxy support
+56 
+57 
+58 Installation
+59 ------------
+60 
+61 To install Requests, simply:
+62 
+63 .. code-block:: bash
+64 
+65     $ pip install requests
+66 
+67 Or, if you absolutely must:
+68 
+69 .. code-block:: bash
+70 
+71     $ easy_install requests
+72 
+73 But, you really shouldn't do that.
+74 
+75 
+76 Documentation
+77 -------------
+78 
+79 Documentation is available at http://docs.python-requests.org/.
+80 
+81 
+82 Contribute
+83 ----------
+84 
+85 #. Check for open issues or open a fresh issue to start a discussion around a feature idea or a bug. There is a `Contributor Friendly`_ tag for issues that should be ideal for people who are not very familiar with the codebase yet.
+86 #. If you feel uncomfortable or uncertain about an issue or your changes, feel free to email @sigmavirus24 and he will happily help you via email, Skype, remote pairing or whatever you are comfortable with.
+87 #. Fork `the repository`_ on GitHub to start making your changes to the **master** branch (or branch off of it).
+88 #. Write a test which shows that the bug was fixed or that the feature works as expected.
+89 #. Send a pull request and bug the maintainer until it gets merged and published. :) Make sure to add yourself to AUTHORS_.
+90 
+91 .. _`the repository`: http://github.com/kennethreitz/requests
+92 .. _AUTHORS: https://github.com/kennethreitz/requests/blob/master/AUTHORS.rst
+93 .. _Contributor Friendly: https://github.com/kennethreitz/requests/issues?direction=desc&labels=Contributor+Friendly&page=1&sort=updated&state=open
+94 
+[end of README.rst]
+[start of requests/api.py]
+1 # -*- coding: utf-8 -*-
+2 
+3 """
+4 requests.api
+5 ~~~~~~~~~~~~
+6 
+7 This module implements the Requests API.
+8 
+9 :copyright: (c) 2012 by Kenneth Reitz.
+10 :license: Apache2, see LICENSE for more details.
+11 
+12 """
+13 
+14 from . import sessions
+15 
+16 
+17 def request(method, url, **kwargs):
+18     """Constructs and sends a :class:`Request <Request>`.
+19     Returns :class:`Response <Response>` object.
+20 
+21     :param method: method for the new :class:`Request` object.
+22     :param url: URL for the new :class:`Request` object.
+23     :param params: (optional) Dictionary or bytes to be sent in the query string for the :class:`Request`.
+24     :param data: (optional) Dictionary, bytes, or file-like object to send in the body of the :class:`Request`.
+25     :param headers: (optional) Dictionary of HTTP Headers to send with the :class:`Request`.
+26     :param cookies: (optional) Dict or CookieJar object to send with the :class:`Request`.
+27     :param files: (optional) Dictionary of 'name': file-like-objects (or {'name': ('filename', fileobj)}) for multipart encoding upload.
+28     :param auth: (optional) Auth tuple to enable Basic/Digest/Custom HTTP Auth.
+29     :param timeout: (optional) Float describing the timeout of the request in seconds.
+30     :param allow_redirects: (optional) Boolean. Set to True if POST/PUT/DELETE redirect following is allowed.
+31     :param proxies: (optional) Dictionary mapping protocol to the URL of the proxy.
+32     :param verify: (optional) if ``True``, the SSL cert will be verified. A CA_BUNDLE path can also be provided.
+33     :param stream: (optional) if ``False``, the response content will be immediately downloaded.
+34     :param cert: (optional) if String, path to ssl client cert file (.pem). If Tuple, ('cert', 'key') pair.
+35 
+36     Usage::
+37 
+38       >>> import requests
+39       >>> req = requests.request('GET', 'http://httpbin.org/get')
+40       <Response [200]>
+41     """
+42 
+43     session = sessions.Session()
+44     return session.request(method=method, url=url, **kwargs)
+45 
+46 
+47 def get(url, **kwargs):
+48     """Sends a GET request. Returns :class:`Response` object.
+49 
+50     :param url: URL for the new :class:`Request` object.
+51     :param \*\*kwargs: Optional arguments that ``request`` takes.
+52     """
+53 
+54     kwargs.setdefault('allow_redirects', True)
+55     return request('get', url, **kwargs)
+56 
+57 
+58 def options(url, **kwargs):
+59     """Sends a OPTIONS request. Returns :class:`Response` object.
+60 
+61     :param url: URL for the new :class:`Request` object.
+62     :param \*\*kwargs: Optional arguments that ``request`` takes.
+63     """
+64 
+65     kwargs.setdefault('allow_redirects', True)
+66     return request('options', url, **kwargs)
+67 
+68 
+69 def head(url, **kwargs):
+70     """Sends a HEAD request. Returns :class:`Response` object.
+71 
+72     :param url: URL for the new :class:`Request` object.
+73     :param \*\*kwargs: Optional arguments that ``request`` takes.
+74     """
+75 
+76     kwargs.setdefault('allow_redirects', False)
+77     return request('head', url, **kwargs)
+78 
+79 
+80 def post(url, data=None, **kwargs):
+81     """Sends a POST request. Returns :class:`Response` object.
+82 
+83     :param url: URL for the new :class:`Request` object.
+84     :param data: (optional) Dictionary, bytes, or file-like object to send in the body of the :class:`Request`.
+85     :param \*\*kwargs: Optional arguments that ``request`` takes.
+86     """
+87 
+88     return request('post', url, data=data, **kwargs)
+89 
+90 
+91 def put(url, data=None, **kwargs):
+92     """Sends a PUT request. Returns :class:`Response` object.
+93 
+94     :param url: URL for the new :class:`Request` object.
+95     :param data: (optional) Dictionary, bytes, or file-like object to send in the body of the :class:`Request`.
+96     :param \*\*kwargs: Optional arguments that ``request`` takes.
+97     """
+98 
+99     return request('put', url, data=data, **kwargs)
+100 
+101 
+102 def patch(url, data=None, **kwargs):
+103     """Sends a PATCH request. Returns :class:`Response` object.
+104 
+105     :param url: URL for the new :class:`Request` object.
+106     :param data: (optional) Dictionary, bytes, or file-like object to send in the body of the :class:`Request`.
+107     :param \*\*kwargs: Optional arguments that ``request`` takes.
+108     """
+109 
+110     return request('patch', url,  data=data, **kwargs)
+111 
+112 
+113 def delete(url, **kwargs):
+114     """Sends a DELETE request. Returns :class:`Response` object.
+115 
+116     :param url: URL for the new :class:`Request` object.
+117     :param \*\*kwargs: Optional arguments that ``request`` takes.
+118     """
+119 
+120     return request('delete', url, **kwargs)
+121 
+[end of requests/api.py]
+[start of requests/models.py]
+1 # -*- coding: utf-8 -*-
+2 
+3 """
+4 requests.models
+5 ~~~~~~~~~~~~~~~
+6 
+7 This module contains the primary objects that power Requests.
+8 """
+9 
+10 import collections
+11 import datetime
+12 
+13 from io import BytesIO, UnsupportedOperation
+14 from .hooks import default_hooks
+15 from .structures import CaseInsensitiveDict
+16 
+17 from .auth import HTTPBasicAuth
+18 from .cookies import cookiejar_from_dict, get_cookie_header
+19 from .packages.urllib3.fields import RequestField
+20 from .packages.urllib3.filepost import encode_multipart_formdata
+21 from .packages.urllib3.util import parse_url
+22 from .packages.urllib3.exceptions import DecodeError
+23 from .exceptions import (
+24     HTTPError, RequestException, MissingSchema, InvalidURL,
+25     ChunkedEncodingError, ContentDecodingError)
+26 from .utils import (
+27     guess_filename, get_auth_from_url, requote_uri,
+28     stream_decode_response_unicode, to_key_val_list, parse_header_links,
+29     iter_slices, guess_json_utf, super_len, to_native_string)
+30 from .compat import (
+31     cookielib, urlunparse, urlsplit, urlencode, str, bytes, StringIO,
+32     is_py2, chardet, json, builtin_str, basestring, IncompleteRead)
+33 from .status_codes import codes
+34 
+35 #: The set of HTTP status codes that indicate an automatically
+36 #: processable redirect.
+37 REDIRECT_STATI = (
+38     codes.moved,  # 301
+39     codes.found,  # 302
+40     codes.other,  # 303
+41     codes.temporary_moved,  # 307
+42 )
+43 DEFAULT_REDIRECT_LIMIT = 30
+44 CONTENT_CHUNK_SIZE = 10 * 1024
+45 ITER_CHUNK_SIZE = 512
+46 
+47 
+48 class RequestEncodingMixin(object):
+49     @property
+50     def path_url(self):
+51         """Build the path URL to use."""
+52 
+53         url = []
+54 
+55         p = urlsplit(self.url)
+56 
+57         path = p.path
+58         if not path:
+59             path = '/'
+60 
+61         url.append(path)
+62 
+63         query = p.query
+64         if query:
+65             url.append('?')
+66             url.append(query)
+67 
+68         return ''.join(url)
+69 
+70     @staticmethod
+71     def _encode_params(data):
+72         """Encode parameters in a piece of data.
+73 
+74         Will successfully encode parameters when passed as a dict or a list of
+75         2-tuples. Order is retained if data is a list of 2-tuples but arbitrary
+76         if parameters are supplied as a dict.
+77         """
+78 
+79         if isinstance(data, (str, bytes)):
+80             return data
+81         elif hasattr(data, 'read'):
+82             return data
+83         elif hasattr(data, '__iter__'):
+84             result = []
+85             for k, vs in to_key_val_list(data):
+86                 if isinstance(vs, basestring) or not hasattr(vs, '__iter__'):
+87                     vs = [vs]
+88                 for v in vs:
+89                     if v is not None:
+90                         result.append(
+91                             (k.encode('utf-8') if isinstance(k, str) else k,
+92                              v.encode('utf-8') if isinstance(v, str) else v))
+93             return urlencode(result, doseq=True)
+94         else:
+95             return data
+96 
+97     @staticmethod
+98     def _encode_files(files, data):
+99         """Build the body for a multipart/form-data request.
+100 
+101         Will successfully encode files when passed as a dict or a list of
+102         2-tuples. Order is retained if data is a list of 2-tuples but arbitrary
+103         if parameters are supplied as a dict.
+104 
+105         """
+106         if (not files):
+107             raise ValueError("Files must be provided.")
+108         elif isinstance(data, basestring):
+109             raise ValueError("Data must not be a string.")
+110 
+111         new_fields = []
+112         fields = to_key_val_list(data or {})
+113         files = to_key_val_list(files or {})
+114 
+115         for field, val in fields:
+116             if isinstance(val, basestring) or not hasattr(val, '__iter__'):
+117                 val = [val]
+118             for v in val:
+119                 if v is not None:
+120                     # Don't call str() on bytestrings: in Py3 it all goes wrong.
+121                     if not isinstance(v, bytes):
+122                         v = str(v)
+123 
+124                     new_fields.append(
+125                         (field.decode('utf-8') if isinstance(field, bytes) else field,
+126                          v.encode('utf-8') if isinstance(v, str) else v))
+127 
+128         for (k, v) in files:
+129             # support for explicit filename
+130             ft = None
+131             fh = None
+132             if isinstance(v, (tuple, list)):
+133                 if len(v) == 2:
+134                     fn, fp = v
+135                 elif len(v) == 3:
+136                     fn, fp, ft = v
+137                 else:
+138                     fn, fp, ft, fh = v
+139             else:
+140                 fn = guess_filename(v) or k
+141                 fp = v
+142             if isinstance(fp, str):
+143                 fp = StringIO(fp)
+144             if isinstance(fp, bytes):
+145                 fp = BytesIO(fp)
+146 
+147             rf = RequestField(name=k, data=fp.read(),
+148                               filename=fn, headers=fh)
+149             rf.make_multipart(content_type=ft)
+150             new_fields.append(rf)
+151 
+152         body, content_type = encode_multipart_formdata(new_fields)
+153 
+154         return body, content_type
+155 
+156 
+157 class RequestHooksMixin(object):
+158     def register_hook(self, event, hook):
+159         """Properly register a hook."""
+160 
+161         if event not in self.hooks:
+162             raise ValueError('Unsupported event specified, with event name "%s"' % (event))
+163 
+164         if isinstance(hook, collections.Callable):
+165             self.hooks[event].append(hook)
+166         elif hasattr(hook, '__iter__'):
+167             self.hooks[event].extend(h for h in hook if isinstance(h, collections.Callable))
+168 
+169     def deregister_hook(self, event, hook):
+170         """Deregister a previously registered hook.
+171         Returns True if the hook existed, False if not.
+172         """
+173 
+174         try:
+175             self.hooks[event].remove(hook)
+176             return True
+177         except ValueError:
+178             return False
+179 
+180 
+181 class Request(RequestHooksMixin):
+182     """A user-created :class:`Request <Request>` object.
+183 
+184     Used to prepare a :class:`PreparedRequest <PreparedRequest>`, which is sent to the server.
+185 
+186     :param method: HTTP method to use.
+187     :param url: URL to send.
+188     :param headers: dictionary of headers to send.
+189     :param files: dictionary of {filename: fileobject} files to multipart upload.
+190     :param data: the body to attach the request. If a dictionary is provided, form-encoding will take place.
+191     :param params: dictionary of URL parameters to append to the URL.
+192     :param auth: Auth handler or (user, pass) tuple.
+193     :param cookies: dictionary or CookieJar of cookies to attach to this request.
+194     :param hooks: dictionary of callback hooks, for internal usage.
+195 
+196     Usage::
+197 
+198       >>> import requests
+199       >>> req = requests.Request('GET', 'http://httpbin.org/get')
+200       >>> req.prepare()
+201       <PreparedRequest [GET]>
+202 
+203     """
+204     def __init__(self,
+205         method=None,
+206         url=None,
+207         headers=None,
+208         files=None,
+209         data=None,
+210         params=None,
+211         auth=None,
+212         cookies=None,
+213         hooks=None):
+214 
+215         # Default empty dicts for dict params.
+216         data = [] if data is None else data
+217         files = [] if files is None else files
+218         headers = {} if headers is None else headers
+219         params = {} if params is None else params
+220         hooks = {} if hooks is None else hooks
+221 
+222         self.hooks = default_hooks()
+223         for (k, v) in list(hooks.items()):
+224             self.register_hook(event=k, hook=v)
+225 
+226         self.method = method
+227         self.url = url
+228         self.headers = headers
+229         self.files = files
+230         self.data = data
+231         self.params = params
+232         self.auth = auth
+233         self.cookies = cookies
+234 
+235     def __repr__(self):
+236         return '<Request [%s]>' % (self.method)
+237 
+238     def prepare(self):
+239         """Constructs a :class:`PreparedRequest <PreparedRequest>` for transmission and returns it."""
+240         p = PreparedRequest()
+241         p.prepare(
+242             method=self.method,
+243             url=self.url,
+244             headers=self.headers,
+245             files=self.files,
+246             data=self.data,
+247             params=self.params,
+248             auth=self.auth,
+249             cookies=self.cookies,
+250             hooks=self.hooks,
+251         )
+252         return p
+253 
+254 
+255 class PreparedRequest(RequestEncodingMixin, RequestHooksMixin):
+256     """The fully mutable :class:`PreparedRequest <PreparedRequest>` object,
+257     containing the exact bytes that will be sent to the server.
+258 
+259     Generated from either a :class:`Request <Request>` object or manually.
+260 
+261     Usage::
+262 
+263       >>> import requests
+264       >>> req = requests.Request('GET', 'http://httpbin.org/get')
+265       >>> r = req.prepare()
+266       <PreparedRequest [GET]>
+267 
+268       >>> s = requests.Session()
+269       >>> s.send(r)
+270       <Response [200]>
+271 
+272     """
+273 
+274     def __init__(self):
+275         #: HTTP verb to send to the server.
+276         self.method = None
+277         #: HTTP URL to send the request to.
+278         self.url = None
+279         #: dictionary of HTTP headers.
+280         self.headers = None
+281         # The `CookieJar` used to create the Cookie header will be stored here
+282         # after prepare_cookies is called
+283         self._cookies = None
+284         #: request body to send to the server.
+285         self.body = None
+286         #: dictionary of callback hooks, for internal usage.
+287         self.hooks = default_hooks()
+288 
+289     def prepare(self, method=None, url=None, headers=None, files=None,
+290                 data=None, params=None, auth=None, cookies=None, hooks=None):
+291         """Prepares the entire request with the given parameters."""
+292 
+293         self.prepare_method(method)
+294         self.prepare_url(url, params)
+295         self.prepare_headers(headers)
+296         self.prepare_cookies(cookies)
+297         self.prepare_body(data, files)
+298         self.prepare_auth(auth, url)
+299         # Note that prepare_auth must be last to enable authentication schemes
+300         # such as OAuth to work on a fully prepared request.
+301 
+302         # This MUST go after prepare_auth. Authenticators could add a hook
+303         self.prepare_hooks(hooks)
+304 
+305     def __repr__(self):
+306         return '<PreparedRequest [%s]>' % (self.method)
+307 
+308     def copy(self):
+309         p = PreparedRequest()
+310         p.method = self.method
+311         p.url = self.url
+312         p.headers = self.headers.copy()
+313         p._cookies = self._cookies.copy()
+314         p.body = self.body
+315         p.hooks = self.hooks
+316         return p
+317 
+318     def prepare_method(self, method):
+319         """Prepares the given HTTP method."""
+320         self.method = method
+321         if self.method is not None:
+322             self.method = self.method.upper()
+323 
+324     def prepare_url(self, url, params):
+325         """Prepares the given HTTP URL."""
+326         #: Accept objects that have string representations.
+327         try:
+328             url = unicode(url)
+329         except NameError:
+330             # We're on Python 3.
+331             url = str(url)
+332         except UnicodeDecodeError:
+333             pass
+334 
+335         # Don't do any URL preparation for oddball schemes
+336         if ':' in url and not url.lower().startswith('http'):
+337             self.url = url
+338             return
+339 
+340         # Support for unicode domain names and paths.
+341         scheme, auth, host, port, path, query, fragment = parse_url(url)
+342 
+343         if not scheme:
+344             raise MissingSchema("Invalid URL {0!r}: No schema supplied. "
+345                                 "Perhaps you meant http://{0}?".format(url))
+346 
+347         if not host:
+348             raise InvalidURL("Invalid URL %r: No host supplied" % url)
+349 
+350         # Only want to apply IDNA to the hostname
+351         try:
+352             host = host.encode('idna').decode('utf-8')
+353         except UnicodeError:
+354             raise InvalidURL('URL has an invalid label.')
+355 
+356         # Carefully reconstruct the network location
+357         netloc = auth or ''
+358         if netloc:
+359             netloc += '@'
+360         netloc += host
+361         if port:
+362             netloc += ':' + str(port)
+363 
+364         # Bare domains aren't valid URLs.
+365         if not path:
+366             path = '/'
+367 
+368         if is_py2:
+369             if isinstance(scheme, str):
+370                 scheme = scheme.encode('utf-8')
+371             if isinstance(netloc, str):
+372                 netloc = netloc.encode('utf-8')
+373             if isinstance(path, str):
+374                 path = path.encode('utf-8')
+375             if isinstance(query, str):
+376                 query = query.encode('utf-8')
+377             if isinstance(fragment, str):
+378                 fragment = fragment.encode('utf-8')
+379 
+380         enc_params = self._encode_params(params)
+381         if enc_params:
+382             if query:
+383                 query = '%s&%s' % (query, enc_params)
+384             else:
+385                 query = enc_params
+386 
+387         url = requote_uri(urlunparse([scheme, netloc, path, None, query, fragment]))
+388         self.url = url
+389 
+390     def prepare_headers(self, headers):
+391         """Prepares the given HTTP headers."""
+392 
+393         if headers:
+394             self.headers = CaseInsensitiveDict((to_native_string(name), value) for name, value in headers.items())
+395         else:
+396             self.headers = CaseInsensitiveDict()
+397 
+398     def prepare_body(self, data, files):
+399         """Prepares the given HTTP body data."""
+400 
+401         # Check if file, fo, generator, iterator.
+402         # If not, run through normal process.
+403 
+404         # Nottin' on you.
+405         body = None
+406         content_type = None
+407         length = None
+408 
+409         is_stream = all([
+410             hasattr(data, '__iter__'),
+411             not isinstance(data, basestring),
+412             not isinstance(data, list),
+413             not isinstance(data, dict)
+414         ])
+415 
+416         try:
+417             length = super_len(data)
+418         except (TypeError, AttributeError, UnsupportedOperation):
+419             length = None
+420 
+421         if is_stream:
+422             body = data
+423 
+424             if files:
+425                 raise NotImplementedError('Streamed bodies and files are mutually exclusive.')
+426 
+427             if length is not None:
+428                 self.headers['Content-Length'] = builtin_str(length)
+429             else:
+430                 self.headers['Transfer-Encoding'] = 'chunked'
+431         else:
+432             # Multi-part file uploads.
+433             if files:
+434                 (body, content_type) = self._encode_files(files, data)
+435             else:
+436                 if data:
+437                     body = self._encode_params(data)
+438                     if isinstance(data, str) or isinstance(data, builtin_str) or hasattr(data, 'read'):
+439                         content_type = None
+440                     else:
+441                         content_type = 'application/x-www-form-urlencoded'
+442 
+443             self.prepare_content_length(body)
+444 
+445             # Add content-type if it wasn't explicitly provided.
+446             if (content_type) and (not 'content-type' in self.headers):
+447                 self.headers['Content-Type'] = content_type
+448 
+449         self.body = body
+450 
+451     def prepare_content_length(self, body):
+452         if hasattr(body, 'seek') and hasattr(body, 'tell'):
+453             body.seek(0, 2)
+454             self.headers['Content-Length'] = builtin_str(body.tell())
+455             body.seek(0, 0)
+456         elif body is not None:
+457             l = super_len(body)
+458             if l:
+459                 self.headers['Content-Length'] = builtin_str(l)
+460         elif self.method not in ('GET', 'HEAD'):
+461             self.headers['Content-Length'] = '0'
+462 
+463     def prepare_auth(self, auth, url=''):
+464         """Prepares the given HTTP auth data."""
+465 
+466         # If no Auth is explicitly provided, extract it from the URL first.
+467         if auth is None:
+468             url_auth = get_auth_from_url(self.url)
+469             auth = url_auth if any(url_auth) else None
+470 
+471         if auth:
+472             if isinstance(auth, tuple) and len(auth) == 2:
+473                 # special-case basic HTTP auth
+474                 auth = HTTPBasicAuth(*auth)
+475 
+476             # Allow auth to make its changes.
+477             r = auth(self)
+478 
+479             # Update self to reflect the auth changes.
+480             self.__dict__.update(r.__dict__)
+481 
+482             # Recompute Content-Length
+483             self.prepare_content_length(self.body)
+484 
+485     def prepare_cookies(self, cookies):
+486         """Prepares the given HTTP cookie data."""
+487 
+488         if isinstance(cookies, cookielib.CookieJar):
+489             self._cookies = cookies
+490         else:
+491             self._cookies = cookiejar_from_dict(cookies)
+492 
+493         cookie_header = get_cookie_header(self._cookies, self)
+494         if cookie_header is not None:
+495             self.headers['Cookie'] = cookie_header
+496 
+497     def prepare_hooks(self, hooks):
+498         """Prepares the given hooks."""
+499         for event in hooks:
+500             self.register_hook(event, hooks[event])
+501 
+502 
+503 class Response(object):
+504     """The :class:`Response <Response>` object, which contains a
+505     server's response to an HTTP request.
+506     """
+507 
+508     __attrs__ = [
+509         '_content',
+510         'status_code',
+511         'headers',
+512         'url',
+513         'history',
+514         'encoding',
+515         'reason',
+516         'cookies',
+517         'elapsed',
+518         'request',
+519     ]
+520 
+521     def __init__(self):
+522         super(Response, self).__init__()
+523 
+524         self._content = False
+525         self._content_consumed = False
+526 
+527         #: Integer Code of responded HTTP Status, e.g. 404 or 200.
+528         self.status_code = None
+529 
+530         #: Case-insensitive Dictionary of Response Headers.
+531         #: For example, ``headers['content-encoding']`` will return the
+532         #: value of a ``'Content-Encoding'`` response header.
+533         self.headers = CaseInsensitiveDict()
+534 
+535         #: File-like object representation of response (for advanced usage).
+536         #: Use of ``raw`` requires that ``stream=True`` be set on the request.
+537         # This requirement does not apply for use internally to Requests.
+538         self.raw = None
+539 
+540         #: Final URL location of Response.
+541         self.url = None
+542 
+543         #: Encoding to decode with when accessing r.text.
+544         self.encoding = None
+545 
+546         #: A list of :class:`Response <Response>` objects from
+547         #: the history of the Request. Any redirect responses will end
+548         #: up here. The list is sorted from the oldest to the most recent request.
+549         self.history = []
+550 
+551         #: Textual reason of responded HTTP Status, e.g. "Not Found" or "OK".
+552         self.reason = None
+553 
+554         #: A CookieJar of Cookies the server sent back.
+555         self.cookies = cookiejar_from_dict({})
+556 
+557         #: The amount of time elapsed between sending the request
+558         #: and the arrival of the response (as a timedelta)
+559         self.elapsed = datetime.timedelta(0)
+560 
+561     def __getstate__(self):
+562         # Consume everything; accessing the content attribute makes
+563         # sure the content has been fully read.
+564         if not self._content_consumed:
+565             self.content
+566 
+567         return dict(
+568             (attr, getattr(self, attr, None))
+569             for attr in self.__attrs__
+570         )
+571 
+572     def __setstate__(self, state):
+573         for name, value in state.items():
+574             setattr(self, name, value)
+575 
+576         # pickled objects do not have .raw
+577         setattr(self, '_content_consumed', True)
+578         setattr(self, 'raw', None)
+579 
+580     def __repr__(self):
+581         return '<Response [%s]>' % (self.status_code)
+582 
+583     def __bool__(self):
+584         """Returns true if :attr:`status_code` is 'OK'."""
+585         return self.ok
+586 
+587     def __nonzero__(self):
+588         """Returns true if :attr:`status_code` is 'OK'."""
+589         return self.ok
+590 
+591     def __iter__(self):
+592         """Allows you to use a response as an iterator."""
+593         return self.iter_content(128)
+594 
+595     @property
+596     def ok(self):
+597         try:
+598             self.raise_for_status()
+599         except RequestException:
+600             return False
+601         return True
+602 
+603     @property
+604     def is_redirect(self):
+605         """True if this Response is a well-formed HTTP redirect that could have
+606         been processed automatically (by :meth:`Session.resolve_redirects`).
+607         """
+608         return ('location' in self.headers and self.status_code in REDIRECT_STATI)
+609 
+610     @property
+611     def apparent_encoding(self):
+612         """The apparent encoding, provided by the chardet library"""
+613         return chardet.detect(self.content)['encoding']
+614 
+615     def iter_content(self, chunk_size=1, decode_unicode=False):
+616         """Iterates over the response data.  When stream=True is set on the
+617         request, this avoids reading the content at once into memory for
+618         large responses.  The chunk size is the number of bytes it should
+619         read into memory.  This is not necessarily the length of each item
+620         returned as decoding can take place.
+621         """
+622         if self._content_consumed:
+623             # simulate reading small chunks of the content
+624             return iter_slices(self._content, chunk_size)
+625 
+626         def generate():
+627             try:
+628                 # Special case for urllib3.
+629                 try:
+630                     for chunk in self.raw.stream(chunk_size, decode_content=True):
+631                         yield chunk
+632                 except IncompleteRead as e:
+633                     raise ChunkedEncodingError(e)
+634                 except DecodeError as e:
+635                     raise ContentDecodingError(e)
+636             except AttributeError:
+637                 # Standard file-like object.
+638                 while True:
+639                     chunk = self.raw.read(chunk_size)
+640                     if not chunk:
+641                         break
+642                     yield chunk
+643 
+644             self._content_consumed = True
+645 
+646         gen = generate()
+647 
+648         if decode_unicode:
+649             gen = stream_decode_response_unicode(gen, self)
+650 
+651         return gen
+652 
+653     def iter_lines(self, chunk_size=ITER_CHUNK_SIZE, decode_unicode=None):
+654         """Iterates over the response data, one line at a time.  When
+655         stream=True is set on the request, this avoids reading the
+656         content at once into memory for large responses.
+657         """
+658 
+659         pending = None
+660 
+661         for chunk in self.iter_content(chunk_size=chunk_size, decode_unicode=decode_unicode):
+662 
+663             if pending is not None:
+664                 chunk = pending + chunk
+665             lines = chunk.splitlines()
+666 
+667             if lines and lines[-1] and chunk and lines[-1][-1] == chunk[-1]:
+668                 pending = lines.pop()
+669             else:
+670                 pending = None
+671 
+672             for line in lines:
+673                 yield line
+674 
+675         if pending is not None:
+676             yield pending
+677 
+678     @property
+679     def content(self):
+680         """Content of the response, in bytes."""
+681 
+682         if self._content is False:
+683             # Read the contents.
+684             try:
+685                 if self._content_consumed:
+686                     raise RuntimeError(
+687                         'The content for this response was already consumed')
+688 
+689                 if self.status_code == 0:
+690                     self._content = None
+691                 else:
+692                     self._content = bytes().join(self.iter_content(CONTENT_CHUNK_SIZE)) or bytes()
+693 
+694             except AttributeError:
+695                 self._content = None
+696 
+697         self._content_consumed = True
+698         # don't need to release the connection; that's been handled by urllib3
+699         # since we exhausted the data.
+700         return self._content
+701 
+702     @property
+703     def text(self):
+704         """Content of the response, in unicode.
+705 
+706         If Response.encoding is None, encoding will be guessed using
+707         ``chardet``.
+708 
+709         The encoding of the response content is determined based solely on HTTP
+710         headers, following RFC 2616 to the letter. If you can take advantage of
+711         non-HTTP knowledge to make a better guess at the encoding, you should
+712         set ``r.encoding`` appropriately before accessing this property.
+713         """
+714 
+715  
+
+
+
+================================================================================
+// SWE-BENCH INSTANCE: pydata__xarray-3364 (Repo: pydata, Chars: 35000)
+================================================================================
+
+You will be provided with a partial code base and an issue statement explaining a problem to resolve.
+<issue>
+Ignore missing variables when concatenating datasets?
+Several users (@raj-kesavan, @richardotis, now myself) have wondered about how to concatenate xray Datasets with different variables.
+
+With the current `xray.concat`, you need to awkwardly create dummy variables filled with `NaN` in datasets that don't have them (or drop mismatched variables entirely). Neither of these are great options -- `concat` should have an option (the default?) to take care of this for the user.
+
+This would also be more consistent with `pd.concat`, which takes a more relaxed approach to matching dataframes with different variables (it does an outer join).
+
+
+</issue>
+<code>
+[start of README.rst]
+1 xarray: N-D labeled arrays and datasets
+2 =======================================
+3 
+4 .. image:: https://dev.azure.com/xarray/xarray/_apis/build/status/pydata.xarray?branchName=master
+5    :target: https://dev.azure.com/xarray/xarray/_build/latest?definitionId=1&branchName=master
+6 .. image:: https://codecov.io/gh/pydata/xarray/branch/master/graph/badge.svg
+7    :target: https://codecov.io/gh/pydata/xarray
+8 .. image:: https://readthedocs.org/projects/xray/badge/?version=latest
+9    :target: https://xarray.pydata.org/
+10 .. image:: https://img.shields.io/badge/benchmarked%20by-asv-green.svg?style=flat
+11   :target: https://pandas.pydata.org/speed/xarray/
+12 .. image:: https://img.shields.io/pypi/v/xarray.svg
+13    :target: https://pypi.python.org/pypi/xarray/
+14 .. image:: https://img.shields.io/badge/code%20style-black-000000.svg
+15     :target: https://github.com/python/black
+16 
+17 
+18 **xarray** (formerly **xray**) is an open source project and Python package
+19 that makes working with labelled multi-dimensional arrays simple,
+20 efficient, and fun!
+21 
+22 Xarray introduces labels in the form of dimensions, coordinates and
+23 attributes on top of raw NumPy_-like arrays, which allows for a more
+24 intuitive, more concise, and less error-prone developer experience.
+25 The package includes a large and growing library of domain-agnostic functions
+26 for advanced analytics and visualization with these data structures.
+27 
+28 Xarray was inspired by and borrows heavily from pandas_, the popular data
+29 analysis package focused on labelled tabular data.
+30 It is particularly tailored to working with netCDF_ files, which were the
+31 source of xarray's data model, and integrates tightly with dask_ for parallel
+32 computing.
+33 
+34 .. _NumPy: https://www.numpy.org
+35 .. _pandas: https://pandas.pydata.org
+36 .. _dask: https://dask.org
+37 .. _netCDF: https://www.unidata.ucar.edu/software/netcdf
+38 
+39 Why xarray?
+40 -----------
+41 
+42 Multi-dimensional (a.k.a. N-dimensional, ND) arrays (sometimes called
+43 "tensors") are an essential part of computational science.
+44 They are encountered in a wide range of fields, including physics, astronomy,
+45 geoscience, bioinformatics, engineering, finance, and deep learning.
+46 In Python, NumPy_ provides the fundamental data structure and API for
+47 working with raw ND arrays.
+48 However, real-world datasets are usually more than just raw numbers;
+49 they have labels which encode information about how the array values map
+50 to locations in space, time, etc.
+51 
+52 Xarray doesn't just keep track of labels on arrays -- it uses them to provide a
+53 powerful and concise interface. For example:
+54 
+55 -  Apply operations over dimensions by name: ``x.sum('time')``.
+56 -  Select values by label instead of integer location:
+57    ``x.loc['2014-01-01']`` or ``x.sel(time='2014-01-01')``.
+58 -  Mathematical operations (e.g., ``x - y``) vectorize across multiple
+59    dimensions (array broadcasting) based on dimension names, not shape.
+60 -  Flexible split-apply-combine operations with groupby:
+61    ``x.groupby('time.dayofyear').mean()``.
+62 -  Database like alignment based on coordinate labels that smoothly
+63    handles missing values: ``x, y = xr.align(x, y, join='outer')``.
+64 -  Keep track of arbitrary metadata in the form of a Python dictionary:
+65    ``x.attrs``.
+66 
+67 Documentation
+68 -------------
+69 
+70 Learn more about xarray in its official documentation at https://xarray.pydata.org/
+71 
+72 Contributing
+73 ------------
+74 
+75 You can find information about contributing to xarray at our `Contributing page <https://xarray.pydata.org/en/latest/contributing.html#>`_.
+76 
+77 Get in touch
+78 ------------
+79 
+80 - Ask usage questions ("How do I?") on `StackOverflow`_.
+81 - Report bugs, suggest features or view the source code `on GitHub`_.
+82 - For less well defined questions or ideas, or to announce other projects of
+83   interest to xarray users, use the `mailing list`_.
+84 
+85 .. _StackOverFlow: https://stackoverflow.com/questions/tagged/python-xarray
+86 .. _mailing list: https://groups.google.com/forum/#!forum/xarray
+87 .. _on GitHub: https://github.com/pydata/xarray
+88 
+89 NumFOCUS
+90 --------
+91 
+92 .. image:: https://numfocus.org/wp-content/uploads/2017/07/NumFocus_LRG.png
+93    :scale: 25 %
+94    :target: https://numfocus.org/
+95 
+96 Xarray is a fiscally sponsored project of NumFOCUS_, a nonprofit dedicated
+97 to supporting the open source scientific computing community. If you like
+98 Xarray and want to support our mission, please consider making a donation_
+99 to support our efforts.
+100 
+101 .. _donation: https://numfocus.salsalabs.org/donate-to-xarray/
+102 
+103 History
+104 -------
+105 
+106 xarray is an evolution of an internal tool developed at `The Climate
+107 Corporation`__. It was originally written by Climate Corp researchers Stephan
+108 Hoyer, Alex Kleeman and Eugene Brevdo and was released as open source in
+109 May 2014. The project was renamed from "xray" in January 2016. Xarray became a
+110 fiscally sponsored project of NumFOCUS_ in August 2018.
+111 
+112 __ http://climate.com/
+113 .. _NumFOCUS: https://numfocus.org
+114 
+115 License
+116 -------
+117 
+118 Copyright 2014-2019, xarray Developers
+119 
+120 Licensed under the Apache License, Version 2.0 (the "License");
+121 you may not use this file except in compliance with the License.
+122 You may obtain a copy of the License at
+123 
+124   https://www.apache.org/licenses/LICENSE-2.0
+125 
+126 Unless required by applicable law or agreed to in writing, software
+127 distributed under the License is distributed on an "AS IS" BASIS,
+128 WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+129 See the License for the specific language governing permissions and
+130 limitations under the License.
+131 
+132 xarray bundles portions of pandas, NumPy and Seaborn, all of which are available
+133 under a "3-clause BSD" license:
+134 - pandas: setup.py, xarray/util/print_versions.py
+135 - NumPy: xarray/core/npcompat.py
+136 - Seaborn: _determine_cmap_params in xarray/core/plot/utils.py
+137 
+138 xarray also bundles portions of CPython, which is available under the "Python
+139 Software Foundation License" in xarray/core/pycompat.py.
+140 
+141 The full text of these licenses are included in the licenses directory.
+142 
+[end of README.rst]
+[start of xarray/backends/api.py]
+1 import os.path
+2 import warnings
+3 from glob import glob
+4 from io import BytesIO
+5 from numbers import Number
+6 from pathlib import Path
+7 from textwrap import dedent
+8 from typing import (
+9     TYPE_CHECKING,
+10     Callable,
+11     Dict,
+12     Hashable,
+13     Iterable,
+14     Mapping,
+15     Tuple,
+16     Union,
+17 )
+18 
+19 import numpy as np
+20 
+21 from .. import DataArray, Dataset, auto_combine, backends, coding, conventions
+22 from ..core import indexing
+23 from ..core.combine import (
+24     _infer_concat_order_from_positions,
+25     _nested_combine,
+26     combine_by_coords,
+27 )
+28 from ..core.utils import close_on_error, is_grib_path, is_remote_uri
+29 from .common import AbstractDataStore, ArrayWriter
+30 from .locks import _get_scheduler
+31 
+32 if TYPE_CHECKING:
+33     try:
+34         from dask.delayed import Delayed
+35     except ImportError:
+36         Delayed = None
+37 
+38 
+39 DATAARRAY_NAME = "__xarray_dataarray_name__"
+40 DATAARRAY_VARIABLE = "__xarray_dataarray_variable__"
+41 
+42 
+43 def _get_default_engine_remote_uri():
+44     try:
+45         import netCDF4  # noqa: F401
+46 
+47         engine = "netcdf4"
+48     except ImportError:  # pragma: no cover
+49         try:
+50             import pydap  # noqa: F401
+51 
+52             engine = "pydap"
+53         except ImportError:
+54             raise ValueError(
+55                 "netCDF4 or pydap is required for accessing "
+56                 "remote datasets via OPeNDAP"
+57             )
+58     return engine
+59 
+60 
+61 def _get_default_engine_grib():
+62     msgs = []
+63     try:
+64         import Nio  # noqa: F401
+65 
+66         msgs += ["set engine='pynio' to access GRIB files with PyNIO"]
+67     except ImportError:  # pragma: no cover
+68         pass
+69     try:
+70         import cfgrib  # noqa: F401
+71 
+72         msgs += ["set engine='cfgrib' to access GRIB files with cfgrib"]
+73     except ImportError:  # pragma: no cover
+74         pass
+75     if msgs:
+76         raise ValueError(" or\n".join(msgs))
+77     else:
+78         raise ValueError("PyNIO or cfgrib is required for accessing " "GRIB files")
+79 
+80 
+81 def _get_default_engine_gz():
+82     try:
+83         import scipy  # noqa: F401
+84 
+85         engine = "scipy"
+86     except ImportError:  # pragma: no cover
+87         raise ValueError("scipy is required for accessing .gz files")
+88     return engine
+89 
+90 
+91 def _get_default_engine_netcdf():
+92     try:
+93         import netCDF4  # noqa: F401
+94 
+95         engine = "netcdf4"
+96     except ImportError:  # pragma: no cover
+97         try:
+98             import scipy.io.netcdf  # noqa: F401
+99 
+100             engine = "scipy"
+101         except ImportError:
+102             raise ValueError(
+103                 "cannot read or write netCDF files without "
+104                 "netCDF4-python or scipy installed"
+105             )
+106     return engine
+107 
+108 
+109 def _get_engine_from_magic_number(filename_or_obj):
+110     # check byte header to determine file type
+111     if isinstance(filename_or_obj, bytes):
+112         magic_number = filename_or_obj[:8]
+113     else:
+114         if filename_or_obj.tell() != 0:
+115             raise ValueError(
+116                 "file-like object read/write pointer not at zero "
+117                 "please close and reopen, or use a context "
+118                 "manager"
+119             )
+120         magic_number = filename_or_obj.read(8)
+121         filename_or_obj.seek(0)
+122 
+123     if magic_number.startswith(b"CDF"):
+124         engine = "scipy"
+125     elif magic_number.startswith(b"\211HDF\r\n\032\n"):
+126         engine = "h5netcdf"
+127         if isinstance(filename_or_obj, bytes):
+128             raise ValueError(
+129                 "can't open netCDF4/HDF5 as bytes "
+130                 "try passing a path or file-like object"
+131             )
+132     else:
+133         if isinstance(filename_or_obj, bytes) and len(filename_or_obj) > 80:
+134             filename_or_obj = filename_or_obj[:80] + b"..."
+135         raise ValueError(
+136             "{} is not a valid netCDF file "
+137             "did you mean to pass a string for a path instead?".format(filename_or_obj)
+138         )
+139     return engine
+140 
+141 
+142 def _get_default_engine(path, allow_remote=False):
+143     if allow_remote and is_remote_uri(path):
+144         engine = _get_default_engine_remote_uri()
+145     elif is_grib_path(path):
+146         engine = _get_default_engine_grib()
+147     elif path.endswith(".gz"):
+148         engine = _get_default_engine_gz()
+149     else:
+150         engine = _get_default_engine_netcdf()
+151     return engine
+152 
+153 
+154 def _normalize_path(path):
+155     if is_remote_uri(path):
+156         return path
+157     else:
+158         return os.path.abspath(os.path.expanduser(path))
+159 
+160 
+161 def _validate_dataset_names(dataset):
+162     """DataArray.name and Dataset keys must be a string or None"""
+163 
+164     def check_name(name):
+165         if isinstance(name, str):
+166             if not name:
+167                 raise ValueError(
+168                     "Invalid name for DataArray or Dataset key: "
+169                     "string must be length 1 or greater for "
+170                     "serialization to netCDF files"
+171                 )
+172         elif name is not None:
+173             raise TypeError(
+174                 "DataArray.name or Dataset key must be either a "
+175                 "string or None for serialization to netCDF files"
+176             )
+177 
+178     for k in dataset.variables:
+179         check_name(k)
+180 
+181 
+182 def _validate_attrs(dataset):
+183     """`attrs` must have a string key and a value which is either: a number,
+184     a string, an ndarray or a list/tuple of numbers/strings.
+185     """
+186 
+187     def check_attr(name, value):
+188         if isinstance(name, str):
+189             if not name:
+190                 raise ValueError(
+191                     "Invalid name for attr: string must be "
+192                     "length 1 or greater for serialization to "
+193                     "netCDF files"
+194                 )
+195         else:
+196             raise TypeError(
+197                 "Invalid name for attr: {} must be a string for "
+198                 "serialization to netCDF files".format(name)
+199             )
+200 
+201         if not isinstance(value, (str, Number, np.ndarray, np.number, list, tuple)):
+202             raise TypeError(
+203                 "Invalid value for attr: {} must be a number, "
+204                 "a string, an ndarray or a list/tuple of "
+205                 "numbers/strings for serialization to netCDF "
+206                 "files".format(value)
+207             )
+208 
+209     # Check attrs on the dataset itself
+210     for k, v in dataset.attrs.items():
+211         check_attr(k, v)
+212 
+213     # Check attrs on each variable within the dataset
+214     for variable in dataset.variables.values():
+215         for k, v in variable.attrs.items():
+216             check_attr(k, v)
+217 
+218 
+219 def _protect_dataset_variables_inplace(dataset, cache):
+220     for name, variable in dataset.variables.items():
+221         if name not in variable.dims:
+222             # no need to protect IndexVariable objects
+223             data = indexing.CopyOnWriteArray(variable._data)
+224             if cache:
+225                 data = indexing.MemoryCachedArray(data)
+226             variable.data = data
+227 
+228 
+229 def _finalize_store(write, store):
+230     """ Finalize this store by explicitly syncing and closing"""
+231     del write  # ensure writing is done first
+232     store.close()
+233 
+234 
+235 def load_dataset(filename_or_obj, **kwargs):
+236     """Open, load into memory, and close a Dataset from a file or file-like
+237     object.
+238 
+239     This is a thin wrapper around :py:meth:`~xarray.open_dataset`. It differs
+240     from `open_dataset` in that it loads the Dataset into memory, closes the
+241     file, and returns the Dataset. In contrast, `open_dataset` keeps the file
+242     handle open and lazy loads its contents. All parameters are passed directly
+243     to `open_dataset`. See that documentation for further details.
+244 
+245     Returns
+246     -------
+247     dataset : Dataset
+248         The newly created Dataset.
+249 
+250     See Also
+251     --------
+252     open_dataset
+253     """
+254     if "cache" in kwargs:
+255         raise TypeError("cache has no effect in this context")
+256 
+257     with open_dataset(filename_or_obj, **kwargs) as ds:
+258         return ds.load()
+259 
+260 
+261 def load_dataarray(filename_or_obj, **kwargs):
+262     """Open, load into memory, and close a DataArray from a file or file-like
+263     object containing a single data variable.
+264 
+265     This is a thin wrapper around :py:meth:`~xarray.open_dataarray`. It differs
+266     from `open_dataarray` in that it loads the Dataset into memory, closes the
+267     file, and returns the Dataset. In contrast, `open_dataarray` keeps the file
+268     handle open and lazy loads its contents. All parameters are passed directly
+269     to `open_dataarray`. See that documentation for further details.
+270 
+271     Returns
+272     -------
+273     datarray : DataArray
+274         The newly created DataArray.
+275 
+276     See Also
+277     --------
+278     open_dataarray
+279     """
+280     if "cache" in kwargs:
+281         raise TypeError("cache has no effect in this context")
+282 
+283     with open_dataarray(filename_or_obj, **kwargs) as da:
+284         return da.load()
+285 
+286 
+287 def open_dataset(
+288     filename_or_obj,
+289     group=None,
+290     decode_cf=True,
+291     mask_and_scale=None,
+292     decode_times=True,
+293     autoclose=None,
+294     concat_characters=True,
+295     decode_coords=True,
+296     engine=None,
+297     chunks=None,
+298     lock=None,
+299     cache=None,
+300     drop_variables=None,
+301     backend_kwargs=None,
+302     use_cftime=None,
+303 ):
+304     """Open and decode a dataset from a file or file-like object.
+305 
+306     Parameters
+307     ----------
+308     filename_or_obj : str, Path, file or xarray.backends.*DataStore
+309         Strings and Path objects are interpreted as a path to a netCDF file
+310         or an OpenDAP URL and opened with python-netCDF4, unless the filename
+311         ends with .gz, in which case the file is gunzipped and opened with
+312         scipy.io.netcdf (only netCDF3 supported). Byte-strings or file-like
+313         objects are opened by scipy.io.netcdf (netCDF3) or h5py (netCDF4/HDF).
+314     group : str, optional
+315         Path to the netCDF4 group in the given file to open (only works for
+316         netCDF4 files).
+317     decode_cf : bool, optional
+318         Whether to decode these variables, assuming they were saved according
+319         to CF conventions.
+320     mask_and_scale : bool, optional
+321         If True, replace array values equal to `_FillValue` with NA and scale
+322         values according to the formula `original_values * scale_factor +
+323         add_offset`, where `_FillValue`, `scale_factor` and `add_offset` are
+324         taken from variable attributes (if they exist).  If the `_FillValue` or
+325         `missing_value` attribute contains multiple values a warning will be
+326         issued and all array values matching one of the multiple values will
+327         be replaced by NA. mask_and_scale defaults to True except for the
+328         pseudonetcdf backend.
+329     decode_times : bool, optional
+330         If True, decode times encoded in the standard NetCDF datetime format
+331         into datetime objects. Otherwise, leave them encoded as numbers.
+332     autoclose : bool, optional
+333         If True, automatically close files to avoid OS Error of too many files
+334         being open.  However, this option doesn't work with streams, e.g.,
+335         BytesIO.
+336     concat_characters : bool, optional
+337         If True, concatenate along the last dimension of character arrays to
+338         form string arrays. Dimensions will only be concatenated over (and
+339         removed) if they have no corresponding variable and if they are only
+340         used as the last dimension of character arrays.
+341     decode_coords : bool, optional
+342         If True, decode the 'coordinates' attribute to identify coordinates in
+343         the resulting dataset.
+344     engine : {'netcdf4', 'scipy', 'pydap', 'h5netcdf', 'pynio', 'cfgrib', \
+345         'pseudonetcdf'}, optional
+346         Engine to use when reading files. If not provided, the default engine
+347         is chosen based on available dependencies, with a preference for
+348         'netcdf4'.
+349     chunks : int or dict, optional
+350         If chunks is provided, it used to load the new dataset into dask
+351         arrays. ``chunks={}`` loads the dataset with dask using a single
+352         chunk for all arrays.
+353     lock : False or duck threading.Lock, optional
+354         Resource lock to use when reading data from disk. Only relevant when
+355         using dask or another form of parallelism. By default, appropriate
+356         locks are chosen to safely read and write files with the currently
+357         active dask scheduler.
+358     cache : bool, optional
+359         If True, cache data loaded from the underlying datastore in memory as
+360         NumPy arrays when accessed to avoid reading from the underlying data-
+361         store multiple times. Defaults to True unless you specify the `chunks`
+362         argument to use dask, in which case it defaults to False. Does not
+363         change the behavior of coordinates corresponding to dimensions, which
+364         always load their data from disk into a ``pandas.Index``.
+365     drop_variables: string or iterable, optional
+366         A variable or list of variables to exclude from being parsed from the
+367         dataset. This may be useful to drop variables with problems or
+368         inconsistent values.
+369     backend_kwargs: dictionary, optional
+370         A dictionary of keyword arguments to pass on to the backend. This
+371         may be useful when backend options would improve performance or
+372         allow user control of dataset processing.
+373     use_cftime: bool, optional
+374         Only relevant if encoded dates come from a standard calendar
+375         (e.g. 'gregorian', 'proleptic_gregorian', 'standard', or not
+376         specified).  If None (default), attempt to decode times to
+377         ``np.datetime64[ns]`` objects; if this is not possible, decode times to
+378         ``cftime.datetime`` objects. If True, always decode times to
+379         ``cftime.datetime`` objects, regardless of whether or not they can be
+380         represented using ``np.datetime64[ns]`` objects.  If False, always
+381         decode times to ``np.datetime64[ns]`` objects; if this is not possible
+382         raise an error.
+383 
+384     Returns
+385     -------
+386     dataset : Dataset
+387         The newly created dataset.
+388 
+389     Notes
+390     -----
+391     ``open_dataset`` opens the file with read-only access. When you modify
+392     values of a Dataset, even one linked to files on disk, only the in-memory
+393     copy you are manipulating in xarray is modified: the original file on disk
+394     is never touched.
+395 
+396     See Also
+397     --------
+398     open_mfdataset
+399     """
+400     engines = [
+401         None,
+402         "netcdf4",
+403         "scipy",
+404         "pydap",
+405         "h5netcdf",
+406         "pynio",
+407         "cfgrib",
+408         "pseudonetcdf",
+409     ]
+410     if engine not in engines:
+411         raise ValueError(
+412             "unrecognized engine for open_dataset: {}\n"
+413             "must be one of: {}".format(engine, engines)
+414         )
+415 
+416     if autoclose is not None:
+417         warnings.warn(
+418             "The autoclose argument is no longer used by "
+419             "xarray.open_dataset() and is now ignored; it will be removed in "
+420             "a future version of xarray. If necessary, you can control the "
+421             "maximum number of simultaneous open files with "
+422             "xarray.set_options(file_cache_maxsize=...).",
+423             FutureWarning,
+424             stacklevel=2,
+425         )
+426 
+427     if mask_and_scale is None:
+428         mask_and_scale = not engine == "pseudonetcdf"
+429 
+430     if not decode_cf:
+431         mask_and_scale = False
+432         decode_times = False
+433         concat_characters = False
+434         decode_coords = False
+435 
+436     if cache is None:
+437         cache = chunks is None
+438 
+439     if backend_kwargs is None:
+440         backend_kwargs = {}
+441 
+442     def maybe_decode_store(store, lock=False):
+443         ds = conventions.decode_cf(
+444             store,
+445             mask_and_scale=mask_and_scale,
+446             decode_times=decode_times,
+447             concat_characters=concat_characters,
+448             decode_coords=decode_coords,
+449             drop_variables=drop_variables,
+450             use_cftime=use_cftime,
+451         )
+452 
+453         _protect_dataset_variables_inplace(ds, cache)
+454 
+455         if chunks is not None:
+456             from dask.base import tokenize
+457 
+458             # if passed an actual file path, augment the token with
+459             # the file modification time
+460             if isinstance(filename_or_obj, str) and not is_remote_uri(filename_or_obj):
+461                 mtime = os.path.getmtime(filename_or_obj)
+462             else:
+463                 mtime = None
+464             token = tokenize(
+465                 filename_or_obj,
+466                 mtime,
+467                 group,
+468                 decode_cf,
+469                 mask_and_scale,
+470                 decode_times,
+471                 concat_characters,
+472                 decode_coords,
+473                 engine,
+474                 chunks,
+475                 drop_variables,
+476                 use_cftime,
+477             )
+478             name_prefix = "open_dataset-%s" % token
+479             ds2 = ds.chunk(chunks, name_prefix=name_prefix, token=token)
+480             ds2._file_obj = ds._file_obj
+481         else:
+482             ds2 = ds
+483 
+484         return ds2
+485 
+486     if isinstance(filename_or_obj, Path):
+487         filename_or_obj = str(filename_or_obj)
+488 
+489     if isinstance(filename_or_obj, AbstractDataStore):
+490         store = filename_or_obj
+491 
+492     elif isinstance(filename_or_obj, str):
+493         filename_or_obj = _normalize_path(filename_or_obj)
+494 
+495         if engine is None:
+496             engine = _get_default_engine(filename_or_obj, allow_remote=True)
+497         if engine == "netcdf4":
+498             store = backends.NetCDF4DataStore.open(
+499                 filename_or_obj, group=group, lock=lock, **backend_kwargs
+500             )
+501         elif engine == "scipy":
+502             store = backends.ScipyDataStore(filename_or_obj, **backend_kwargs)
+503         elif engine == "pydap":
+504             store = backends.PydapDataStore.open(filename_or_obj, **backend_kwargs)
+505         elif engine == "h5netcdf":
+506             store = backends.H5NetCDFStore(
+507                 filename_or_obj, group=group, lock=lock, **backend_kwargs
+508             )
+509         elif engine == "pynio":
+510             store = backends.NioDataStore(filename_or_obj, lock=lock, **backend_kwargs)
+511         elif engine == "pseudonetcdf":
+512             store = backends.PseudoNetCDFDataStore.open(
+513                 filename_or_obj, lock=lock, **backend_kwargs
+514             )
+515         elif engine == "cfgrib":
+516             store = backends.CfGribDataStore(
+517                 filename_or_obj, lock=lock, **backend_kwargs
+518             )
+519 
+520     else:
+521         if engine not in [None, "scipy", "h5netcdf"]:
+522             raise ValueError(
+523                 "can only read bytes or file-like objects "
+524                 "with engine='scipy' or 'h5netcdf'"
+525             )
+526         engine = _get_engine_from_magic_number(filename_or_obj)
+527         if engine == "scipy":
+528             store = backends.ScipyDataStore(filename_or_obj, **backend_kwargs)
+529         elif engine == "h5netcdf":
+530             store = backends.H5NetCDFStore(
+531                 filename_or_obj, group=group, lock=lock, **backend_kwargs
+532             )
+533 
+534     with close_on_error(store):
+535         ds = maybe_decode_store(store)
+536 
+537     # Ensure source filename always stored in dataset object (GH issue #2550)
+538     if "source" not in ds.encoding:
+539         if isinstance(filename_or_obj, str):
+540             ds.encoding["source"] = filename_or_obj
+541 
+542     return ds
+543 
+544 
+545 def open_dataarray(
+546     filename_or_obj,
+547     group=None,
+548     decode_cf=True,
+549     mask_and_scale=None,
+550     decode_times=True,
+551     autoclose=None,
+552     concat_characters=True,
+553     decode_coords=True,
+554     engine=None,
+555     chunks=None,
+556     lock=None,
+557     cache=None,
+558     drop_variables=None,
+559     backend_kwargs=None,
+560     use_cftime=None,
+561 ):
+562     """Open an DataArray from a file or file-like object containing a single
+563     data variable.
+564 
+565     This is designed to read netCDF files with only one data variable. If
+566     multiple variables are present then a ValueError is raised.
+567 
+568     Parameters
+569     ----------
+570     filename_or_obj : str, Path, file or xarray.backends.*DataStore
+571         Strings and Paths are interpreted as a path to a netCDF file or an
+572         OpenDAP URL and opened with python-netCDF4, unless the filename ends
+573         with .gz, in which case the file is gunzipped and opened with
+574         scipy.io.netcdf (only netCDF3 supported). Byte-strings or file-like
+575         objects are opened by scipy.io.netcdf (netCDF3) or h5py (netCDF4/HDF).
+576     group : str, optional
+577         Path to the netCDF4 group in the given file to open (only works for
+578         netCDF4 files).
+579     decode_cf : bool, optional
+580         Whether to decode these variables, assuming they were saved according
+581         to CF conventions.
+582     mask_and_scale : bool, optional
+583         If True, replace array values equal to `_FillValue` with NA and scale
+584         values according to the formula `original_values * scale_factor +
+585         add_offset`, where `_FillValue`, `scale_factor` and `add_offset` are
+586         taken from variable attributes (if they exist).  If the `_FillValue` or
+587         `missing_value` attribute contains multiple values a warning will be
+588         issued and all array values matching one of the multiple values will
+589         be replaced by NA. mask_and_scale defaults to True except for the
+590         pseudonetcdf backend.
+591     decode_times : bool, optional
+592         If True, decode times encoded in the standard NetCDF datetime format
+593         into datetime objects. Otherwise, leave them encoded as numbers.
+594     concat_characters : bool, optional
+595         If True, concatenate along the last dimension of character arrays to
+596         form string arrays. Dimensions will only be concatenated over (and
+597         removed) if they have no corresponding variable and if they are only
+598         used as the last dimension of character arrays.
+599     decode_coords : bool, optional
+600         If True, decode the 'coordinates' attribute to identify coordinates in
+601         the resulting dataset.
+602     engine : {'netcdf4', 'scipy', 'pydap', 'h5netcdf', 'pynio', 'cfgrib'}, \
+603         optional
+604         Engine to use when reading files. If not provided, the default engine
+605         is chosen based on available dependencies, with a preference for
+606         'netcdf4'.
+607     chunks : int or dict, optional
+608         If chunks is provided, it used to load the new dataset into dask
+609         arrays.
+610     lock : False or duck threading.Lock, optional
+611         Resource lock to use when reading data from disk. Only relevant when
+612         using dask or another form of parallelism. By default, appropriate
+613         locks are chosen to safely read and write files with the currently
+614         active dask scheduler.
+615     cache : bool, optional
+616         If True, cache data loaded from the underlying datastore in memory as
+617         NumPy arrays when accessed to avoid reading from the underlying data-
+618         store multiple times. Defaults to True unless you specify the `chunks`
+619         argument to use dask, in which case it defaults to False. Does not
+620         change the behavior of coordinates corresponding to dimensions, which
+621         always load their data from disk into a ``pandas.Index``.
+622     drop_variables: string or iterable, optional
+623         A variable or list of variables to exclude from being parsed from the
+624         dataset. This may be useful to drop variables with problems or
+625         inconsistent values.
+626     backend_kwargs: dictionary, optional
+627         A dictionary of keyword arguments to pass on to the backend. This
+628         may be useful when backend options would improve performance or
+629         allow user control of dataset processing.
+630     use_cftime: bool, optional
+631         Only relevant if encoded dates come from a standard calendar
+632         (e.g. 'gregorian', 'proleptic_gregorian', 'standard', or not
+633         specified).  If None (default), attempt to decode times to
+634         ``np.datetime64[ns]`` objects; if this is not possible, decode times to
+635         ``cftime.datetime`` objects. If True, always decode times to
+636         ``cftime.datetime`` objects, regardless of whether or not they can be
+637         represented using ``np.datetime64[ns]`` objects.  If False, always
+638         decode times to ``np.datetime64[ns]`` objects; if this is not possible
+639         raise an error.
+640 
+641     Notes
+642     -----
+643     This is designed to be fully compatible with `DataArray.to_netcdf`. Saving
+644     using `DataArray.to_netcdf` and then loading with this function will
+645     produce an identical result.
+646 
+647     All parameters are passed directly to `xarray.open_dataset`. See that
+648     documentation for further details.
+649 
+650     See also
+651     --------
+652     open_dataset
+653     """
+654 
+655     dataset = open_dataset(
+656         filename_or_obj,
+657         group=group,
+658         decode_cf=decode_cf,
+659         mask_and_scale=mask_and_scale,
+660         decode_times=decode_times,
+661         autoclose=autoclose,
+662         concat_characters=concat_characters,
+663         decode_coords=decode_coords,
+664         engine=engine,
+665         chunks=chunks,
+666         lock=lock,
+667         cache=cache,
+668         drop_variables=drop_variables,
+669         backend_kwargs=backend_kwargs,
+670         use_cftime=use_cftime,
+671     )
+672 
+673     if len(dataset.data_vars) != 1:
+674         raise ValueError(
+675             "Given file dataset contains more than one data "
+676             "variable. Please read with xarray.open_dataset and "
+677             "then select the variable you want."
+678         )
+679     else:
+680         data_array, = dataset.data_vars.values()
+681 
+682     data_array._file_obj = dataset._file_obj
+683 
+684     # Reset names if they were changed during saving
+685     # to ensure that we can 'roundtrip' perfectly
+686     if DATAARRAY_NAME in dataset.attrs:
+687         data_array.name = dataset.attrs[DATAARRAY_NAME]
+688         del dataset.attrs[DATAARRAY_NAME]
+689 
+690     if data_array.name == DATAARRAY_VARIABLE:
+691         data_array.name = None
+692 
+693     return data_array
+694 
+695 
+696 class _MultiFileCloser:
+697  
