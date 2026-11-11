@@ -21,3 +21,6 @@ __pycache__/
 
 # llama.cpp build
 llama.cpp/build/
+
+# Temporary text segments
+data/unified_dataset/*_seg*.txt

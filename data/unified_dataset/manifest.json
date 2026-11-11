@@ -1,0 +1,42 @@
+{
+  "seed": 42,
+  "total_samples": 330,
+  "splits": {
+    "train": {
+      "samples": 230,
+      "domains": {
+        "swe": 61,
+        "mathematics": 138,
+        "lcc_code": 31
+      },
+      "total_chars": 942487,
+      "approx_tokens": 235621,
+      "txt_file": "data/unified_dataset/train.txt",
+      "jsonl_file": "data/unified_dataset/train.jsonl"
+    },
+    "val": {
+      "samples": 49,
+      "domains": {
+        "lcc_code": 9,
+        "swe": 12,
+        "mathematics": 28
+      },
+      "total_chars": 204469,
+      "approx_tokens": 51117,
+      "txt_file": "data/unified_dataset/val.txt",
+      "jsonl_file": "data/unified_dataset/val.jsonl"
+    },
+    "test": {
+      "samples": 51,
+      "domains": {
+        "mathematics": 34,
+        "swe": 7,
+        "lcc_code": 10
+      },
+      "total_chars": 239258,
+      "approx_tokens": 59814,
+      "txt_file": "data/unified_dataset/test.txt",
+      "jsonl_file": "data/unified_dataset/test.jsonl"
+    }
+  }
+}
