@@ -29,3 +29,8 @@ data/unified_dataset/*_seg*.txt
 results/stage0/fp16cache/
 results/stage0/ref/*.bin
 results/stage0/ppl/base_logits.bin
+
+# Cached hidden states and model checkpoints
+results/stage0/cache_h40/
+results/stage0/looped_model/*.pt
+results/stage0/ref/*_tokens.txt
