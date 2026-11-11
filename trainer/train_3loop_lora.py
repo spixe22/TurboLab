@@ -70,14 +70,30 @@ def fit_trajectory_rrr_lora(X: torch.Tensor, Y: torch.Tensor, rank: int = 16, al
     return A, B
 
 
+import argparse
+import glob
+
+
 def main():
-    model_path = "./models/GLM-4.7-Flash-GGUF/GLM-4.7-Flash-Q4_K_M.gguf"
-    out_bin = "results/stage0/lora_py_16_24_r3.bin"
-    layers = [16, 24]
-    rank = 16
-    gamma = 0.02
-    alpha = 0.027
-    scale = 0.1
+    parser = argparse.ArgumentParser(description="3-Loop Trajectory LoRA Trainer")
+    parser.add_argument("--model", type=str, default="./models/GLM-4.7-Flash-GGUF/GLM-4.7-Flash-Q4_K_M.gguf")
+    parser.add_argument("--pattern", type=str, default="results/stage0/lcc_acts_r3_seg*_layer{layer}.bin",
+                        help="Glob pattern for activation dump files, with {layer} placeholder")
+    parser.add_argument("--out", type=str, default="results/stage0/lora_lcc_16_24_r3.bin")
+    parser.add_argument("--layers", type=str, default="16,24")
+    parser.add_argument("--rank", type=int, default=16)
+    parser.add_argument("--gamma", type=float, default=0.02)
+    parser.add_argument("--alpha", type=float, default=0.027)
+    parser.add_argument("--scale", type=float, default=0.1)
+    args = parser.parse_args()
+
+    model_path = args.model
+    out_bin = args.out
+    layers = [int(x.strip()) for x in args.layers.split(",") if x.strip()]
+    rank = args.rank
+    gamma = args.gamma
+    alpha = args.alpha
+    scale = args.scale
 
     print(f"[3loop_lora] Loading model norm weights from {model_path}...")
     reader = gguf.GGUFReader(model_path)
@@ -90,51 +106,79 @@ def main():
     trained_loras = {}
 
     for l in layers:
-        dump_path = f"results/stage0/py_acts_r3_layer{l}.bin"
-        print(f"\n--- Processing Layer {l} ({dump_path}) ---")
-        layer, n_tokens, d_model, h_attn_np, h_norm_np, ffn_p_np, l_out_np = load_r3_dump(dump_path)
+        pat = args.pattern.format(layer=l)
+        dump_files = sorted(glob.glob(pat))
+        if not dump_files:
+            # Fallback to single file
+            single_path = f"results/stage0/py_acts_r3_layer{l}.bin"
+            if os.path.exists(single_path):
+                dump_files = [single_path]
+            else:
+                raise FileNotFoundError(f"No activation dumps found for pattern: {pat}")
 
-        h_attn = torch.tensor(h_attn_np)
-        f_p = [torch.tensor(p) for p in ffn_p_np]
+        print(f"\n--- Processing Layer {l} ({len(dump_files)} files matching '{pat}') ---")
         w_norm = layer_weights[l]
 
-        # Reconstruct exact 3-step states
-        h0 = h_attn + f_p[0]
-        h1 = h0 + alpha * f_p[1]
-        h2 = h1 + alpha * f_p[2]
-        h3 = h2 + alpha * f_p[3]
+        all_r1, all_r2, all_r3 = [], [], []
+        all_f_vanilla = []
+        d_model = None
 
-        reconstruction_diff = (torch.tensor(l_out_np) - h3).abs().max().item()
-        print(f"Reconstruction verification diff: {reconstruction_diff:.8f}")
+        for df in dump_files:
+            layer, n_tokens, dm, h_attn_np, h_norm_np, ffn_p_np, l_out_np = load_r3_dump(df)
+            d_model = dm
+            h_attn = torch.tensor(h_attn_np)
+            f_p = [torch.tensor(p) for p in ffn_p_np]
 
-        # Compute normalized inputs at each loop pass
-        r1 = compute_rmsnorm(h0, w_norm)
-        r2 = compute_rmsnorm(h1, w_norm)
-        r3 = compute_rmsnorm(h2, w_norm)
+            # Reconstruct exact 3-step states
+            h0 = h_attn + f_p[0]
+            h1 = h0 + alpha * f_p[1]
+            h2 = h1 + alpha * f_p[2]
+            h3 = h2 + alpha * f_p[3]
 
-        n_train = 3000
-        n_val = n_tokens - n_train
-        f_vanilla = f_p[0]
+            diff = (torch.tensor(l_out_np) - h3).abs().max().item()
+            print(f"  [{os.path.basename(df)}] n_tokens={n_tokens}, recon_diff={diff:.8f}")
 
-        # Singular Value Decomposition of the ground-truth semantic manifold
-        f_tr = f_vanilla[:n_train]
+            r1 = compute_rmsnorm(h0, w_norm)
+            r2 = compute_rmsnorm(h1, w_norm)
+            r3 = compute_rmsnorm(h2, w_norm)
+
+            all_r1.append(r1)
+            all_r2.append(r2)
+            all_r3.append(r3)
+            all_f_vanilla.append(f_p[0])
+
+        r1_cat = torch.cat(all_r1, dim=0)
+        r2_cat = torch.cat(all_r2, dim=0)
+        r3_cat = torch.cat(all_r3, dim=0)
+        f_vanilla_cat = torch.cat(all_f_vanilla, dim=0)
+        total_tokens = r1_cat.shape[0]
+
+        # 80% train, 20% val split
+        n_train = int(total_tokens * 0.8)
+        n_val = total_tokens - n_train
+
+        f_tr = f_vanilla_cat[:n_train]
+        f_va = f_vanilla_cat[n_train:]
+
+        # SVD of the ground-truth semantic manifold
         U_f, S_f, Vh_f = torch.linalg.svd(f_tr, full_matrices=False)
         V16 = Vh_f[:rank, :].T
 
         # Target semantic impulse distributed across all 3 steps: gamma / 3 per step
         Y_step_tr = (gamma / 3.0) * (f_tr @ V16 @ V16.T)
-        Y_step_va = (gamma / 3.0) * (f_vanilla[n_train:] @ V16 @ V16.T)
+        Y_step_va = (gamma / 3.0) * (f_va @ V16 @ V16.T)
 
         # Full trajectory matrices (Pass 1 + Pass 2 + Pass 3)
-        X_tr = torch.cat([r1[:n_train], r2[:n_train], r3[:n_train]], dim=0)
+        X_tr = torch.cat([r1_cat[:n_train], r2_cat[:n_train], r3_cat[:n_train]], dim=0)
         Y_tr = torch.cat([Y_step_tr, Y_step_tr, Y_step_tr], dim=0)
 
-        X_va = torch.cat([r1[n_train:], r2[n_train:], r3[n_train:]], dim=0)
+        X_va = torch.cat([r1_cat[n_train:], r2_cat[n_train:], r3_cat[n_train:]], dim=0)
         Y_va = torch.cat([Y_step_va, Y_step_va, Y_step_va], dim=0)
 
-        print(f"Trajectory train samples: {X_tr.shape[0]} ({n_train} tokens x 3 passes)")
-        print(f"Trajectory val samples  : {X_va.shape[0]} ({n_val} tokens x 3 passes)")
-        print(f"Target norm ||Y_step||  : Train={Y_step_tr.norm(dim=-1).mean():.4f}, Val={Y_step_va.norm(dim=-1).mean():.4f}")
+        print(f"Total tokens across segments: {total_tokens}")
+        print(f"Trajectory train samples    : {X_tr.shape[0]} ({n_train} tokens x 3 passes)")
+        print(f"Trajectory val samples      : {X_va.shape[0]} ({n_val} tokens x 3 passes)")
+        print(f"Target norm ||Y_step||      : Train={Y_step_tr.norm(dim=-1).mean():.4f}, Val={Y_step_va.norm(dim=-1).mean():.4f}")
 
         # Fit Trajectory Ridge RRR LoRA
         A, B = fit_trajectory_rrr_lora(X_tr, Y_tr, rank=rank, alpha_reg=10.0)
