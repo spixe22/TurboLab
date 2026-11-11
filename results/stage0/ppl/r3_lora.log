@@ -1,0 +1,63 @@
+[recurrent_lora] Loaded Recurrent LoRA for layer 16 (rank=16, scale=0.1000, 256 KB)
+[recurrent_lora] Loaded Recurrent LoRA for layer 24 (rank=16, scale=0.1000, 256 KB)
+0.00.248.461 W common_fit_params: failed to fit params to free device memory: n_gpu_layers already set by user to 99, abort
+0.00.315.682 W load: special_eot_id is not in special_eog_ids - the tokenizer config may be incorrect
+0.00.315.686 W load: special_eom_id is not in special_eog_ids - the tokenizer config may be incorrect
+[recurrent_lora] Loaded Recurrent LoRA for layer 16 (rank=16, scale=0.1000, 256 KB)
+[recurrent_lora] Loaded Recurrent LoRA for layer 24 (rank=16, scale=0.1000, 256 KB)
+0.01.308.199 I cmn          init: llama threadpool init, n_threads = 6
+0.01.340.396 I 
+0.01.340.424 I system_info: n_threads = 6 (n_threads_batch = 6) / 18 | MTL : EMBED_LIBRARY = 1 | CPU : NEON = 1 | ARM_FMA = 1 | FP16_VA = 1 | MATMUL_INT8 = 1 | DOTPROD = 1 | SME = 1 | SME2 = 1 | ACCELERATE = 1 | REPACK = 1 | 
+0.01.364.195 I kl_divergence: computing over 8 chunks, n_ctx=2048, batch_size=2048, n_seq=1
+0.03.654.034 I kl_divergence: 2.29 seconds per pass - ETA 0.30 minutes
+
+chunk             PPL               ln(PPL(Q)/PPL(base))          KL Divergence              Δp RMS            Same top p
+   1       5.3327 ±    0.4564       0.00777 ±    0.01203       0.00779 ±    0.00228     3.146 ±  0.930 %    98.240 ±  0.411 %
+   2       5.0790 ±    0.2967       0.00695 ±    0.00732       0.00856 ±    0.00296     3.666 ±  0.806 %    98.338 ±  0.283 %
+   3       5.3407 ±    0.2767       0.01543 ±    0.01009       0.03237 ±    0.00954     4.415 ±  0.659 %    97.947 ±  0.256 %
+   4       4.5803 ±    0.2004       0.01355 ±    0.00791       0.02645 ±    0.00722     3.910 ±  0.559 %    98.338 ±  0.200 %
+   5       3.9996 ±    0.1509       0.00975 ±    0.00645       0.02206 ±    0.00581     3.753 ±  0.504 %    98.534 ±  0.168 %
+   6       3.7351 ±    0.1262       0.00806 ±    0.00539       0.01869 ±    0.00485     3.528 ±  0.450 %    98.713 ±  0.144 %
+   7       3.4480 ±    0.1061       0.01480 ±    0.00540       0.02660 ±    0.00527     4.165 ±  0.424 %    98.506 ±  0.143 %
+   8       4.7749 ±    0.1686       0.02416 ±    0.00585       0.02422 ±    0.00462     3.997 ±  0.388 %    98.350 ±  0.141 %
+
+====== Perplexity statistics ======
+Mean PPL(Q)                   :   4.774910 ±   0.168632
+Mean PPL(base)                :   4.660924 ±   0.158959
+Cor(ln(PPL(Q)), ln(PPL(base))):  98.64%
+Mean ln(PPL(Q)/PPL(base))     :   0.024161 ±   0.005849
+Mean PPL(Q)/PPL(base)         :   1.024456 ±   0.005992
+Mean PPL(Q)-PPL(base)         :   0.113986 ±   0.028674
+
+====== KL divergence statistics ======
+Mean    KLD:   0.024221 ±   0.004621
+Maximum KLD:  19.515633
+99.9%   KLD:   4.524719
+99.0%   KLD:   0.235039
+95.0%   KLD:   0.011229
+90.0%   KLD:   0.004059
+Median  KLD:   0.000146
+10.0%   KLD:   0.000001
+ 5.0%   KLD:  -0.000001
+ 1.0%   KLD:  -0.000005
+ 0.1%   KLD:  -0.000013
+Minimum KLD:  -0.000061
+
+====== Token probability statistics ======
+Mean    Δp: -0.035 ± 0.044 %
+Maximum Δp: 85.624%
+99.9%   Δp: 42.522%
+99.0%   Δp:  5.025%
+95.0%   Δp:  1.305%
+90.0%   Δp:  0.559%
+75.0%   Δp:  0.041%
+Median  Δp: -0.000%
+25.0%   Δp: -0.038%
+10.0%   Δp: -0.535%
+ 5.0%   Δp: -1.370%
+ 1.0%   Δp: -5.944%
+ 0.1%   Δp: -43.952%
+Minimum Δp: -99.447%
+RMS Δp    :  3.997 ± 0.388 %
+Same top p: 98.350 ± 0.141 %
+

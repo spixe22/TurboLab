@@ -24,3 +24,8 @@ llama.cpp/build/
 
 # Temporary text segments
 data/unified_dataset/*_seg*.txt
+
+# fp16 dequant caches and reference dumps (regenerable)
+results/stage0/fp16cache/
+results/stage0/ref/*.bin
+results/stage0/ppl/base_logits.bin

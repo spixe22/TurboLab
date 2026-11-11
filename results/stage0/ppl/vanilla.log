@@ -1,0 +1,14 @@
+0.00.204.142 W common_fit_params: failed to fit params to free device memory: n_gpu_layers already set by user to 99, abort
+0.00.274.524 W load: special_eot_id is not in special_eog_ids - the tokenizer config may be incorrect
+0.00.274.528 W load: special_eom_id is not in special_eog_ids - the tokenizer config may be incorrect
+0.07.002.309 I cmn          init: llama threadpool init, n_threads = 6
+0.07.097.588 I 
+0.07.097.617 I system_info: n_threads = 6 (n_threads_batch = 6) / 18 | MTL : EMBED_LIBRARY = 1 | CPU : NEON = 1 | ARM_FMA = 1 | FP16_VA = 1 | MATMUL_INT8 = 1 | DOTPROD = 1 | SME = 1 | SME2 = 1 | ACCELERATE = 1 | REPACK = 1 | 
+0.07.097.749 I perplexity: saving all logits to results/stage0/ppl/base_logits.bin
+0.07.097.756 I perplexity: tokenizing the input ..
+0.07.119.879 I perplexity: tokenization took 22.117 ms
+0.07.119.927 I perplexity: calculating perplexity over 8 chunks, n_ctx=2048, batch_size=2048, n_seq=1
+0.09.360.953 I perplexity: 2.20 seconds per pass - ETA 0.28 minutes
+[1]5.3283,[2]5.0732,[3]5.2940,[4]4.5412,[5]3.9766,[6]3.7174,[7]3.4151,[8]4.7379,
+0.27.823.078 I Final estimate: PPL = 4.7379 +/- 0.16662
+
