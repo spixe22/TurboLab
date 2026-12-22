@@ -1,0 +1,2005 @@
+{
+  "vanilla": {
+    "mode": "Vanilla Baseline",
+    "total": 164,
+    "passed": 124,
+    "pass_rate_pct": 75.60975609756098,
+    "results": [
+      {
+        "task_id": "HumanEval/0",
+        "status": "PASS",
+        "time_sec": 3.87,
+        "completion": "from typing import List\n\ndef has_close_elements(numbers: List[float], threshold: float) -> bool:\n   ..."
+      },
+      {
+        "task_id": "HumanEval/1",
+        "status": "PASS",
+        "time_sec": 3.22,
+        "completion": "from typing import List\n\ndef separate_paren_groups(paren_string: str) -> List[str]:\n    result = []\n..."
+      },
+      {
+        "task_id": "HumanEval/2",
+        "status": "PASS",
+        "time_sec": 0.65,
+        "completion": "def truncate_number(number: float) -> float:\n    return number - int(number)"
+      },
+      {
+        "task_id": "HumanEval/3",
+        "status": "PASS",
+        "time_sec": 1.55,
+        "completion": "from typing import List\n\ndef below_zero(operations: List[int]) -> bool:\n    balance = 0\n    for op i..."
+      },
+      {
+        "task_id": "HumanEval/4",
+        "status": "PASS",
+        "time_sec": 3.32,
+        "completion": "from typing import List\n\ndef mean_absolute_deviation(numbers: List[float]) -> float:\n    \"\"\" For a g..."
+      },
+      {
+        "task_id": "HumanEval/5",
+        "status": "PASS",
+        "time_sec": 1.57,
+        "completion": "from typing import List\n\ndef intersperse(numbers: List[int], delimeter: int) -> List[int]:\n    resul..."
+      },
+      {
+        "task_id": "HumanEval/6",
+        "status": "PASS",
+        "time_sec": 2.24,
+        "completion": "from typing import List\n\ndef parse_nested_parens(paren_string: str) -> List[int]:\n    groups = paren..."
+      },
+      {
+        "task_id": "HumanEval/7",
+        "status": "PASS",
+        "time_sec": 2.5,
+        "completion": "from typing import List\n\ndef filter_by_substring(strings: List[str], substring: str) -> List[str]:\n ..."
+      },
+      {
+        "task_id": "HumanEval/8",
+        "status": "PASS",
+        "time_sec": 1.38,
+        "completion": "from typing import List, Tuple\n\ndef sum_product(numbers: List[int]) -> Tuple[int, int]:\n    total = ..."
+      },
+      {
+        "task_id": "HumanEval/9",
+        "status": "PASS",
+        "time_sec": 2.98,
+        "completion": "from typing import List, Tuple\n\ndef rolling_max(numbers: List[int]) -> List[int]:\n    \"\"\" From a giv..."
+      },
+      {
+        "task_id": "HumanEval/10",
+        "status": "PASS",
+        "time_sec": 6.68,
+        "completion": "def make_palindrome(string: str) -> str:\n    \"\"\" Find the shortest palindrome that begins with a sup..."
+      },
+      {
+        "task_id": "HumanEval/11",
+        "status": "PASS",
+        "time_sec": 3.55,
+        "completion": "from typing import List\n\n\ndef string_xor(a: str, b: str) -> str:\n    \"\"\" Input are two strings a and..."
+      },
+      {
+        "task_id": "HumanEval/12",
+        "status": "PASS",
+        "time_sec": 1.01,
+        "completion": "from typing import List, Optional\n\ndef longest(strings: List[str]) -> Optional[str]:\n    if not stri..."
+      },
+      {
+        "task_id": "HumanEval/13",
+        "status": "PASS",
+        "time_sec": 2.53,
+        "completion": "def greatest_common_divisor(a: int, b: int) -> int:\n    \"\"\" Return a greatest common divisor of two ..."
+      },
+      {
+        "task_id": "HumanEval/14",
+        "status": "PASS",
+        "time_sec": 0.99,
+        "completion": "from typing import List\n\ndef all_prefixes(string: str) -> List[str]:\n    return [string[:i] for i in..."
+      },
+      {
+        "task_id": "HumanEval/15",
+        "status": "PASS",
+        "time_sec": 0.92,
+        "completion": "def string_sequence(n: int) -> str:\n    return ' '.join(str(i) for i in range(n + 1))"
+      },
+      {
+        "task_id": "HumanEval/16",
+        "status": "PASS",
+        "time_sec": 0.76,
+        "completion": "def count_distinct_characters(string: str) -> int:\n    return len(set(string.lower()))"
+      },
+      {
+        "task_id": "HumanEval/17",
+        "status": "PASS",
+        "time_sec": 2.49,
+        "completion": "from typing import List\n\ndef parse_music(music_string: str) -> List[int]:\n    notes = music_string.s..."
+      },
+      {
+        "task_id": "HumanEval/18",
+        "status": "PASS",
+        "time_sec": 1.53,
+        "completion": "def how_many_times(string: str, substring: str) -> int:\n    count = 0\n    start = 0\n    while True:\n..."
+      },
+      {
+        "task_id": "HumanEval/19",
+        "status": "PASS",
+        "time_sec": 6.08,
+        "completion": "from typing import List\n\ndef sort_numbers(numbers: str) -> str:\n    \"\"\" Input is a space-delimited s..."
+      },
+      {
+        "task_id": "HumanEval/20",
+        "status": "PASS",
+        "time_sec": 7.96,
+        "completion": "from typing import List, Tuple\n\ndef find_closest_elements(numbers: List[float]) -> Tuple[float, floa..."
+      },
+      {
+        "task_id": "HumanEval/21",
+        "status": "PASS",
+        "time_sec": 2.49,
+        "completion": "from typing import List\n\ndef rescale_to_unit(numbers: List[float]) -> List[float]:\n    min_val = min..."
+      },
+      {
+        "task_id": "HumanEval/22",
+        "status": "PASS",
+        "time_sec": 3.93,
+        "completion": "from typing import List, Any\n\ndef filter_integers(values: List[Any]) -> List[int]:\n    \"\"\" Filter gi..."
+      },
+      {
+        "task_id": "HumanEval/23",
+        "status": "PASS",
+        "time_sec": 2.0,
+        "completion": "def strlen(string: str) -> int:\n    \"\"\" Return length of given string\n    >>> strlen('')\n    0\n    >..."
+      },
+      {
+        "task_id": "HumanEval/24",
+        "status": "PASS",
+        "time_sec": 3.18,
+        "completion": "def largest_divisor(n: int) -> int:\n    \"\"\" For a given number n, find the largest number that divid..."
+      },
+      {
+        "task_id": "HumanEval/25",
+        "status": "PASS",
+        "time_sec": 3.36,
+        "completion": "from typing import List\n\ndef factorize(n: int) -> List[int]:\n    factors = []\n    # Handle 2 separat..."
+      },
+      {
+        "task_id": "HumanEval/26",
+        "status": "FAIL",
+        "time_sec": 1.41,
+        "completion": "from typing import List\n\ndef remove_duplicates(numbers: List[int]) -> List[int]:\n    seen = set()\n  ..."
+      },
+      {
+        "task_id": "HumanEval/27",
+        "status": "PASS",
+        "time_sec": 1.09,
+        "completion": "def flip_case(string: str) -> str:\n    return string.swapcase()"
+      },
+      {
+        "task_id": "HumanEval/28",
+        "status": "PASS",
+        "time_sec": 1.84,
+        "completion": "from typing import List\n\ndef concatenate(strings: List[str]) -> str:\n    \"\"\" Concatenate list of str..."
+      },
+      {
+        "task_id": "HumanEval/29",
+        "status": "PASS",
+        "time_sec": 2.38,
+        "completion": "from typing import List\n\ndef filter_by_prefix(strings: List[str], prefix: str) -> List[str]:\n    \"\"\"..."
+      },
+      {
+        "task_id": "HumanEval/30",
+        "status": "PASS",
+        "time_sec": 1.23,
+        "completion": "def get_positive(l: list):\n    return [x for x in l if x > 0]"
+      },
+      {
+        "task_id": "HumanEval/31",
+        "status": "PASS",
+        "time_sec": 4.61,
+        "completion": "def is_prime(n):\n    \"\"\"Return true if a given number is prime, and false otherwise.\n    >>> is_prim..."
+      },
+      {
+        "task_id": "HumanEval/32",
+        "status": "FAIL",
+        "time_sec": 7.85,
+        "completion": "import math\n\ndef poly(xs: list, x: float):\n    \"\"\"\n    Evaluates polynomial with coefficients xs at ..."
+      },
+      {
+        "task_id": "HumanEval/33",
+        "status": "PASS",
+        "time_sec": 6.46,
+        "completion": "def sort_third(l: list):\n    \"\"\"This function takes a list l and returns a list l' such that\n    l' ..."
+      },
+      {
+        "task_id": "HumanEval/34",
+        "status": "PASS",
+        "time_sec": 2.84,
+        "completion": "def unique(l: list):\n    \"\"\"Return sorted unique elements in a list\n    >>> unique([5, 3, 5, 2, 3, 3..."
+      },
+      {
+        "task_id": "HumanEval/35",
+        "status": "PASS",
+        "time_sec": 3.85,
+        "completion": "def max_element(l: list):\n    \"\"\"Return maximum element in the list.\n    >>> max_element([1, 2, 3])\n..."
+      },
+      {
+        "task_id": "HumanEval/36",
+        "status": "PASS",
+        "time_sec": 1.9,
+        "completion": "def fizz_buzz(n: int):\n    count = 0\n    for i in range(1, n):\n        if i % 11 == 0 or i % 13 == 0..."
+      },
+      {
+        "task_id": "HumanEval/37",
+        "status": "PASS",
+        "time_sec": 5.44,
+        "completion": "def sort_even(l: list):\n    \"\"\"This function takes a list l and returns a list l' such that\n    l' i..."
+      },
+      {
+        "task_id": "HumanEval/38",
+        "status": "PASS",
+        "time_sec": 3.91,
+        "completion": "def decode_cyclic(s: str):\n    \"\"\"\n    takes as input string encoded with encode_cyclic function. Re..."
+      },
+      {
+        "task_id": "HumanEval/39",
+        "status": "FAIL",
+        "time_sec": 9.19,
+        "completion": "def prime_fib(n: int):\n    \"\"\"\n    prime_fib returns n-th number that is a Fibonacci number and it's..."
+      },
+      {
+        "task_id": "HumanEval/40",
+        "status": "PASS",
+        "time_sec": 17.65,
+        "completion": "def triples_sum_to_zero(l: list):\n    \"\"\"\n    triples_sum_to_zero takes a list of integers as an inp..."
+      },
+      {
+        "task_id": "HumanEval/41",
+        "status": "FAIL",
+        "time_sec": 0.87,
+        "completion": "def car_race_collision(n: int):\n    return n"
+      },
+      {
+        "task_id": "HumanEval/42",
+        "status": "PASS",
+        "time_sec": 2.61,
+        "completion": "def incr_list(l: list):\n    return [x + 1 for x in l]"
+      },
+      {
+        "task_id": "HumanEval/43",
+        "status": "PASS",
+        "time_sec": 1.75,
+        "completion": "def pairs_sum_to_zero(l):\n    seen = set()\n    for num in l:\n        if -num in seen:\n            re..."
+      },
+      {
+        "task_id": "HumanEval/44",
+        "status": "PASS",
+        "time_sec": 2.08,
+        "completion": "def change_base(x: int, base: int):\n    if x == 0:\n        return \"0\"\n    digits = []\n    while x > ..."
+      },
+      {
+        "task_id": "HumanEval/45",
+        "status": "PASS",
+        "time_sec": 1.28,
+        "completion": "def triangle_area(a, h):\n    \"\"\"Given length of a side and high return area for a triangle.\n    >>> ..."
+      },
+      {
+        "task_id": "HumanEval/46",
+        "status": "PASS",
+        "time_sec": 3.28,
+        "completion": "def fib4(n: int):\n    if n == 0:\n        return 0\n    if n == 1:\n        return 0\n    if n == 2:\n   ..."
+      },
+      {
+        "task_id": "HumanEval/47",
+        "status": "PASS",
+        "time_sec": 3.82,
+        "completion": "def median(l: list):\n    \"\"\"Return median of elements in the list l.\n    >>> median([3, 1, 2, 4, 5])..."
+      },
+      {
+        "task_id": "HumanEval/48",
+        "status": "PASS",
+        "time_sec": 1.43,
+        "completion": "def is_palindrome(text: str):\n    \"\"\"\n    Checks if given string is a palindrome\n    >>> is_palindro..."
+      },
+      {
+        "task_id": "HumanEval/49",
+        "status": "PASS",
+        "time_sec": 1.84,
+        "completion": "def modp(n: int, p: int):\n    \"\"\"Return 2^n modulo p (be aware of numerics).\n    >>> modp(3, 5)\n    ..."
+      },
+      {
+        "task_id": "HumanEval/50",
+        "status": "PASS",
+        "time_sec": 1.08,
+        "completion": "def decode_shift(s: str):\n    \"\"\"\n    takes as input string encoded with encode_shift function. Retu..."
+      },
+      {
+        "task_id": "HumanEval/51",
+        "status": "PASS",
+        "time_sec": 0.88,
+        "completion": "def remove_vowels(text):\n    vowels = \"aeiouAEIOU\"\n    result = \"\"\n    for char in text:\n        if ..."
+      },
+      {
+        "task_id": "HumanEval/52",
+        "status": "PASS",
+        "time_sec": 1.49,
+        "completion": "def below_threshold(l: list, t: int):\n    \"\"\"Return True if all numbers in the list l are below thre..."
+      },
+      {
+        "task_id": "HumanEval/53",
+        "status": "PASS",
+        "time_sec": 0.96,
+        "completion": "def add(x: int, y: int):\n    \"\"\"Add two numbers x and y\n    >>> add(2, 3)\n    5\n    >>> add(5, 7)\n  ..."
+      },
+      {
+        "task_id": "HumanEval/54",
+        "status": "FAIL",
+        "time_sec": 5.72,
+        "completion": "def same_chars(s0: str, s1: str):\n    \"\"\"\n    Check if two words have the same characters.\n    >>> s..."
+      },
+      {
+        "task_id": "HumanEval/55",
+        "status": "PASS",
+        "time_sec": 1.8,
+        "completion": "def fib(n: int):\n    \"\"\"Return n-th Fibonacci number.\n    >>> fib(10)\n    55\n    >>> fib(1)\n    1\n  ..."
+      },
+      {
+        "task_id": "HumanEval/56",
+        "status": "PASS",
+        "time_sec": 2.18,
+        "completion": "def correct_bracketing(brackets: str):\n    \"\"\" brackets is a string of \"<\" and \">\".\n    return True ..."
+      },
+      {
+        "task_id": "HumanEval/57",
+        "status": "PASS",
+        "time_sec": 2.34,
+        "completion": "def monotonic(l: list):\n    \"\"\"Return True is list elements are monotonically increasing or decreasi..."
+      },
+      {
+        "task_id": "HumanEval/58",
+        "status": "PASS",
+        "time_sec": 2.01,
+        "completion": "def common(l1: list, l2: list):\n    \"\"\"Return sorted unique common elements for two lists.\n    >>> c..."
+      },
+      {
+        "task_id": "HumanEval/59",
+        "status": "PASS",
+        "time_sec": 2.87,
+        "completion": "def largest_prime_factor(n: int):\n    \"\"\"Return the largest prime factor of n. Assume n > 1 and is n..."
+      },
+      {
+        "task_id": "HumanEval/60",
+        "status": "PASS",
+        "time_sec": 1.7,
+        "completion": "def sum_to_n(n: int):\n    \"\"\"sum_to_n is a function that sums numbers from 1 to n.\n    >>> sum_to_n(..."
+      },
+      {
+        "task_id": "HumanEval/61",
+        "status": "PASS",
+        "time_sec": 2.16,
+        "completion": "def correct_bracketing(brackets: str):\n    \"\"\" brackets is a string of \"(\" and \")\".\n    return True ..."
+      },
+      {
+        "task_id": "HumanEval/62",
+        "status": "PASS",
+        "time_sec": 2.24,
+        "completion": "def derivative(xs: list):\n    \"\"\" xs represent coefficients of a polynomial.\n    xs[0] + xs[1] * x +..."
+      },
+      {
+        "task_id": "HumanEval/63",
+        "status": "PASS",
+        "time_sec": 1.6,
+        "completion": "def fibfib(n: int):\n    if n == 0:\n        return 0\n    if n == 1:\n        return 0\n    if n == 2:\n ..."
+      },
+      {
+        "task_id": "HumanEval/64",
+        "status": "PASS",
+        "time_sec": 1.03,
+        "completion": "def vowels_count(s):\n    count = 0\n    for char in s:\n        if char.lower() in 'aeiou':\n          ..."
+      },
+      {
+        "task_id": "HumanEval/65",
+        "status": "FAIL",
+        "time_sec": 0.73,
+        "completion": "def circular_shift(x, shift):\n    s = str(x)\n    if shift >= len(s):\n        return s[::-1]\n    retu..."
+      },
+      {
+        "task_id": "HumanEval/66",
+        "status": "PASS",
+        "time_sec": 0.52,
+        "completion": "def digitSum(s):\n    return sum(ord(c) for c in s if c.isupper())"
+      },
+      {
+        "task_id": "HumanEval/67",
+        "status": "PASS",
+        "time_sec": 2.61,
+        "completion": "def fruit_distribution(s,n):\n    # Extract the numbers from the string\n    # The string format is \"x..."
+      },
+      {
+        "task_id": "HumanEval/68",
+        "status": "PASS",
+        "time_sec": 1.92,
+        "completion": "def pluck(arr):\n    if not arr:\n        return []\n    \n    min_even = None\n    min_index = -1\n    \n ..."
+      },
+      {
+        "task_id": "HumanEval/69",
+        "status": "PASS",
+        "time_sec": 0.92,
+        "completion": "def search(lst):\n    from collections import Counter\n    counts = Counter(lst)\n    for num in sorted..."
+      },
+      {
+        "task_id": "HumanEval/70",
+        "status": "PASS",
+        "time_sec": 1.15,
+        "completion": "def strange_sort_list(lst):\n    result = []\n    while lst:\n        min_val = min(lst)\n        result..."
+      },
+      {
+        "task_id": "HumanEval/71",
+        "status": "PASS",
+        "time_sec": 1.58,
+        "completion": "def triangle_area(a, b, c):\n    if a + b > c and a + c > b and b + c > a:\n        s = (a + b + c) / ..."
+      },
+      {
+        "task_id": "HumanEval/72",
+        "status": "PASS",
+        "time_sec": 0.64,
+        "completion": "def will_it_fly(q, w):\n    return q == q[::-1] and sum(q) <= w"
+      },
+      {
+        "task_id": "HumanEval/73",
+        "status": "PASS",
+        "time_sec": 1.02,
+        "completion": "def smallest_change(arr):\n    n = len(arr)\n    changes = 0\n    for i in range(n // 2):\n        if ar..."
+      },
+      {
+        "task_id": "HumanEval/74",
+        "status": "PASS",
+        "time_sec": 1.09,
+        "completion": "def total_match(lst1, lst2):\n    total1 = sum(len(s) for s in lst1)\n    total2 = sum(len(s) for s in..."
+      },
+      {
+        "task_id": "HumanEval/75",
+        "status": "FAIL",
+        "time_sec": 2.91,
+        "completion": "def is_multiply_prime(a):\n    \"\"\"Write a function that returns true if the given number is the multi..."
+      },
+      {
+        "task_id": "HumanEval/76",
+        "status": "FAIL",
+        "time_sec": 1.05,
+        "completion": "def is_simple_power(x, n):\n    if n == 1:\n        return False\n    if x == 1:\n        return True\n  ..."
+      },
+      {
+        "task_id": "HumanEval/77",
+        "status": "FAIL",
+        "time_sec": 0.82,
+        "completion": "def iscube(a):\n    # Calculate the cube root and check if it's an integer\n    cube_root = round(a **..."
+      },
+      {
+        "task_id": "HumanEval/78",
+        "status": "PASS",
+        "time_sec": 1.18,
+        "completion": "def hex_key(num):\n    prime_hex_digits = {'2', '3', '5', '7', 'B', 'D'}\n    count = 0\n    for char i..."
+      },
+      {
+        "task_id": "HumanEval/79",
+        "status": "PASS",
+        "time_sec": 1.1,
+        "completion": "def decimal_to_binary(decimal):\n    if decimal == 0:\n        return \"db0db\"\n    binary = \"\"\n    whil..."
+      },
+      {
+        "task_id": "HumanEval/80",
+        "status": "PASS",
+        "time_sec": 1.3,
+        "completion": "def is_happy(s):\n    if len(s) < 3:\n        return False\n    for i in range(len(s) - 2):\n        if ..."
+      },
+      {
+        "task_id": "HumanEval/81",
+        "status": "PASS",
+        "time_sec": 4.21,
+        "completion": "def numerical_letter_grade(grades):\n    letter_grades = []\n    for gpa in grades:\n        if gpa == ..."
+      },
+      {
+        "task_id": "HumanEval/82",
+        "status": "PASS",
+        "time_sec": 1.03,
+        "completion": "def prime_length(string):\n    length = len(string)\n    if length < 2:\n        return False\n    for i..."
+      },
+      {
+        "task_id": "HumanEval/83",
+        "status": "FAIL",
+        "time_sec": 1.09,
+        "completion": "def starts_one_ends(n):\n    \"\"\"\n    Given a positive integer n, return the count of the numbers of n..."
+      },
+      {
+        "task_id": "HumanEval/84",
+        "status": "PASS",
+        "time_sec": 1.07,
+        "completion": "def solve(N):\n    # Calculate the sum of digits in binary\n    total = 0\n    while N > 0:\n        tot..."
+      },
+      {
+        "task_id": "HumanEval/85",
+        "status": "PASS",
+        "time_sec": 0.9,
+        "completion": "def add(lst):\n    total = 0\n    for i in range(1, len(lst), 2):\n        if lst[i] % 2 == 0:\n        ..."
+      },
+      {
+        "task_id": "HumanEval/86",
+        "status": "FAIL",
+        "time_sec": 5.79,
+        "completion": "def anti_shuffle(s):\n    # Split the string into words\n    words = s.split(' ')\n    # Process each w..."
+      },
+      {
+        "task_id": "HumanEval/87",
+        "status": "PASS",
+        "time_sec": 1.31,
+        "completion": "def get_row(lst, x):\n    result = []\n    for row_index, row in enumerate(lst):\n        for col_index..."
+      },
+      {
+        "task_id": "HumanEval/88",
+        "status": "PASS",
+        "time_sec": 1.37,
+        "completion": "def sort_array(array):\n    if not array:\n        return []\n    \n    # Determine sort order based on ..."
+      },
+      {
+        "task_id": "HumanEval/89",
+        "status": "PASS",
+        "time_sec": 1.65,
+        "completion": "def encrypt(s):\n    result = \"\"\n    for char in s:\n        if char.isalpha():\n            if char.is..."
+      },
+      {
+        "task_id": "HumanEval/90",
+        "status": "PASS",
+        "time_sec": 1.0,
+        "completion": "def next_smallest(lst):\n    if len(lst) < 2:\n        return None\n    unique_sorted = sorted(set(lst)..."
+      },
+      {
+        "task_id": "HumanEval/91",
+        "status": "FAIL",
+        "time_sec": 0.86,
+        "completion": "def is_bored(S):\n    sentences = S.split('.')\n    count = 0\n    for sentence in sentences:\n        i..."
+      },
+      {
+        "task_id": "HumanEval/92",
+        "status": "PASS",
+        "time_sec": 1.02,
+        "completion": "def any_int(x, y, z):\n    if isinstance(x, int) and isinstance(y, int) and isinstance(z, int):\n     ..."
+      },
+      {
+        "task_id": "HumanEval/93",
+        "status": "FAIL",
+        "time_sec": 0.97,
+        "completion": "def encode(message):\n    result = []\n    for char in message:\n        if char.isupper():\n           ..."
+      },
+      {
+        "task_id": "HumanEval/94",
+        "status": "PASS",
+        "time_sec": 2.93,
+        "completion": "def skjkasdkd(lst):\n    def is_prime(n):\n        if n < 2:\n            return False\n        if n == ..."
+      },
+      {
+        "task_id": "HumanEval/95",
+        "status": "FAIL",
+        "time_sec": 1.47,
+        "completion": "def check_dict_case(dict):\n    if not dict:\n        return False\n    keys = dict.keys()\n    if not a..."
+      },
+      {
+        "task_id": "HumanEval/96",
+        "status": "PASS",
+        "time_sec": 1.55,
+        "completion": "def count_up_to(n):\n    if n <= 2:\n        return []\n    primes = []\n    for i in range(2, n):\n     ..."
+      },
+      {
+        "task_id": "HumanEval/97",
+        "status": "PASS",
+        "time_sec": 0.61,
+        "completion": "def multiply(a, b):\n    return (abs(a) % 10) * (abs(b) % 10)"
+      },
+      {
+        "task_id": "HumanEval/98",
+        "status": "PASS",
+        "time_sec": 1.01,
+        "completion": "def count_upper(s):\n    count = 0\n    for i in range(0, len(s), 2):\n        if s[i].isupper() and s[..."
+      },
+      {
+        "task_id": "HumanEval/99",
+        "status": "FAIL",
+        "time_sec": 6.04,
+        "completion": "def closest_integer(value):\n    # Convert the string to a float to handle decimal numbers\n    num = ..."
+      },
+      {
+        "task_id": "HumanEval/100",
+        "status": "PASS",
+        "time_sec": 1.13,
+        "completion": "def make_a_pile(n):\n    pile = []\n    current = n\n    for i in range(n):\n        pile.append(current..."
+      },
+      {
+        "task_id": "HumanEval/101",
+        "status": "PASS",
+        "time_sec": 0.45,
+        "completion": "def words_string(s):\n    return s.replace(',', ' ').split()"
+      },
+      {
+        "task_id": "HumanEval/102",
+        "status": "FAIL",
+        "time_sec": 0.88,
+        "completion": "def choose_num(x, y):\n    if x > y:\n        return -1\n    if (y % 2) == 0:\n        return y\n    else..."
+      },
+      {
+        "task_id": "HumanEval/103",
+        "status": "FAIL",
+        "time_sec": 1.73,
+        "completion": "def rounded_avg(n, m):\n    if n > m:\n        return -1\n    total = (n + m) * (m - n + 1) // 2\n    av..."
+      },
+      {
+        "task_id": "HumanEval/104",
+        "status": "FAIL",
+        "time_sec": 0.81,
+        "completion": "def unique_digits(x):\n    result = []\n    for num in x:\n        if all(d % 2 != 0 for d in str(num))..."
+      },
+      {
+        "task_id": "HumanEval/105",
+        "status": "PASS",
+        "time_sec": 1.63,
+        "completion": "def by_length(arr):\n    names = [\"One\", \"Two\", \"Three\", \"Four\", \"Five\", \"Six\", \"Seven\", \"Eight\", \"Ni..."
+      },
+      {
+        "task_id": "HumanEval/106",
+        "status": "PASS",
+        "time_sec": 1.92,
+        "completion": "def f(n):\n    result = []\n    for i in range(1, n + 1):\n        if i % 2 == 0:\n            # Calcula..."
+      },
+      {
+        "task_id": "HumanEval/107",
+        "status": "PASS",
+        "time_sec": 1.7,
+        "completion": "def even_odd_palindrome(n):\n    even_count = 0\n    odd_count = 0\n    for i in range(1, n + 1):\n     ..."
+      },
+      {
+        "task_id": "HumanEval/108",
+        "status": "FAIL",
+        "time_sec": 1.67,
+        "completion": "def count_nums(arr):\n    count = 0\n    for num in arr:\n        if num == 0:\n            continue\n   ..."
+      },
+      {
+        "task_id": "HumanEval/109",
+        "status": "FAIL",
+        "time_sec": 6.12,
+        "completion": "def move_one_ball(arr):\n    if not arr:\n        return True\n    n = len(arr)\n    # Find the index of..."
+      },
+      {
+        "task_id": "HumanEval/110",
+        "status": "FAIL",
+        "time_sec": 2.55,
+        "completion": "def exchange(lst1, lst2):\n    # Count the number of odd numbers in lst1\n    odd_in_lst1 = sum(1 for ..."
+      },
+      {
+        "task_id": "HumanEval/111",
+        "status": "PASS",
+        "time_sec": 1.63,
+        "completion": "def histogram(test):\n    if not test:\n        return {}\n    \n    words = test.split()\n    counts = {..."
+      },
+      {
+        "task_id": "HumanEval/112",
+        "status": "PASS",
+        "time_sec": 1.64,
+        "completion": "def reverse_delete(s,c):\n    # Create a set of characters to delete\n    delete_chars = set(c)\n    # ..."
+      },
+      {
+        "task_id": "HumanEval/113",
+        "status": "PASS",
+        "time_sec": 1.35,
+        "completion": "def odd_count(lst):\n    result = []\n    for s in lst:\n        count = sum(1 for c in s if int(c) % 2..."
+      },
+      {
+        "task_id": "HumanEval/114",
+        "status": "PASS",
+        "time_sec": 1.8,
+        "completion": "def minSubArraySum(nums):\n    \"\"\"\n    Given an array of integers nums, return the minimum sum of any..."
+      },
+      {
+        "task_id": "HumanEval/115",
+        "status": "FAIL",
+        "time_sec": 1.09,
+        "completion": "def max_fill(grid, capacity):\n    import math\n    total_units = 0\n    for row in grid:\n        total..."
+      },
+      {
+        "task_id": "HumanEval/116",
+        "status": "PASS",
+        "time_sec": 0.68,
+        "completion": "def sort_array(arr):\n    return sorted(arr, key=lambda x: (bin(x).count('1'), x))"
+      },
+      {
+        "task_id": "HumanEval/117",
+        "status": "PASS",
+        "time_sec": 1.68,
+        "completion": "def select_words(s, n):\n    if not s:\n        return []\n    words = s.split()\n    result = []\n    fo..."
+      },
+      {
+        "task_id": "HumanEval/118",
+        "status": "PASS",
+        "time_sec": 1.44,
+        "completion": "def get_closest_vowel(word):\n    vowels = \"aeiouAEIOU\"\n    for i in range(len(word) - 2, 0, -1):\n   ..."
+      },
+      {
+        "task_id": "HumanEval/119",
+        "status": "FAIL",
+        "time_sec": 2.37,
+        "completion": "def match_parens(lst):\n    s1, s2 = lst\n    # Check both orders\n    if (s1 + s2).count('(') == (s1 +..."
+      },
+      {
+        "task_id": "HumanEval/120",
+        "status": "FAIL",
+        "time_sec": 1.06,
+        "completion": "def maximum(arr, k):\n    # Sort the array in descending order\n    sorted_arr = sorted(arr, reverse=T..."
+      },
+      {
+        "task_id": "HumanEval/121",
+        "status": "FAIL",
+        "time_sec": 0.76,
+        "completion": "def solution(lst):\n    return sum(x for i, x in enumerate(lst) if i % 2 == 1 and x % 2 != 0)"
+      },
+      {
+        "task_id": "HumanEval/122",
+        "status": "PASS",
+        "time_sec": 0.87,
+        "completion": "def add_elements(arr, k):\n    total = 0\n    for i in range(k):\n        if abs(arr[i]) < 100:\n       ..."
+      },
+      {
+        "task_id": "HumanEval/123",
+        "status": "PASS",
+        "time_sec": 1.49,
+        "completion": "def get_odd_collatz(n):\n    sequence = []\n    while n != 1:\n        if n % 2 != 0:\n            seque..."
+      },
+      {
+        "task_id": "HumanEval/124",
+        "status": "PASS",
+        "time_sec": 3.47,
+        "completion": "def valid_date(date):\n    if not date:\n        return False\n    parts = date.split('-')\n    if len(p..."
+      },
+      {
+        "task_id": "HumanEval/125",
+        "status": "FAIL",
+        "time_sec": 1.36,
+        "completion": "def split_words(txt):\n    if ' ' in txt:\n        return txt.split()\n    elif ',' in txt:\n        ret..."
+      },
+      {
+        "task_id": "HumanEval/126",
+        "status": "FAIL",
+        "time_sec": 1.3,
+        "completion": "def is_sorted(lst):\n    # Check for duplicates\n    if len(lst) != len(set(lst)):\n        return Fals..."
+      },
+      {
+        "task_id": "HumanEval/127",
+        "status": "PASS",
+        "time_sec": 3.37,
+        "completion": "def intersection(interval1, interval2):\n    start1, end1 = interval1\n    start2, end2 = interval2\n  ..."
+      },
+      {
+        "task_id": "HumanEval/128",
+        "status": "PASS",
+        "time_sec": 1.23,
+        "completion": "def prod_signs(arr):\n    if not arr:\n        return None\n    product = 1\n    for num in arr:\n       ..."
+      },
+      {
+        "task_id": "HumanEval/129",
+        "status": "FAIL",
+        "time_sec": 6.39,
+        "completion": "from collections import deque\n\ndef minPath(grid, k):\n    n = len(grid)\n    # We need to find the lex..."
+      },
+      {
+        "task_id": "HumanEval/130",
+        "status": "FAIL",
+        "time_sec": 1.9,
+        "completion": "def tri(n):\n    if n < 0:\n        return []\n    if n == 0:\n        return [1]\n    \n    sequence = [1..."
+      },
+      {
+        "task_id": "HumanEval/131",
+        "status": "PASS",
+        "time_sec": 1.53,
+        "completion": "def digits(n):\n    product = 1\n    has_odd = False\n    while n > 0:\n        digit = n % 10\n        i..."
+      },
+      {
+        "task_id": "HumanEval/132",
+        "status": "FAIL",
+        "time_sec": 1.61,
+        "completion": "def is_nested(string):\n    stack = []\n    for char in string:\n        if char == '[':\n            st..."
+      },
+      {
+        "task_id": "HumanEval/133",
+        "status": "FAIL",
+        "time_sec": 0.68,
+        "completion": "def sum_squares(lst):\n    return sum([int(x) ** 2 for x in lst])"
+      },
+      {
+        "task_id": "HumanEval/134",
+        "status": "FAIL",
+        "time_sec": 1.41,
+        "completion": "def check_if_last_char_is_a_letter(txt):\n    if not txt:\n        return False\n    words = txt.split(..."
+      },
+      {
+        "task_id": "HumanEval/135",
+        "status": "PASS",
+        "time_sec": 0.98,
+        "completion": "def can_arrange(arr):\n    for i in range(len(arr) - 1, 0, -1):\n        if arr[i] <= arr[i-1]:\n      ..."
+      },
+      {
+        "task_id": "HumanEval/136",
+        "status": "PASS",
+        "time_sec": 1.44,
+        "completion": "def largest_smallest_integers(lst):\n    negatives = [x for x in lst if x < 0]\n    positives = [x for..."
+      },
+      {
+        "task_id": "HumanEval/137",
+        "status": "PASS",
+        "time_sec": 3.28,
+        "completion": "def compare_one(a, b):\n    # Helper function to convert a string to float, handling both '.' and ','..."
+      },
+      {
+        "task_id": "HumanEval/138",
+        "status": "FAIL",
+        "time_sec": 0.71,
+        "completion": "def is_equal_to_sum_even(n):\n    return n % 2 == 0 and n >= 8 and n % 4 == 0"
+      },
+      {
+        "task_id": "HumanEval/139",
+        "status": "FAIL",
+        "time_sec": 0.92,
+        "completion": "def special_factorial(n):\n    result = 1\n    for i in range(1, n + 1):\n        result *= math.factor..."
+      },
+      {
+        "task_id": "HumanEval/140",
+        "status": "PASS",
+        "time_sec": 2.04,
+        "completion": "def fix_spaces(text):\n    result = []\n    i = 0\n    n = len(text)\n    while i < n:\n        if text[i..."
+      },
+      {
+        "task_id": "HumanEval/141",
+        "status": "FAIL",
+        "time_sec": 1.91,
+        "completion": "def file_name_check(file_name):\n    if file_name.count('.') != 1:\n        return 'No'\n    if len(fil..."
+      },
+      {
+        "task_id": "HumanEval/142",
+        "status": "PASS",
+        "time_sec": 1.38,
+        "completion": "def sum_squares(lst):\n    total = 0\n    for i, num in enumerate(lst):\n        if i % 3 == 0:\n       ..."
+      },
+      {
+        "task_id": "HumanEval/143",
+        "status": "PASS",
+        "time_sec": 2.15,
+        "completion": "def words_in_sentence(sentence):\n    def is_prime(n):\n        if n <= 1:\n            return False\n  ..."
+      },
+      {
+        "task_id": "HumanEval/144",
+        "status": "PASS",
+        "time_sec": 2.14,
+        "completion": "def simplify(x, n):\n    # Parse the fractions\n    x_num, x_den = map(int, x.split('/'))\n    n_num, n..."
+      },
+      {
+        "task_id": "HumanEval/145",
+        "status": "FAIL",
+        "time_sec": 2.57,
+        "completion": "def order_by_points(nums):\n    def digit_sum(n):\n        n = abs(n)\n        total = 0\n        while ..."
+      },
+      {
+        "task_id": "HumanEval/146",
+        "status": "FAIL",
+        "time_sec": 1.75,
+        "completion": "def specialFilter(nums):\n    count = 0\n    for num in nums:\n        if num > 10:\n            # Handl..."
+      },
+      {
+        "task_id": "HumanEval/147",
+        "status": "PASS",
+        "time_sec": 1.96,
+        "completion": "def get_max_triples(n):\n    a = [i * i - i + 1 for i in range(1, n + 1)]\n    count = 0\n    for i in ..."
+      },
+      {
+        "task_id": "HumanEval/148",
+        "status": "PASS",
+        "time_sec": 2.37,
+        "completion": "def bf(planet1, planet2):\n    planets = [\"Mercury\", \"Venus\", \"Earth\", \"Mars\", \"Jupiter\", \"Saturn\", \"..."
+      },
+      {
+        "task_id": "HumanEval/149",
+        "status": "PASS",
+        "time_sec": 0.84,
+        "completion": "def sorted_list_sum(lst):\n    return sorted([s for s in lst if len(s) % 2 == 0], key=lambda x: (len(..."
+      },
+      {
+        "task_id": "HumanEval/150",
+        "status": "PASS",
+        "time_sec": 2.33,
+        "completion": "def x_or_y(n, x, y):\n    \"\"\"A simple program which should return the value of x if n is \n    a prime..."
+      },
+      {
+        "task_id": "HumanEval/151",
+        "status": "PASS",
+        "time_sec": 0.94,
+        "completion": "def double_the_difference(lst):\n    return sum(x**2 for x in lst if isinstance(x, int) and x > 0 and..."
+      },
+      {
+        "task_id": "HumanEval/152",
+        "status": "PASS",
+        "time_sec": 0.81,
+        "completion": "def compare(game, guess):\n    return [abs(g - s) for s, g in zip(game, guess)]"
+      },
+      {
+        "task_id": "HumanEval/153",
+        "status": "PASS",
+        "time_sec": 1.94,
+        "completion": "def Strongest_Extension(class_name, extensions):\n    max_strength = -float('inf')\n    strongest_exte..."
+      },
+      {
+        "task_id": "HumanEval/154",
+        "status": "PASS",
+        "time_sec": 3.1,
+        "completion": "def cycpattern_check(a , b):\n    \"\"\"You are given 2 words. You need to return True if the second wor..."
+      },
+      {
+        "task_id": "HumanEval/155",
+        "status": "FAIL",
+        "time_sec": 2.72,
+        "completion": "def even_odd_count(num):\n    \"\"\"Given an integer. return a tuple that has the number of even and odd..."
+      },
+      {
+        "task_id": "HumanEval/156",
+        "status": "PASS",
+        "time_sec": 3.05,
+        "completion": "def int_to_mini_roman(number):\n    val = [\n        1000, 900, 500, 400,\n        100, 90, 50, 40,\n   ..."
+      },
+      {
+        "task_id": "HumanEval/157",
+        "status": "PASS",
+        "time_sec": 1.32,
+        "completion": "def right_angle_triangle(a, b, c):\n    # Sort the sides to easily identify the hypotenuse\n    sides ..."
+      },
+      {
+        "task_id": "HumanEval/158",
+        "status": "PASS",
+        "time_sec": 1.63,
+        "completion": "def find_max(words):\n    def count_unique(word):\n        return len(set(word))\n    \n    max_unique =..."
+      },
+      {
+        "task_id": "HumanEval/159",
+        "status": "FAIL",
+        "time_sec": 1.08,
+        "completion": "def eat(number, need, remaining):\n    total_eaten = number + need\n    if total_eaten <= remaining:\n ..."
+      },
+      {
+        "task_id": "HumanEval/160",
+        "status": "PASS",
+        "time_sec": 0.95,
+        "completion": "def do_algebra(operator, operand):\n    expression = \"\"\n    for i in range(len(operator)):\n        ex..."
+      },
+      {
+        "task_id": "HumanEval/161",
+        "status": "PASS",
+        "time_sec": 1.34,
+        "completion": "def solve(s):\n    result = []\n    has_letter = False\n    for char in s:\n        if char.isalpha():\n ..."
+      },
+      {
+        "task_id": "HumanEval/162",
+        "status": "PASS",
+        "time_sec": 0.64,
+        "completion": "import hashlib\n\ndef string_to_md5(text):\n    if not text:\n        return None\n    return hashlib.md5..."
+      },
+      {
+        "task_id": "HumanEval/163",
+        "status": "FAIL",
+        "time_sec": 0.96,
+        "completion": "def generate_integers(a, b):\n    start = min(a, b)\n    end = max(a, b)\n    return [i for i in range(..."
+      }
+    ]
+  },
+  "recurrent": {
+    "mode": "Recurrent [16:3:0.08,17:3:0.08,18:3:0.08,19:3:0.08,20:3:0.08,21:3:0.08,22:3:0.08,23:3:0.08,24:3:0.08,25:3:0.08,26:3:0.08,27:3:0.08,28:3:0.08] + LoRA (lora_middle_all_16_28_v2.bin)",
+    "total": 164,
+    "passed": 128,
+    "pass_rate_pct": 78.04878048780488,
+    "results": [
+      {
+        "task_id": "HumanEval/0",
+        "status": "PASS",
+        "time_sec": 2.62,
+        "completion": "from typing import List\n\ndef has_close_elements(numbers: List[float], threshold: float) -> bool:\n   ..."
+      },
+      {
+        "task_id": "HumanEval/1",
+        "status": "PASS",
+        "time_sec": 1.88,
+        "completion": "from typing import List\n\ndef separate_paren_groups(paren_string: str) -> List[str]:\n    result = []\n..."
+      },
+      {
+        "task_id": "HumanEval/2",
+        "status": "PASS",
+        "time_sec": 1.54,
+        "completion": "def truncate_number(number: float) -> float:\n    \"\"\" Given a positive floating point number, it can ..."
+      },
+      {
+        "task_id": "HumanEval/3",
+        "status": "PASS",
+        "time_sec": 1.04,
+        "completion": "from typing import List\n\ndef below_zero(operations: List[int]) -> bool:\n    balance = 0\n    for op i..."
+      },
+      {
+        "task_id": "HumanEval/4",
+        "status": "PASS",
+        "time_sec": 2.49,
+        "completion": "from typing import List\n\ndef mean_absolute_deviation(numbers: List[float]) -> float:\n    \"\"\" For a g..."
+      },
+      {
+        "task_id": "HumanEval/5",
+        "status": "PASS",
+        "time_sec": 1.14,
+        "completion": "from typing import List\n\ndef intersperse(numbers: List[int], delimeter: int) -> List[int]:\n    resul..."
+      },
+      {
+        "task_id": "HumanEval/6",
+        "status": "PASS",
+        "time_sec": 1.86,
+        "completion": "from typing import List\n\ndef parse_nested_parens(paren_string: str) -> List[int]:\n    groups = paren..."
+      },
+      {
+        "task_id": "HumanEval/7",
+        "status": "PASS",
+        "time_sec": 1.73,
+        "completion": "from typing import List\n\ndef filter_by_substring(strings: List[str], substring: str) -> List[str]:\n ..."
+      },
+      {
+        "task_id": "HumanEval/8",
+        "status": "PASS",
+        "time_sec": 1.13,
+        "completion": "from typing import List, Tuple\n\ndef sum_product(numbers: List[int]) -> Tuple[int, int]:\n    total = ..."
+      },
+      {
+        "task_id": "HumanEval/9",
+        "status": "PASS",
+        "time_sec": 1.19,
+        "completion": "from typing import List, Tuple\n\ndef rolling_max(numbers: List[int]) -> List[int]:\n    result = []\n  ..."
+      },
+      {
+        "task_id": "HumanEval/10",
+        "status": "PASS",
+        "time_sec": 3.97,
+        "completion": "def make_palindrome(string: str) -> str:\n    \"\"\" Find the shortest palindrome that begins with a sup..."
+      },
+      {
+        "task_id": "HumanEval/11",
+        "status": "PASS",
+        "time_sec": 1.93,
+        "completion": "from typing import List\n\n\ndef string_xor(a: str, b: str) -> str:\n    \"\"\" Input are two strings a and..."
+      },
+      {
+        "task_id": "HumanEval/12",
+        "status": "PASS",
+        "time_sec": 0.79,
+        "completion": "from typing import List, Optional\n\ndef longest(strings: List[str]) -> Optional[str]:\n    if not stri..."
+      },
+      {
+        "task_id": "HumanEval/13",
+        "status": "PASS",
+        "time_sec": 1.53,
+        "completion": "def greatest_common_divisor(a: int, b: int) -> int:\n    \"\"\" Return a greatest common divisor of two ..."
+      },
+      {
+        "task_id": "HumanEval/14",
+        "status": "PASS",
+        "time_sec": 0.83,
+        "completion": "from typing import List\n\ndef all_prefixes(string: str) -> List[str]:\n    return [string[:i] for i in..."
+      },
+      {
+        "task_id": "HumanEval/15",
+        "status": "PASS",
+        "time_sec": 0.68,
+        "completion": "def string_sequence(n: int) -> str:\n    return ' '.join(str(i) for i in range(n + 1))"
+      },
+      {
+        "task_id": "HumanEval/16",
+        "status": "PASS",
+        "time_sec": 0.56,
+        "completion": "def count_distinct_characters(string: str) -> int:\n    return len(set(string.lower()))"
+      },
+      {
+        "task_id": "HumanEval/17",
+        "status": "PASS",
+        "time_sec": 4.06,
+        "completion": "from typing import List\n\ndef parse_music(music_string: str) -> List[int]:\n    \"\"\" Input to this func..."
+      },
+      {
+        "task_id": "HumanEval/18",
+        "status": "PASS",
+        "time_sec": 1.32,
+        "completion": "def how_many_times(string: str, substring: str) -> int:\n    count = 0\n    start = 0\n    while True:\n..."
+      },
+      {
+        "task_id": "HumanEval/19",
+        "status": "PASS",
+        "time_sec": 3.91,
+        "completion": "from typing import List\n\ndef sort_numbers(numbers: str) -> str:\n    \"\"\" Input is a space-delimited s..."
+      },
+      {
+        "task_id": "HumanEval/20",
+        "status": "PASS",
+        "time_sec": 2.55,
+        "completion": "from typing import List, Tuple\n\ndef find_closest_elements(numbers: List[float]) -> Tuple[float, floa..."
+      },
+      {
+        "task_id": "HumanEval/21",
+        "status": "PASS",
+        "time_sec": 1.15,
+        "completion": "from typing import List\n\ndef rescale_to_unit(numbers: List[float]) -> List[float]:\n    min_val = min..."
+      },
+      {
+        "task_id": "HumanEval/22",
+        "status": "PASS",
+        "time_sec": 1.74,
+        "completion": "from typing import List, Any\n\ndef filter_integers(values: List[Any]) -> List[int]:\n    \"\"\" Filter gi..."
+      },
+      {
+        "task_id": "HumanEval/23",
+        "status": "PASS",
+        "time_sec": 0.85,
+        "completion": "def strlen(string: str) -> int:\n    \"\"\" Return length of given string\n    >>> strlen('')\n    0\n    >..."
+      },
+      {
+        "task_id": "HumanEval/24",
+        "status": "PASS",
+        "time_sec": 1.43,
+        "completion": "def largest_divisor(n: int) -> int:\n    \"\"\" For a given number n, find the largest number that divid..."
+      },
+      {
+        "task_id": "HumanEval/25",
+        "status": "PASS",
+        "time_sec": 2.41,
+        "completion": "from typing import List\n\ndef factorize(n: int) -> List[int]:\n    factors = []\n    # Handle 2 separat..."
+      },
+      {
+        "task_id": "HumanEval/26",
+        "status": "FAIL",
+        "time_sec": 1.08,
+        "completion": "from typing import List\n\ndef remove_duplicates(numbers: List[int]) -> List[int]:\n    seen = set()\n  ..."
+      },
+      {
+        "task_id": "HumanEval/27",
+        "status": "PASS",
+        "time_sec": 0.49,
+        "completion": "def flip_case(string: str) -> str:\n    return string.swapcase()"
+      },
+      {
+        "task_id": "HumanEval/28",
+        "status": "PASS",
+        "time_sec": 1.11,
+        "completion": "from typing import List\n\ndef concatenate(strings: List[str]) -> str:\n    \"\"\" Concatenate list of str..."
+      },
+      {
+        "task_id": "HumanEval/29",
+        "status": "PASS",
+        "time_sec": 1.67,
+        "completion": "from typing import List\n\ndef filter_by_prefix(strings: List[str], prefix: str) -> List[str]:\n    \"\"\"..."
+      },
+      {
+        "task_id": "HumanEval/30",
+        "status": "PASS",
+        "time_sec": 0.62,
+        "completion": "def get_positive(l: list):\n    return [x for x in l if x > 0]"
+      },
+      {
+        "task_id": "HumanEval/31",
+        "status": "PASS",
+        "time_sec": 3.05,
+        "completion": "def is_prime(n):\n    \"\"\"Return true if a given number is prime, and false otherwise.\n    >>> is_prim..."
+      },
+      {
+        "task_id": "HumanEval/32",
+        "status": "FAIL",
+        "time_sec": 4.26,
+        "completion": "import math\n\ndef poly(xs: list, x: float):\n    \"\"\"\n    Evaluates polynomial with coefficients xs at ..."
+      },
+      {
+        "task_id": "HumanEval/33",
+        "status": "PASS",
+        "time_sec": 4.15,
+        "completion": "def sort_third(l: list):\n    \"\"\"This function takes a list l and returns a list l' such that\n    l' ..."
+      },
+      {
+        "task_id": "HumanEval/34",
+        "status": "PASS",
+        "time_sec": 1.4,
+        "completion": "def unique(l: list):\n    \"\"\"Return sorted unique elements in a list\n    >>> unique([5, 3, 5, 2, 3, 3..."
+      },
+      {
+        "task_id": "HumanEval/35",
+        "status": "PASS",
+        "time_sec": 2.06,
+        "completion": "def max_element(l: list):\n    \"\"\"Return maximum element in the list.\n    >>> max_element([1, 2, 3])\n..."
+      },
+      {
+        "task_id": "HumanEval/36",
+        "status": "PASS",
+        "time_sec": 1.15,
+        "completion": "def fizz_buzz(n: int):\n    count = 0\n    for i in range(1, n):\n        if i % 11 == 0 or i % 13 == 0..."
+      },
+      {
+        "task_id": "HumanEval/37",
+        "status": "PASS",
+        "time_sec": 3.56,
+        "completion": "def sort_even(l: list):\n    \"\"\"This function takes a list l and returns a list l' such that\n    l' i..."
+      },
+      {
+        "task_id": "HumanEval/38",
+        "status": "FAIL",
+        "time_sec": 2.37,
+        "completion": "def decode_cyclic(s: str):\n    \"\"\"\n    takes as input string encoded with encode_cyclic function. Re..."
+      },
+      {
+        "task_id": "HumanEval/39",
+        "status": "PASS",
+        "time_sec": 5.89,
+        "completion": "def prime_fib(n: int):\n    \"\"\"\n    prime_fib returns n-th number that is a Fibonacci number and it's..."
+      },
+      {
+        "task_id": "HumanEval/40",
+        "status": "PASS",
+        "time_sec": 4.87,
+        "completion": "def triples_sum_to_zero(l: list):\n    \"\"\"\n    triples_sum_to_zero takes a list of integers as an inp..."
+      },
+      {
+        "task_id": "HumanEval/41",
+        "status": "FAIL",
+        "time_sec": 0.54,
+        "completion": "def car_race_collision(n: int):\n    return n"
+      },
+      {
+        "task_id": "HumanEval/42",
+        "status": "PASS",
+        "time_sec": 0.6,
+        "completion": "def incr_list(l: list):\n    return [x + 1 for x in l]"
+      },
+      {
+        "task_id": "HumanEval/43",
+        "status": "PASS",
+        "time_sec": 0.91,
+        "completion": "def pairs_sum_to_zero(l):\n    seen = set()\n    for num in l:\n        if -num in seen:\n            re..."
+      },
+      {
+        "task_id": "HumanEval/44",
+        "status": "PASS",
+        "time_sec": 1.11,
+        "completion": "def change_base(x: int, base: int):\n    if x == 0:\n        return \"0\"\n    digits = []\n    while x > ..."
+      },
+      {
+        "task_id": "HumanEval/45",
+        "status": "PASS",
+        "time_sec": 1.03,
+        "completion": "def triangle_area(a, h):\n    \"\"\"Given length of a side and high return area for a triangle.\n    >>> ..."
+      },
+      {
+        "task_id": "HumanEval/46",
+        "status": "PASS",
+        "time_sec": 2.06,
+        "completion": "def fib4(n: int):\n    if n == 0:\n        return 0\n    if n == 1:\n        return 0\n    if n == 2:\n   ..."
+      },
+      {
+        "task_id": "HumanEval/47",
+        "status": "PASS",
+        "time_sec": 2.21,
+        "completion": "def median(l: list):\n    \"\"\"Return median of elements in the list l.\n    >>> median([3, 1, 2, 4, 5])..."
+      },
+      {
+        "task_id": "HumanEval/48",
+        "status": "PASS",
+        "time_sec": 1.43,
+        "completion": "def is_palindrome(text: str):\n    \"\"\"\n    Checks if given string is a palindrome\n    >>> is_palindro..."
+      },
+      {
+        "task_id": "HumanEval/49",
+        "status": "PASS",
+        "time_sec": 1.95,
+        "completion": "def modp(n: int, p: int):\n    \"\"\"Return 2^n modulo p (be aware of numerics).\n    >>> modp(3, 5)\n    ..."
+      },
+      {
+        "task_id": "HumanEval/50",
+        "status": "PASS",
+        "time_sec": 1.16,
+        "completion": "def decode_shift(s: str):\n    \"\"\"\n    takes as input string encoded with encode_shift function. Retu..."
+      },
+      {
+        "task_id": "HumanEval/51",
+        "status": "PASS",
+        "time_sec": 1.05,
+        "completion": "def remove_vowels(text):\n    vowels = \"aeiouAEIOU\"\n    result = \"\"\n    for char in text:\n        if ..."
+      },
+      {
+        "task_id": "HumanEval/52",
+        "status": "PASS",
+        "time_sec": 1.53,
+        "completion": "def below_threshold(l: list, t: int):\n    \"\"\"Return True if all numbers in the list l are below thre..."
+      },
+      {
+        "task_id": "HumanEval/53",
+        "status": "PASS",
+        "time_sec": 1.05,
+        "completion": "def add(x: int, y: int):\n    \"\"\"Add two numbers x and y\n    >>> add(2, 3)\n    5\n    >>> add(5, 7)\n  ..."
+      },
+      {
+        "task_id": "HumanEval/54",
+        "status": "FAIL",
+        "time_sec": 5.9,
+        "completion": "def same_chars(s0: str, s1: str):\n    \"\"\"\n    Check if two words have the same characters.\n    >>> s..."
+      },
+      {
+        "task_id": "HumanEval/55",
+        "status": "PASS",
+        "time_sec": 1.97,
+        "completion": "def fib(n: int):\n    \"\"\"Return n-th Fibonacci number.\n    >>> fib(10)\n    55\n    >>> fib(1)\n    1\n  ..."
+      },
+      {
+        "task_id": "HumanEval/56",
+        "status": "PASS",
+        "time_sec": 2.3,
+        "completion": "def correct_bracketing(brackets: str):\n    \"\"\" brackets is a string of \"<\" and \">\".\n    return True ..."
+      },
+      {
+        "task_id": "HumanEval/57",
+        "status": "PASS",
+        "time_sec": 2.43,
+        "completion": "def monotonic(l: list):\n    \"\"\"Return True is list elements are monotonically increasing or decreasi..."
+      },
+      {
+        "task_id": "HumanEval/58",
+        "status": "PASS",
+        "time_sec": 2.24,
+        "completion": "def common(l1: list, l2: list):\n    \"\"\"Return sorted unique common elements for two lists.\n    >>> c..."
+      },
+      {
+        "task_id": "HumanEval/59",
+        "status": "PASS",
+        "time_sec": 3.02,
+        "completion": "def largest_prime_factor(n: int):\n    \"\"\"Return the largest prime factor of n. Assume n > 1 and is n..."
+      },
+      {
+        "task_id": "HumanEval/60",
+        "status": "PASS",
+        "time_sec": 1.8,
+        "completion": "def sum_to_n(n: int):\n    \"\"\"sum_to_n is a function that sums numbers from 1 to n.\n    >>> sum_to_n(..."
+      },
+      {
+        "task_id": "HumanEval/61",
+        "status": "PASS",
+        "time_sec": 2.21,
+        "completion": "def correct_bracketing(brackets: str):\n    \"\"\" brackets is a string of \"(\" and \")\".\n    return True ..."
+      },
+      {
+        "task_id": "HumanEval/62",
+        "status": "PASS",
+        "time_sec": 2.19,
+        "completion": "def derivative(xs: list):\n    \"\"\" xs represent coefficients of a polynomial.\n    xs[0] + xs[1] * x +..."
+      },
+      {
+        "task_id": "HumanEval/63",
+        "status": "PASS",
+        "time_sec": 1.69,
+        "completion": "def fibfib(n: int):\n    if n == 0:\n        return 0\n    if n == 1:\n        return 0\n    if n == 2:\n ..."
+      },
+      {
+        "task_id": "HumanEval/64",
+        "status": "PASS",
+        "time_sec": 1.13,
+        "completion": "def vowels_count(s):\n    count = 0\n    for char in s:\n        if char.lower() in 'aeiou':\n          ..."
+      },
+      {
+        "task_id": "HumanEval/65",
+        "status": "FAIL",
+        "time_sec": 0.86,
+        "completion": "def circular_shift(x, shift):\n    s = str(x)\n    if shift >= len(s):\n        return s[::-1]\n    retu..."
+      },
+      {
+        "task_id": "HumanEval/66",
+        "status": "PASS",
+        "time_sec": 0.79,
+        "completion": "def digitSum(s):\n    total = 0\n    for char in s:\n        if char.isupper():\n            total += or..."
+      },
+      {
+        "task_id": "HumanEval/67",
+        "status": "PASS",
+        "time_sec": 2.58,
+        "completion": "def fruit_distribution(s,n):\n    # Extract the numbers from the string\n    # The string format is \"<..."
+      },
+      {
+        "task_id": "HumanEval/68",
+        "status": "PASS",
+        "time_sec": 2.14,
+        "completion": "def pluck(arr):\n    if not arr:\n        return []\n    \n    min_even = None\n    min_index = -1\n    \n ..."
+      },
+      {
+        "task_id": "HumanEval/69",
+        "status": "PASS",
+        "time_sec": 1.06,
+        "completion": "def search(lst):\n    from collections import Counter\n    counts = Counter(lst)\n    for num in sorted..."
+      },
+      {
+        "task_id": "HumanEval/70",
+        "status": "PASS",
+        "time_sec": 1.3,
+        "completion": "def strange_sort_list(lst):\n    result = []\n    while lst:\n        min_val = min(lst)\n        result..."
+      },
+      {
+        "task_id": "HumanEval/71",
+        "status": "PASS",
+        "time_sec": 1.6,
+        "completion": "def triangle_area(a, b, c):\n    if a + b > c and a + c > b and b + c > a:\n        s = (a + b + c) / ..."
+      },
+      {
+        "task_id": "HumanEval/72",
+        "status": "PASS",
+        "time_sec": 0.74,
+        "completion": "def will_it_fly(q, w):\n    return q == q[::-1] and sum(q) <= w"
+      },
+      {
+        "task_id": "HumanEval/73",
+        "status": "PASS",
+        "time_sec": 1.1,
+        "completion": "def smallest_change(arr):\n    n = len(arr)\n    changes = 0\n    for i in range(n // 2):\n        if ar..."
+      },
+      {
+        "task_id": "HumanEval/74",
+        "status": "PASS",
+        "time_sec": 1.13,
+        "completion": "def total_match(lst1, lst2):\n    def count_chars(lst):\n        return sum(len(s) for s in lst)\n    \n..."
+      },
+      {
+        "task_id": "HumanEval/75",
+        "status": "FAIL",
+        "time_sec": 1.95,
+        "completion": "def is_multiply_prime(a):\n    def is_prime(n):\n        if n < 2:\n            return False\n        fo..."
+      },
+      {
+        "task_id": "HumanEval/76",
+        "status": "FAIL",
+        "time_sec": 1.09,
+        "completion": "def is_simple_power(x, n):\n    if n == 1:\n        return False\n    if x == 1:\n        return True\n  ..."
+      },
+      {
+        "task_id": "HumanEval/77",
+        "status": "FAIL",
+        "time_sec": 0.92,
+        "completion": "def iscube(a):\n    # Calculate the cube root and check if it's an integer\n    cube_root = round(a **..."
+      },
+      {
+        "task_id": "HumanEval/78",
+        "status": "PASS",
+        "time_sec": 1.29,
+        "completion": "def hex_key(num):\n    prime_hex_digits = {'2', '3', '5', '7', 'B', 'D'}\n    count = 0\n    for char i..."
+      },
+      {
+        "task_id": "HumanEval/79",
+        "status": "PASS",
+        "time_sec": 1.21,
+        "completion": "def decimal_to_binary(decimal):\n    if decimal == 0:\n        return \"db0db\"\n    binary = \"\"\n    whil..."
+      },
+      {
+        "task_id": "HumanEval/80",
+        "status": "PASS",
+        "time_sec": 1.35,
+        "completion": "def is_happy(s):\n    if len(s) < 3:\n        return False\n    for i in range(len(s) - 2):\n        if ..."
+      },
+      {
+        "task_id": "HumanEval/81",
+        "status": "PASS",
+        "time_sec": 4.16,
+        "completion": "def numerical_letter_grade(grades):\n    letter_grades = []\n    for gpa in grades:\n        if gpa == ..."
+      },
+      {
+        "task_id": "HumanEval/82",
+        "status": "PASS",
+        "time_sec": 1.11,
+        "completion": "def prime_length(string):\n    length = len(string)\n    if length < 2:\n        return False\n    for i..."
+      },
+      {
+        "task_id": "HumanEval/83",
+        "status": "FAIL",
+        "time_sec": 1.12,
+        "completion": "def starts_one_ends(n):\n    \"\"\"\n    Given a positive integer n, return the count of the numbers of n..."
+      },
+      {
+        "task_id": "HumanEval/84",
+        "status": "PASS",
+        "time_sec": 2.77,
+        "completion": "def solve(N):\n    \"\"\"Given a positive integer N, return the total sum of its digits in binary.\n    \n..."
+      },
+      {
+        "task_id": "HumanEval/85",
+        "status": "PASS",
+        "time_sec": 0.97,
+        "completion": "def add(lst):\n    total = 0\n    for i in range(len(lst)):\n        if i % 2 == 1 and lst[i] % 2 == 0:..."
+      },
+      {
+        "task_id": "HumanEval/86",
+        "status": "FAIL",
+        "time_sec": 5.72,
+        "completion": "def anti_shuffle(s):\n    # Split the string into words\n    words = s.split(' ')\n    # Process each w..."
+      },
+      {
+        "task_id": "HumanEval/87",
+        "status": "PASS",
+        "time_sec": 1.36,
+        "completion": "def get_row(lst, x):\n    result = []\n    for row_index, row in enumerate(lst):\n        for col_index..."
+      },
+      {
+        "task_id": "HumanEval/88",
+        "status": "PASS",
+        "time_sec": 1.62,
+        "completion": "def sort_array(array):\n    if not array:\n        return []\n    \n    # Determine sort order based on ..."
+      },
+      {
+        "task_id": "HumanEval/89",
+        "status": "PASS",
+        "time_sec": 1.58,
+        "completion": "def encrypt(s):\n    result = \"\"\n    for char in s:\n        if char.isalpha():\n            if char.is..."
+      },
+      {
+        "task_id": "HumanEval/90",
+        "status": "PASS",
+        "time_sec": 1.04,
+        "completion": "def next_smallest(lst):\n    if len(lst) < 2:\n        return None\n    unique_sorted = sorted(set(lst)..."
+      },
+      {
+        "task_id": "HumanEval/91",
+        "status": "PASS",
+        "time_sec": 1.05,
+        "completion": "def is_bored(S):\n    count = 0\n    sentences = S.split('.')\n    for sentence in sentences:\n        w..."
+      },
+      {
+        "task_id": "HumanEval/92",
+        "status": "PASS",
+        "time_sec": 1.73,
+        "completion": "def any_int(x, y, z):\n    # Check if all three numbers are integers\n    if not (isinstance(x, int) a..."
+      },
+      {
+        "task_id": "HumanEval/93",
+        "status": "FAIL",
+        "time_sec": 6.01,
+        "completion": "def encode(message):\n    result = []\n    for char in message:\n        if char.isupper():\n           ..."
+      },
+      {
+        "task_id": "HumanEval/94",
+        "status": "PASS",
+        "time_sec": 3.28,
+        "completion": "def skjkasdkd(lst):\n    def is_prime(n):\n        if n < 2:\n            return False\n        if n == ..."
+      },
+      {
+        "task_id": "HumanEval/95",
+        "status": "FAIL",
+        "time_sec": 1.69,
+        "completion": "def check_dict_case(dict):\n    if not dict:\n        return False\n    keys = dict.keys()\n    if not a..."
+      },
+      {
+        "task_id": "HumanEval/96",
+        "status": "PASS",
+        "time_sec": 1.63,
+        "completion": "def count_up_to(n):\n    if n <= 2:\n        return []\n    primes = []\n    for i in range(2, n):\n     ..."
+      },
+      {
+        "task_id": "HumanEval/97",
+        "status": "PASS",
+        "time_sec": 0.72,
+        "completion": "def multiply(a, b):\n    return (abs(a) % 10) * (abs(b) % 10)"
+      },
+      {
+        "task_id": "HumanEval/98",
+        "status": "PASS",
+        "time_sec": 1.07,
+        "completion": "def count_upper(s):\n    count = 0\n    for i in range(0, len(s), 2):\n        if s[i].isupper() and s[..."
+      },
+      {
+        "task_id": "HumanEval/99",
+        "status": "FAIL",
+        "time_sec": 2.54,
+        "completion": "def closest_integer(value):\n    # Convert the string to a float to handle decimal numbers\n    num = ..."
+      },
+      {
+        "task_id": "HumanEval/100",
+        "status": "PASS",
+        "time_sec": 1.15,
+        "completion": "def make_a_pile(n):\n    result = []\n    current = n\n    for i in range(n):\n        result.append(cur..."
+      },
+      {
+        "task_id": "HumanEval/101",
+        "status": "PASS",
+        "time_sec": 0.53,
+        "completion": "def words_string(s):\n    return s.replace(',', ' ').split()"
+      },
+      {
+        "task_id": "HumanEval/102",
+        "status": "FAIL",
+        "time_sec": 0.94,
+        "completion": "def choose_num(x, y):\n    if x > y:\n        return -1\n    if (y % 2) == 0:\n        return y\n    else..."
+      },
+      {
+        "task_id": "HumanEval/103",
+        "status": "FAIL",
+        "time_sec": 1.8,
+        "completion": "def rounded_avg(n, m):\n    if n > m:\n        return -1\n    total = (n + m) * (m - n + 1) // 2\n    av..."
+      },
+      {
+        "task_id": "HumanEval/104",
+        "status": "FAIL",
+        "time_sec": 0.9,
+        "completion": "def unique_digits(x):\n    result = []\n    for num in x:\n        if all(d % 2 != 0 for d in str(num))..."
+      },
+      {
+        "task_id": "HumanEval/105",
+        "status": "PASS",
+        "time_sec": 2.32,
+        "completion": "def by_length(arr):\n    if not arr:\n        return []\n    \n    # Filter numbers between 1 and 9 incl..."
+      },
+      {
+        "task_id": "HumanEval/106",
+        "status": "PASS",
+        "time_sec": 1.9,
+        "completion": "def f(n):\n    result = []\n    for i in range(1, n + 1):\n        if i % 2 == 0:\n            # factori..."
+      },
+      {
+        "task_id": "HumanEval/107",
+        "status": "PASS",
+        "time_sec": 1.58,
+        "completion": "def even_odd_palindrome(n):\n    even_count = 0\n    odd_count = 0\n    for i in range(1, n + 1):\n     ..."
+      },
+      {
+        "task_id": "HumanEval/108",
+        "status": "FAIL",
+        "time_sec": 1.61,
+        "completion": "def count_nums(arr):\n    count = 0\n    for num in arr:\n        if num == 0:\n            continue\n   ..."
+      },
+      {
+        "task_id": "HumanEval/109",
+        "status": "FAIL",
+        "time_sec": 10.33,
+        "completion": "def move_one_ball(arr):\n    if not arr:\n        return True\n    n = len(arr)\n    # Find the index of..."
+      },
+      {
+        "task_id": "HumanEval/110",
+        "status": "FAIL",
+        "time_sec": 4.28,
+        "completion": "def exchange(lst1, lst2):\n    # Count the number of odd numbers in lst1\n    odd_in_lst1 = sum(1 for ..."
+      },
+      {
+        "task_id": "HumanEval/111",
+        "status": "PASS",
+        "time_sec": 2.56,
+        "completion": "def histogram(test):\n    if not test:\n        return {}\n    \n    words = test.split()\n    counts = {..."
+      },
+      {
+        "task_id": "HumanEval/112",
+        "status": "PASS",
+        "time_sec": 2.67,
+        "completion": "def reverse_delete(s,c):\n    # Create a set of characters to delete\n    delete_chars = set(c)\n    # ..."
+      },
+      {
+        "task_id": "HumanEval/113",
+        "status": "PASS",
+        "time_sec": 1.51,
+        "completion": "def odd_count(lst):\n    result = []\n    for s in lst:\n        count = sum(1 for c in s if int(c) % 2..."
+      },
+      {
+        "task_id": "HumanEval/114",
+        "status": "PASS",
+        "time_sec": 3.25,
+        "completion": "def minSubArraySum(nums):\n    \"\"\"\n    Given an array of integers nums, return the minimum sum of any..."
+      },
+      {
+        "task_id": "HumanEval/115",
+        "status": "FAIL",
+        "time_sec": 2.45,
+        "completion": "def max_fill(grid, capacity):\n    import math\n    rows = len(grid)\n    cols = len(grid[0]) if rows >..."
+      },
+      {
+        "task_id": "HumanEval/116",
+        "status": "PASS",
+        "time_sec": 1.72,
+        "completion": "def sort_array(arr):\n    return sorted(arr, key=lambda x: (bin(x).count('1'), x))"
+      },
+      {
+        "task_id": "HumanEval/117",
+        "status": "PASS",
+        "time_sec": 2.03,
+        "completion": "def select_words(s, n):\n    if not s:\n        return []\n    \n    vowels = set(\"aeiouAEIOU\")\n    resu..."
+      },
+      {
+        "task_id": "HumanEval/118",
+        "status": "PASS",
+        "time_sec": 2.15,
+        "completion": "def get_closest_vowel(word):\n    vowels = \"aeiouAEIOU\"\n    for i in range(len(word) - 2, 0, -1):\n   ..."
+      },
+      {
+        "task_id": "HumanEval/119",
+        "status": "PASS",
+        "time_sec": 4.45,
+        "completion": "def match_parens(lst):\n    s1, s2 = lst\n    # Check both orders\n    if is_good(s1 + s2):\n        ret..."
+      },
+      {
+        "task_id": "HumanEval/120",
+        "status": "FAIL",
+        "time_sec": 1.9,
+        "completion": "def maximum(arr, k):\n    # Sort the array in descending order\n    sorted_arr = sorted(arr, reverse=T..."
+      },
+      {
+        "task_id": "HumanEval/121",
+        "status": "FAIL",
+        "time_sec": 1.21,
+        "completion": "def solution(lst):\n    return sum(x for i, x in enumerate(lst) if i % 2 == 1 and x % 2 != 0)"
+      },
+      {
+        "task_id": "HumanEval/122",
+        "status": "PASS",
+        "time_sec": 3.97,
+        "completion": "def add_elements(arr, k):\n    \"\"\"\n    Given a non-empty array of integers arr and an integer k, retu..."
+      },
+      {
+        "task_id": "HumanEval/123",
+        "status": "PASS",
+        "time_sec": 2.92,
+        "completion": "def get_odd_collatz(n):\n    sequence = []\n    current = n\n    while current != 1:\n        if current..."
+      },
+      {
+        "task_id": "HumanEval/124",
+        "status": "PASS",
+        "time_sec": 4.85,
+        "completion": "def valid_date(date):\n    if not date:\n        return False\n    parts = date.split('-')\n    if len(p..."
+      },
+      {
+        "task_id": "HumanEval/125",
+        "status": "FAIL",
+        "time_sec": 1.7,
+        "completion": "def split_words(txt):\n    if ' ' in txt:\n        return txt.split()\n    elif ',' in txt:\n        ret..."
+      },
+      {
+        "task_id": "HumanEval/126",
+        "status": "FAIL",
+        "time_sec": 2.1,
+        "completion": "def is_sorted(lst):\n    # Check for duplicates\n    if len(lst) != len(set(lst)):\n        return Fals..."
+      },
+      {
+        "task_id": "HumanEval/127",
+        "status": "PASS",
+        "time_sec": 4.27,
+        "completion": "def intersection(interval1, interval2):\n    start1, end1 = interval1\n    start2, end2 = interval2\n  ..."
+      },
+      {
+        "task_id": "HumanEval/128",
+        "status": "FAIL",
+        "time_sec": 2.49,
+        "completion": "def prod_signs(arr):\n    if not arr:\n        return None\n    product = 1\n    for num in arr:\n       ..."
+      },
+      {
+        "task_id": "HumanEval/129",
+        "status": "FAIL",
+        "time_sec": 9.18,
+        "completion": "from collections import deque\n\ndef minPath(grid, k):\n    n = len(grid)\n    # We need to find the lex..."
+      },
+      {
+        "task_id": "HumanEval/130",
+        "status": "FAIL",
+        "time_sec": 4.77,
+        "completion": "def tri(n):\n    if n < 0:\n        return []\n    if n == 0:\n        return [1]\n    \n    sequence = [1..."
+      },
+      {
+        "task_id": "HumanEval/131",
+        "status": "PASS",
+        "time_sec": 2.56,
+        "completion": "def digits(n):\n    product = 1\n    has_odd = False\n    while n > 0:\n        digit = n % 10\n        i..."
+      },
+      {
+        "task_id": "HumanEval/132",
+        "status": "FAIL",
+        "time_sec": 5.8,
+        "completion": "def is_nested(string):\n    stack = []\n    for char in string:\n        if char == '[':\n            st..."
+      },
+      {
+        "task_id": "HumanEval/133",
+        "status": "FAIL",
+        "time_sec": 2.6,
+        "completion": "def sum_squares(lst):\n    return sum(int(x) ** 2 for x in lst)"
+      },
+      {
+        "task_id": "HumanEval/134",
+        "status": "FAIL",
+        "time_sec": 2.92,
+        "completion": "def check_if_last_char_is_a_letter(txt):\n    if not txt:\n        return False\n    words = txt.split(..."
+      },
+      {
+        "task_id": "HumanEval/135",
+        "status": "FAIL",
+        "time_sec": 1.28,
+        "completion": "def can_arrange(arr):\n    for i in range(1, len(arr)):\n        if arr[i] < arr[i-1]:\n            ret..."
+      },
+      {
+        "task_id": "HumanEval/136",
+        "status": "PASS",
+        "time_sec": 2.86,
+        "completion": "def largest_smallest_integers(lst):\n    negatives = [x for x in lst if x < 0]\n    positives = [x for..."
+      },
+      {
+        "task_id": "HumanEval/137",
+        "status": "PASS",
+        "time_sec": 2.21,
+        "completion": "def compare_one(a, b):\n    # Helper function to convert a value to a float\n    def to_float(x):\n    ..."
+      },
+      {
+        "task_id": "HumanEval/138",
+        "status": "PASS",
+        "time_sec": 2.96,
+        "completion": "def is_equal_to_sum_even(n):\n    # Check if n is even and can be expressed as sum of 4 positive even..."
+      },
+      {
+        "task_id": "HumanEval/139",
+        "status": "PASS",
+        "time_sec": 2.55,
+        "completion": "def special_factorial(n):\n    result = 1\n    for i in range(1, n + 1):\n        factorial = 1\n       ..."
+      },
+      {
+        "task_id": "HumanEval/140",
+        "status": "FAIL",
+        "time_sec": 3.53,
+        "completion": "def fix_spaces(text):\n    result = []\n    i = 0\n    n = len(text)\n    while i < n:\n        if text[i..."
+      },
+      {
+        "task_id": "HumanEval/141",
+        "status": "PASS",
+        "time_sec": 3.77,
+        "completion": "def file_name_check(file_name):\n    # Check if there are more than three digits\n    if sum(c.isdigit..."
+      },
+      {
+        "task_id": "HumanEval/142",
+        "status": "PASS",
+        "time_sec": 1.37,
+        "completion": "def sum_squares(lst):\n    total = 0\n    for i, num in enumerate(lst):\n        if i % 3 == 0:\n       ..."
+      },
+      {
+        "task_id": "HumanEval/143",
+        "status": "PASS",
+        "time_sec": 2.09,
+        "completion": "def words_in_sentence(sentence):\n    def is_prime(n):\n        if n <= 1:\n            return False\n  ..."
+      },
+      {
+        "task_id": "HumanEval/144",
+        "status": "PASS",
+        "time_sec": 1.66,
+        "completion": "def simplify(x, n):\n    # Parse the fractions\n    x_num, x_den = map(int, x.split('/'))\n    n_num, n..."
+      },
+      {
+        "task_id": "HumanEval/145",
+        "status": "FAIL",
+        "time_sec": 2.33,
+        "completion": "def order_by_points(nums):\n    def digit_sum(n):\n        n = abs(n)\n        total = 0\n        while ..."
+      },
+      {
+        "task_id": "HumanEval/146",
+        "status": "FAIL",
+        "time_sec": 1.84,
+        "completion": "def specialFilter(nums):\n    count = 0\n    for num in nums:\n        if num > 10:\n            # Handl..."
+      },
+      {
+        "task_id": "HumanEval/147",
+        "status": "PASS",
+        "time_sec": 1.8,
+        "completion": "def get_max_triples(n):\n    a = [i * i - i + 1 for i in range(1, n + 1)]\n    count = 0\n    for i in ..."
+      },
+      {
+        "task_id": "HumanEval/148",
+        "status": "PASS",
+        "time_sec": 2.15,
+        "completion": "def bf(planet1, planet2):\n    planets = [\"Mercury\", \"Venus\", \"Earth\", \"Mars\", \"Jupiter\", \"Saturn\", \"..."
+      },
+      {
+        "task_id": "HumanEval/149",
+        "status": "PASS",
+        "time_sec": 1.27,
+        "completion": "def sorted_list_sum(lst):\n    # Filter out strings with odd lengths\n    filtered = [s for s in lst i..."
+      },
+      {
+        "task_id": "HumanEval/150",
+        "status": "PASS",
+        "time_sec": 2.14,
+        "completion": "def x_or_y(n, x, y):\n    \"\"\"A simple program which should return the value of x if n is \n    a prime..."
+      },
+      {
+        "task_id": "HumanEval/151",
+        "status": "PASS",
+        "time_sec": 0.84,
+        "completion": "def double_the_difference(lst):\n    return sum(x**2 for x in lst if isinstance(x, int) and x > 0 and..."
+      },
+      {
+        "task_id": "HumanEval/152",
+        "status": "PASS",
+        "time_sec": 0.76,
+        "completion": "def compare(game, guess):\n    return [abs(g - s) for s, g in zip(game, guess)]"
+      },
+      {
+        "task_id": "HumanEval/153",
+        "status": "PASS",
+        "time_sec": 1.86,
+        "completion": "def Strongest_Extension(class_name, extensions):\n    max_strength = -float('inf')\n    strongest_exte..."
+      },
+      {
+        "task_id": "HumanEval/154",
+        "status": "PASS",
+        "time_sec": 2.88,
+        "completion": "def cycpattern_check(a , b):\n    \"\"\"You are given 2 words. You need to return True if the second wor..."
+      },
+      {
+        "task_id": "HumanEval/155",
+        "status": "PASS",
+        "time_sec": 1.62,
+        "completion": "def even_odd_count(num):\n    even = 0\n    odd = 0\n    if num == 0:\n        return (1, 0)\n    num = a..."
+      },
+      {
+        "task_id": "HumanEval/156",
+        "status": "PASS",
+        "time_sec": 2.43,
+        "completion": "def int_to_mini_roman(number):\n    val = [\n        1000, 900, 500, 400,\n        100, 90, 50, 40,\n   ..."
+      },
+      {
+        "task_id": "HumanEval/157",
+        "status": "PASS",
+        "time_sec": 1.41,
+        "completion": "def right_angle_triangle(a, b, c):\n    # Sort the sides to easily identify the hypotenuse\n    sides ..."
+      },
+      {
+        "task_id": "HumanEval/158",
+        "status": "PASS",
+        "time_sec": 1.6,
+        "completion": "def find_max(words):\n    def count_unique(word):\n        return len(set(word))\n    \n    max_unique =..."
+      },
+      {
+        "task_id": "HumanEval/159",
+        "status": "PASS",
+        "time_sec": 0.96,
+        "completion": "def eat(number, need, remaining):\n    if need <= remaining:\n        return [number + need, remaining..."
+      },
+      {
+        "task_id": "HumanEval/160",
+        "status": "PASS",
+        "time_sec": 1.08,
+        "completion": "def do_algebra(operator, operand):\n    expression = \"\"\n    for i in range(len(operator)):\n        ex..."
+      },
+      {
+        "task_id": "HumanEval/161",
+        "status": "PASS",
+        "time_sec": 1.43,
+        "completion": "def solve(s):\n    result = []\n    has_letter = False\n    for char in s:\n        if char.isalpha():\n ..."
+      },
+      {
+        "task_id": "HumanEval/162",
+        "status": "PASS",
+        "time_sec": 0.72,
+        "completion": "import hashlib\n\ndef string_to_md5(text):\n    if not text:\n        return None\n    return hashlib.md5..."
+      },
+      {
+        "task_id": "HumanEval/163",
+        "status": "FAIL",
+        "time_sec": 0.98,
+        "completion": "def generate_integers(a, b):\n    start = min(a, b)\n    end = max(a, b)\n    return [i for i in range(..."
+      }
+    ]
+  },
+  "comparison": {
+    "gained_tasks": [
+      "HumanEval/39",
+      "HumanEval/91",
+      "HumanEval/119",
+      "HumanEval/138",
+      "HumanEval/139",
+      "HumanEval/141",
+      "HumanEval/155",
+      "HumanEval/159"
+    ],
+    "lost_tasks": [
+      "HumanEval/38",
+      "HumanEval/128",
+      "HumanEval/135",
+      "HumanEval/140"
+    ],
+    "net_gain": 4
+  }
+}

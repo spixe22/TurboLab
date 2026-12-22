@@ -99,6 +99,34 @@ class LatentAttentionMapper(nn.Module):
         gram_k = torch.matmul(self.w_k.weight, self.w_k.weight.t())
         return F.mse_loss(gram_q, eye) + F.mse_loss(gram_k, eye)
 
+    @torch.no_grad()
+    def init_cross_svd(self, q_tail: torch.Tensor, k_tail: torch.Tensor, teacher_probs: torch.Tensor, query_positions: torch.Tensor) -> None:
+        """Cross-Covariance SVD warm-start: aligns i-th latent Q axis with i-th latent K axis."""
+        q_sub = q_tail[query_positions].float()
+        k_sub = k_tail[: teacher_probs.shape[1]].float()
+        k_exp = torch.matmul(teacher_probs.float(), k_sub)
+        c_qk = torch.matmul(q_sub.t(), k_exp).cpu() / max(1, len(query_positions))
+        u, _, vh = torch.linalg.svd(c_qk, full_matrices=False)
+        d = self.d_idx
+        self.w_q.weight.copy_(u[:, :d].t().contiguous().to(self.w_q.weight.device))
+        self.w_k.weight.copy_(vh[:d, :].contiguous().to(self.w_k.weight.device))
+
+
+@torch.no_grad()
+def compute_effective_rank(k_idx: torch.Tensor) -> float:
+    """Computes effective rank Erank = exp(-sum p_i log p_i) of unit-norm latent keys (target >= 45/64)."""
+    k_f = k_idx.detach().float().cpu()
+    if k_f.shape[0] < 2:
+        return 0.0
+    s = torch.linalg.svdvals(k_f)
+    eigs = s.pow(2)
+    total = float(eigs.sum().item())
+    if total <= 1e-12:
+        return 0.0
+    p = (eigs / total).clamp(min=1e-12)
+    entropy = -float((p * torch.log(p)).sum().item())
+    return float(math.exp(entropy))
+
 
 def extract_kv_tail_features(
     q_heads: torch.Tensor,
@@ -225,10 +253,11 @@ def compute_dlsa_kl_loss(
     n_window: int,
     teacher_temp: float = 0.5,
     orth_weight: float = 1e-3,
-) -> Tuple[torch.Tensor, float]:
+    whiten_weight: float = 0.25,
+) -> Tuple[torch.Tensor, float, float]:
     """
-    Computes forward KL divergence D_KL(P_teacher || P_student) + orthogonality penalty,
-    and returns (loss, recall_at_k_estimate).
+    Computes forward KL divergence D_KL(P_teacher || P_student) + orthogonality + spherical whitening,
+    and returns (loss, recall_at_k_estimate, effective_rank).
     """
     teacher_probs, valid_mask = compute_teacher_long_range_logits(
         sample.q_full, sample.k_full, query_positions, n_window=n_window, teacher_temp=teacher_temp
@@ -238,7 +267,7 @@ def compute_dlsa_kl_loss(
     q_in = sample.q_tail[query_positions]       # [B, in_dim]
     k_in = sample.k_tail[:max_hist_len]         # [max_hist_len, in_dim]
 
-    student_logits, _, _ = mapper(q_in, k_in)   # [B, max_hist_len]
+    student_logits, _, k_idx = mapper(q_in, k_in)   # [B, max_hist_len]
     student_logits = student_logits.masked_fill(~valid_mask, -1e9)
     student_log_probs = F.log_softmax(student_logits, dim=-1)
 
@@ -248,7 +277,12 @@ def compute_dlsa_kl_loss(
     kl_per_pos = kl_per_pos.masked_fill(~valid_mask, 0.0)
     kl_loss = kl_per_pos.sum(dim=-1).mean()
 
-    total_loss = kl_loss + orth_weight * mapper.orthogonality_loss()
+    # Spherical whitening prevents subspace collapse in Ward clustering
+    cov_k = torch.matmul(k_idx.t(), k_idx) / max(1, k_idx.shape[0])
+    target_cov = torch.eye(mapper.d_idx, device=k_idx.device, dtype=k_idx.dtype) / float(mapper.d_idx)
+    whiten_loss = torch.norm(cov_k - target_cov, p="fro")
+
+    total_loss = kl_loss + orth_weight * mapper.orthogonality_loss() + whiten_weight * whiten_loss
 
     # Compute Recall@K (how many of teacher's top-8 historical needles fall in student's top-64)
     with torch.no_grad():
@@ -258,8 +292,9 @@ def compute_dlsa_kl_loss(
         student_top_k = student_logits.topk(top_k_eval, dim=-1).indices  # [B, top_k_eval]
         hits = (teacher_top_m.unsqueeze(-1) == student_top_k.unsqueeze(1)).any(dim=-1).float()
         recall = float(hits.mean().item())
+        erank = compute_effective_rank(k_idx)
 
-    return total_loss, recall
+    return total_loss, recall, erank
 
 
 def train_layer_mapper(
@@ -290,14 +325,26 @@ def train_layer_mapper(
         for s in samples
     ]
 
+    # Cross-Covariance SVD warm-start on first valid calibration sequence
+    for sample in dev_samples:
+        if sample.q_full.shape[0] > hparams.n_window + 16:
+            q_init = torch.arange(hparams.n_window + 8, sample.q_full.shape[0], device=device)[:256]
+            t_probs, _ = compute_teacher_long_range_logits(
+                sample.q_full, sample.k_full, q_init, n_window=hparams.n_window, teacher_temp=teacher_temp
+            )
+            mapper.init_cross_svd(sample.q_tail, sample.k_tail, t_probs, q_init)
+            break
+
     initial_loss = None
     initial_recall = None
     final_loss = 0.0
     final_recall = 0.0
+    final_erank = 0.0
 
     for epoch in range(1, epochs + 1):
         epoch_loss = 0.0
         epoch_recall = 0.0
+        epoch_erank = 0.0
         n_steps = 0
 
         for sample in dev_samples:
@@ -314,7 +361,7 @@ def train_layer_mapper(
                     continue
 
                 optimizer.zero_grad()
-                loss, recall = compute_dlsa_kl_loss(
+                loss, recall, erank = compute_dlsa_kl_loss(
                     mapper,
                     sample,
                     q_pos,
@@ -327,22 +374,25 @@ def train_layer_mapper(
 
                 epoch_loss += float(loss.item())
                 epoch_recall += recall
+                epoch_erank += erank
                 n_steps += 1
 
         scheduler.step()
         avg_loss = epoch_loss / max(1, n_steps)
         avg_recall = epoch_recall / max(1, n_steps)
+        avg_erank = epoch_erank / max(1, n_steps)
         if initial_loss is None:
             initial_loss = avg_loss
             initial_recall = avg_recall
         final_loss = avg_loss
         final_recall = avg_recall
+        final_erank = avg_erank
 
         if epoch == 1 or epoch == epochs or epoch % max(1, epochs // 3) == 0:
             print(
                 f"  [Layer {layer_id:02d}] Epoch {epoch:02d}/{epochs:02d} | "
-                f"KL Loss: {avg_loss:.4f} | Recall@K: {avg_recall * 100:.1f}% | "
-                f"Temp: {mapper.log_temp.exp().item():.1f}"
+                f"Loss: {avg_loss:.4f} | Recall@K: {avg_recall * 100:.1f}% | "
+                f"Erank: {avg_erank:.1f}/{hparams.d_idx} | Temp: {mapper.log_temp.exp().item():.1f}"
             )
 
     metrics = {
@@ -350,6 +400,7 @@ def train_layer_mapper(
         "final_loss": float(final_loss),
         "initial_recall": float(initial_recall or 0.0),
         "final_recall": float(final_recall),
+        "final_erank": float(final_erank),
     }
     return mapper.cpu(), metrics
 
@@ -401,16 +452,24 @@ def build_samples_from_gguf(
     rope_dim = get_kv_int(".rope.dimension_count", min(64, head_dim))
     rope_freq_base = get_kv_float(".rope.freq_base", 10000.0)
 
-    # Discover layers with attn_q.weight and attn_k.weight
+    # Discover layers with attn_q.weight, attn_k.weight, and optional Q/K RMSNorm weights (Qwen3.5/3.8, Gemma4)
     q_tensors: Dict[int, gguf.ReaderTensor] = {}
     k_tensors: Dict[int, gguf.ReaderTensor] = {}
+    q_norm_tensors: Dict[int, gguf.ReaderTensor] = {}
+    k_norm_tensors: Dict[int, gguf.ReaderTensor] = {}
+    rms_eps = get_kv_float(".attention.layer_norm_rms_epsilon", 1e-6)
     for t in reader.tensors:
-        if t.name.startswith("blk.") and t.name.endswith(".attn_q.weight"):
-            il = int(t.name.split(".")[1])
+        if not t.name.startswith("blk."):
+            continue
+        il = int(t.name.split(".")[1])
+        if t.name.endswith(".attn_q.weight"):
             q_tensors[il] = t
-        elif t.name.startswith("blk.") and t.name.endswith(".attn_k.weight"):
-            il = int(t.name.split(".")[1])
+        elif t.name.endswith(".attn_k.weight"):
             k_tensors[il] = t
+        elif t.name.endswith(".attn_q_norm.weight"):
+            q_norm_tensors[il] = t
+        elif t.name.endswith(".attn_k_norm.weight"):
+            k_norm_tensors[il] = t
 
     available_layers = sorted(set(q_tensors.keys()) & set(k_tensors.keys()))
     if target_layers:
@@ -442,6 +501,9 @@ def build_samples_from_gguf(
         else:
             wq = wq[: n_head * head_dim, :]
 
+        q_norm_w = torch.from_numpy(dequantize_gguf_tensor(q_norm_tensors[il])).reshape(head_dim) if il in q_norm_tensors else None
+        k_norm_w = torch.from_numpy(dequantize_gguf_tensor(k_norm_tensors[il])).reshape(head_dim) if il in k_norm_tensors else None
+
         samples_for_layer: List[LayerAttentionSample] = []
         for s_idx in range(n_sequences):
             # Create structured hidden states with repeating semantic "needles" across long range
@@ -453,6 +515,10 @@ def build_samples_from_gguf(
 
             q_raw = F.linear(h, wq).reshape(seq_len, n_head, head_dim)
             k_raw = F.linear(h, wk).reshape(seq_len, n_head_kv, head_dim)
+            if q_norm_w is not None:
+                q_raw = F.rms_norm(q_raw, (head_dim,), q_norm_w, eps=rms_eps)
+            if k_norm_w is not None:
+                k_raw = F.rms_norm(k_raw, (head_dim,), k_norm_w, eps=rms_eps)
 
             q_rope = apply_rope_inplace(q_raw, rope_dim=rope_dim, freq_base=rope_freq_base)
             k_rope = apply_rope_inplace(k_raw, rope_dim=rope_dim, freq_base=rope_freq_base)
@@ -525,9 +591,54 @@ def export_to_safetensors(mappers: Dict[int, LatentAttentionMapper], output_path
     print(f"Exported SafeTensors sidecar to '{output_path}'")
 
 
+def convert_pt_checkpoint_to_gguf(pt_path: str, output_path: str, hparams: DLSAHyperParams, use_fp16: bool = True) -> None:
+    """Converts a Prefrontal-AI .pt checkpoint ({il}.W_Q_idx, {il}.W_K_idx) to a verified llama.cpp GGUF sidecar."""
+    state = torch.load(pt_path, map_location="cpu", weights_only=False)
+    layers: Dict[int, Dict[str, torch.Tensor]] = {}
+    for k, v in state.items():
+        if not isinstance(v, torch.Tensor):
+            continue
+        parts = k.split(".")
+        if len(parts) == 2 and parts[0].isdigit():
+            il = int(parts[0])
+            if parts[1] == "W_Q_idx":
+                layers.setdefault(il, {})["q"] = v.float()
+            elif parts[1] == "W_K_idx":
+                layers.setdefault(il, {})["k"] = v.float()
+    if not layers:
+        raise RuntimeError(f"No '<il>.W_Q_idx' / '<il>.W_K_idx' tensors found in {pt_path}")
+
+    writer = gguf.GGUFWriter(output_path, "lsa_sidecar")
+    writer.add_uint32("lsa.n_cluster", int(hparams.n_cluster))
+    writer.add_uint32("lsa.n_sink", int(hparams.n_sink))
+    writer.add_uint32("lsa.n_b_bar", int(hparams.n_b_bar))
+    writer.add_uint32("lsa.n_b_max", int(hparams.n_b_max))
+    writer.add_uint32("lsa.d_idx", int(hparams.d_idx))
+    writer.add_uint32("lsa.n_window", int(hparams.n_window))
+    writer.add_uint32("lsa.top_k", int(hparams.top_k))
+    writer.add_uint32("lsa.top_p", int(hparams.top_p))
+    writer.add_uint32("lsa.pool_size", int(hparams.pool_size))
+
+    dtype = np.float16 if use_fp16 else np.float32
+    for il in sorted(layers.keys()):
+        for tag in ("q", "k"):
+            w = layers[il][tag]
+            # Expected C++ row-major shape: (d_idx=64, in_dim), so GGUF ne[0]=in_dim, ne[1]=d_idx
+            if w.shape[1] == hparams.d_idx and w.shape[0] != hparams.d_idx:
+                w = w.t().contiguous()
+            assert w.shape[0] == hparams.d_idx, f"Unexpected shape {tuple(w.shape)} for layer {il} {tag}"
+            writer.add_tensor(f"blk.{il}.lsa_proj_{tag}.weight", w.numpy().astype(dtype))
+    writer.write_header_to_file()
+    writer.write_kv_data_to_file()
+    writer.write_tensors_to_file()
+    writer.close()
+    print(f"Converted {len(layers)} layers from '{pt_path}' -> '{output_path}' ({'FP16' if use_fp16 else 'FP32'})")
+
+
 def parse_args(argv: Optional[List[str]] = None) -> argparse.Namespace:
     parser = argparse.ArgumentParser(description="Train D-LSA Latent Mappers and Export GGUF Sidecar")
-    parser.add_argument("--gguf-model", type=str, required=True, help="Path to input GGUF model")
+    parser.add_argument("--gguf-model", type=str, default="", help="Path to input GGUF model")
+    parser.add_argument("--from-pt-checkpoint", type=str, default="", help="Convert Prefrontal-AI .pt mapper checkpoint directly to GGUF")
     parser.add_argument("--output", type=str, required=True, help="Output GGUF sidecar path")
     parser.add_argument("--export-safetensors", type=str, default="", help="Optional path to also export .safetensors")
     parser.add_argument("--layers", type=str, default="", help="Comma-separated layer IDs (default: all attention layers)")
@@ -545,6 +656,12 @@ def parse_args(argv: Optional[List[str]] = None) -> argparse.Namespace:
 
 def main(argv: Optional[List[str]] = None) -> int:
     args = parse_args(argv)
+    if args.from_pt_checkpoint:
+        export_hparams = DLSAHyperParams(d_idx=args.d_idx)
+        convert_pt_checkpoint_to_gguf(args.from_pt_checkpoint, args.output, export_hparams, use_fp16=args.fp16)
+        return 0
+    if not args.gguf_model:
+        raise SystemExit("error: either --gguf-model or --from-pt-checkpoint is required")
     target_layers = [int(x) for x in args.layers.split(",") if x.strip()] if args.layers else None
 
     layer_samples, in_dim, hparams = build_samples_from_gguf(

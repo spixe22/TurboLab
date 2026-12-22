@@ -1,0 +1,733 @@
+{
+  "vanilla": {
+    "mode": "Vanilla Baseline",
+    "total": 50,
+    "passed": 18,
+    "pass_rate_pct": 36.0,
+    "results": [
+      {
+        "task_id": "sample_0",
+        "status": "FAIL",
+        "expected": "[(4, 1), (4, 1), (4, 1), (4, 1), (2, 3), (2, 3)]",
+        "prediction": "[(3, 1), (2, 3), (1, 1)]",
+        "time_sec": 0.83
+      },
+      {
+        "task_id": "sample_1",
+        "status": "FAIL",
+        "expected": "{1: None, 2: None}",
+        "prediction": "{1: None}",
+        "time_sec": 0.31
+      },
+      {
+        "task_id": "sample_2",
+        "status": "FAIL",
+        "expected": "'hbtofdeiequ'",
+        "prediction": "def f(text):",
+        "time_sec": 5.12
+      },
+      {
+        "task_id": "sample_3",
+        "status": "PASS",
+        "expected": "'bcksrutq'",
+        "prediction": "'bcksrutq'",
+        "time_sec": 0.49
+      },
+      {
+        "task_id": "sample_4",
+        "status": "FAIL",
+        "expected": "'           '",
+        "prediction": "'    '",
+        "time_sec": 0.24
+      },
+      {
+        "task_id": "sample_5",
+        "status": "FAIL",
+        "expected": "(0, 'xxxxxxxxxxxxxxxxxx')",
+        "prediction": "(4, 'DSUWeqExTQdCMGpqur')",
+        "time_sec": 0.99
+      },
+      {
+        "task_id": "sample_6",
+        "status": "FAIL",
+        "expected": "[('74', 31)]",
+        "prediction": "[('4', 52), ('65', 34), ('74', 31)]",
+        "time_sec": 0.86
+      },
+      {
+        "task_id": "sample_7",
+        "status": "PASS",
+        "expected": "[]",
+        "prediction": "[]",
+        "time_sec": 0.25
+      },
+      {
+        "task_id": "sample_8",
+        "status": "PASS",
+        "expected": "'UppEr'",
+        "prediction": "'UppEr'",
+        "time_sec": 0.55
+      },
+      {
+        "task_id": "sample_9",
+        "status": "FAIL",
+        "expected": "False",
+        "prediction": "True",
+        "time_sec": 0.18
+      },
+      {
+        "task_id": "sample_10",
+        "status": "PASS",
+        "expected": "''",
+        "prediction": "''",
+        "time_sec": 0.5
+      },
+      {
+        "task_id": "sample_11",
+        "status": "PASS",
+        "expected": "{'foo': ['bar']}",
+        "prediction": "{'foo': ['bar']}",
+        "time_sec": 0.44
+      },
+      {
+        "task_id": "sample_12",
+        "status": "FAIL",
+        "expected": "'If you want to live a happy life! Daniel'",
+        "prediction": "'If you want to live a happy life!'",
+        "time_sec": 0.6
+      },
+      {
+        "task_id": "sample_13",
+        "status": "FAIL",
+        "expected": "2",
+        "prediction": "3",
+        "time_sec": 0.23
+      },
+      {
+        "task_id": "sample_14",
+        "status": "FAIL",
+        "expected": "'POO'",
+        "prediction": "def f(s):",
+        "time_sec": 3.6
+      },
+      {
+        "task_id": "sample_15",
+        "status": "PASS",
+        "expected": "'ZN KGD JW LNT'",
+        "prediction": "'ZN KGD JW LNT'",
+        "time_sec": 0.46
+      },
+      {
+        "task_id": "sample_16",
+        "status": "PASS",
+        "expected": "'zejrohaj'",
+        "prediction": "'zejrohaj'",
+        "time_sec": 0.44
+      },
+      {
+        "task_id": "sample_17",
+        "status": "FAIL",
+        "expected": "9",
+        "prediction": "def f(text):",
+        "time_sec": 3.79
+      },
+      {
+        "task_id": "sample_18",
+        "status": "FAIL",
+        "expected": "[3, 5, 4, 3, 2, 1, 0]",
+        "prediction": "[0, 3, 5, 4, 3, 2, 1]",
+        "time_sec": 0.59
+      },
+      {
+        "task_id": "sample_19",
+        "status": "PASS",
+        "expected": "''",
+        "prediction": "''",
+        "time_sec": 4.66
+      },
+      {
+        "task_id": "sample_20",
+        "status": "FAIL",
+        "expected": "',saw'",
+        "prediction": "'was,'",
+        "time_sec": 0.25
+      },
+      {
+        "task_id": "sample_21",
+        "status": "FAIL",
+        "expected": "[1, 1, 2, 2, 2]",
+        "prediction": "[1, 1, 2, 2, 2, 2]",
+        "time_sec": 0.7
+      },
+      {
+        "task_id": "sample_22",
+        "status": "FAIL",
+        "expected": "[0]",
+        "prediction": "0",
+        "time_sec": 0.2
+      },
+      {
+        "task_id": "sample_23",
+        "status": "FAIL",
+        "expected": "'new-medium-performing-application - XQuery 2.'",
+        "prediction": "'new-medium-performing-application - XQuery 2.2'",
+        "time_sec": 0.99
+      },
+      {
+        "task_id": "sample_24",
+        "status": "PASS",
+        "expected": "[45, 3, 61, 39, 27, 47]",
+        "prediction": "[45, 3, 61, 39, 27, 47]",
+        "time_sec": 1.48
+      },
+      {
+        "task_id": "sample_25",
+        "status": "PASS",
+        "expected": "{'l': 1, 't': 2}",
+        "prediction": "{'l': 1, 't': 2}",
+        "time_sec": 1.11
+      },
+      {
+        "task_id": "sample_26",
+        "status": "FAIL",
+        "expected": "'error'",
+        "prediction": "1",
+        "time_sec": 0.49
+      },
+      {
+        "task_id": "sample_27",
+        "status": "FAIL",
+        "expected": "False",
+        "prediction": "def f(w):",
+        "time_sec": 4.06
+      },
+      {
+        "task_id": "sample_28",
+        "status": "PASS",
+        "expected": "True",
+        "prediction": "True",
+        "time_sec": 0.23
+      },
+      {
+        "task_id": "sample_29",
+        "status": "FAIL",
+        "expected": "'123314'",
+        "prediction": "def f(text):",
+        "time_sec": 4.1
+      },
+      {
+        "task_id": "sample_30",
+        "status": "PASS",
+        "expected": "['a', 'b', 'c']",
+        "prediction": "['a', 'b', 'c']",
+        "time_sec": 0.55
+      },
+      {
+        "task_id": "sample_31",
+        "status": "FAIL",
+        "expected": "8",
+        "prediction": "42",
+        "time_sec": 0.72
+      },
+      {
+        "task_id": "sample_32",
+        "status": "FAIL",
+        "expected": "'*ume;*vo'",
+        "prediction": "['*o', '*u', '*v', '*e']",
+        "time_sec": 1.49
+      },
+      {
+        "task_id": "sample_33",
+        "status": "FAIL",
+        "expected": "'{5:[5,5],2:[5,2,2],7:[5,2,7]}'",
+        "prediction": "{'5': [5], '2': [2, 7, 2], '3': [3]}",
+        "time_sec": 6.31
+      },
+      {
+        "task_id": "sample_34",
+        "status": "FAIL",
+        "expected": "[2, 7, 7, 6, 8, 4, 2, 5, 21]",
+        "prediction": "[1, 2, 6, 8, 4, 2, 5, 21]",
+        "time_sec": 0.99
+      },
+      {
+        "task_id": "sample_35",
+        "status": "FAIL",
+        "expected": "[]",
+        "prediction": "[4, 4, 4, 4, -1]",
+        "time_sec": 1.43
+      },
+      {
+        "task_id": "sample_36",
+        "status": "PASS",
+        "expected": "'ha'",
+        "prediction": "'ha'",
+        "time_sec": 0.84
+      },
+      {
+        "task_id": "sample_37",
+        "status": "FAIL",
+        "expected": "['123', '23', '3']",
+        "prediction": "['1', '12', '123']",
+        "time_sec": 0.47
+      },
+      {
+        "task_id": "sample_38",
+        "status": "FAIL",
+        "expected": "'1Oe-ErrBzz-Bmm'",
+        "prediction": "1OEerrBzzBMM",
+        "time_sec": 0.45
+      },
+      {
+        "task_id": "sample_39",
+        "status": "PASS",
+        "expected": "0",
+        "prediction": "0",
+        "time_sec": 0.2
+      },
+      {
+        "task_id": "sample_40",
+        "status": "FAIL",
+        "expected": "'the cow goes moo#'",
+        "prediction": "def f(text):",
+        "time_sec": 5.71
+      },
+      {
+        "task_id": "sample_41",
+        "status": "FAIL",
+        "expected": "[58, 92, 21]",
+        "prediction": "[58, 21, 92]",
+        "time_sec": 0.95
+      },
+      {
+        "task_id": "sample_42",
+        "status": "PASS",
+        "expected": "[]",
+        "prediction": "[]",
+        "time_sec": 7.22
+      },
+      {
+        "task_id": "sample_43",
+        "status": "PASS",
+        "expected": "-1",
+        "prediction": "-1",
+        "time_sec": 0.69
+      },
+      {
+        "task_id": "sample_44",
+        "status": "FAIL",
+        "expected": "'*+++n+z+o+h'",
+        "prediction": "'nzoh'",
+        "time_sec": 4.83
+      },
+      {
+        "task_id": "sample_45",
+        "status": "FAIL",
+        "expected": "2",
+        "prediction": "1",
+        "time_sec": 0.21
+      },
+      {
+        "task_id": "sample_46",
+        "status": "PASS",
+        "expected": "'manylettersasvszhelloman'",
+        "prediction": "'manylettersasvszhelloman'",
+        "time_sec": 0.69
+      },
+      {
+        "task_id": "sample_47",
+        "status": "FAIL",
+        "expected": "False",
+        "prediction": "True",
+        "time_sec": 0.66
+      },
+      {
+        "task_id": "sample_48",
+        "status": "FAIL",
+        "expected": "''",
+        "prediction": "def f(names):",
+        "time_sec": 3.31
+      },
+      {
+        "task_id": "sample_49",
+        "status": "PASS",
+        "expected": "'816'",
+        "prediction": "'816'",
+        "time_sec": 0.39
+      }
+    ]
+  },
+  "recurrent": {
+    "mode": "Recurrent [16:2:0.08,17:2:0.08,18:2:0.08,19:2:0.08,20:2:0.08,21:2:0.08,22:2:0.08,23:2:0.08,24:2:0.08,25:2:0.08,26:2:0.08,27:2:0.08,28:2:0.08] + LoRA (lora_middle_all_16_28_v2.bin)",
+    "total": 50,
+    "passed": 16,
+    "pass_rate_pct": 32.0,
+    "results": [
+      {
+        "task_id": "sample_0",
+        "status": "FAIL",
+        "expected": "[(4, 1), (4, 1), (4, 1), (4, 1), (2, 3), (2, 3)]",
+        "prediction": "[(3, 1), (2, 3)]",
+        "time_sec": 0.46
+      },
+      {
+        "task_id": "sample_1",
+        "status": "FAIL",
+        "expected": "{1: None, 2: None}",
+        "prediction": "{1: None}",
+        "time_sec": 0.36
+      },
+      {
+        "task_id": "sample_2",
+        "status": "PASS",
+        "expected": "'hbtofdeiequ'",
+        "prediction": "'hbtofdeiequ'",
+        "time_sec": 3.25
+      },
+      {
+        "task_id": "sample_3",
+        "status": "PASS",
+        "expected": "'bcksrutq'",
+        "prediction": "'bcksrutq'",
+        "time_sec": 0.31
+      },
+      {
+        "task_id": "sample_4",
+        "status": "FAIL",
+        "expected": "'           '",
+        "prediction": "'    '",
+        "time_sec": 0.72
+      },
+      {
+        "task_id": "sample_5",
+        "status": "FAIL",
+        "expected": "(0, 'xxxxxxxxxxxxxxxxxx')",
+        "prediction": "(4, 'DSUWeqExTQdCMGpqur')",
+        "time_sec": 0.51
+      },
+      {
+        "task_id": "sample_6",
+        "status": "FAIL",
+        "expected": "[('74', 31)]",
+        "prediction": "[('11', 52), ('4', 52), ('74', 31)]",
+        "time_sec": 0.6
+      },
+      {
+        "task_id": "sample_7",
+        "status": "PASS",
+        "expected": "[]",
+        "prediction": "[]",
+        "time_sec": 0.82
+      },
+      {
+        "task_id": "sample_8",
+        "status": "PASS",
+        "expected": "'UppEr'",
+        "prediction": "'UppEr'",
+        "time_sec": 0.77
+      },
+      {
+        "task_id": "sample_9",
+        "status": "FAIL",
+        "expected": "False",
+        "prediction": "True",
+        "time_sec": 0.23
+      },
+      {
+        "task_id": "sample_10",
+        "status": "PASS",
+        "expected": "''",
+        "prediction": "''",
+        "time_sec": 0.33
+      },
+      {
+        "task_id": "sample_11",
+        "status": "PASS",
+        "expected": "{'foo': ['bar']}",
+        "prediction": "{'foo': ['bar']}",
+        "time_sec": 0.87
+      },
+      {
+        "task_id": "sample_12",
+        "status": "PASS",
+        "expected": "'If you want to live a happy life! Daniel'",
+        "prediction": "'If you want to live a happy life! Daniel'",
+        "time_sec": 0.71
+      },
+      {
+        "task_id": "sample_13",
+        "status": "FAIL",
+        "expected": "2",
+        "prediction": "3",
+        "time_sec": 0.26
+      },
+      {
+        "task_id": "sample_14",
+        "status": "FAIL",
+        "expected": "'POO'",
+        "prediction": "def f(s):",
+        "time_sec": 3.09
+      },
+      {
+        "task_id": "sample_15",
+        "status": "PASS",
+        "expected": "'ZN KGD JW LNT'",
+        "prediction": "'ZN KGD JW LNT'",
+        "time_sec": 0.43
+      },
+      {
+        "task_id": "sample_16",
+        "status": "PASS",
+        "expected": "'zejrohaj'",
+        "prediction": "'zejrohaj'",
+        "time_sec": 0.31
+      },
+      {
+        "task_id": "sample_17",
+        "status": "FAIL",
+        "expected": "9",
+        "prediction": "def f(text):",
+        "time_sec": 2.96
+      },
+      {
+        "task_id": "sample_18",
+        "status": "PASS",
+        "expected": "[3, 5, 4, 3, 2, 1, 0]",
+        "prediction": "[3, 5, 4, 3, 2, 1, 0]",
+        "time_sec": 0.83
+      },
+      {
+        "task_id": "sample_19",
+        "status": "FAIL",
+        "expected": "''",
+        "prediction": "f(\"\", \"sdasdnakjsda80\")",
+        "time_sec": 2.82
+      },
+      {
+        "task_id": "sample_20",
+        "status": "FAIL",
+        "expected": "',saw'",
+        "prediction": "'was,'",
+        "time_sec": 0.38
+      },
+      {
+        "task_id": "sample_21",
+        "status": "FAIL",
+        "expected": "[1, 1, 2, 2, 2]",
+        "prediction": "[1, 1, 2, 2, 2, 2]",
+        "time_sec": 0.7
+      },
+      {
+        "task_id": "sample_22",
+        "status": "FAIL",
+        "expected": "[0]",
+        "prediction": "42",
+        "time_sec": 0.26
+      },
+      {
+        "task_id": "sample_23",
+        "status": "FAIL",
+        "expected": "'new-medium-performing-application - XQuery 2.'",
+        "prediction": "'new-medium-performing-application - XQuery 2.2'",
+        "time_sec": 0.88
+      },
+      {
+        "task_id": "sample_24",
+        "status": "PASS",
+        "expected": "[45, 3, 61, 39, 27, 47]",
+        "prediction": "[45, 3, 61, 39, 27, 47]",
+        "time_sec": 0.8
+      },
+      {
+        "task_id": "sample_25",
+        "status": "FAIL",
+        "expected": "{'l': 1, 't': 2}",
+        "prediction": "{'l': 1, 't': 2, 'x:': 3}",
+        "time_sec": 1.14
+      },
+      {
+        "task_id": "sample_26",
+        "status": "FAIL",
+        "expected": "'error'",
+        "prediction": "42",
+        "time_sec": 3.91
+      },
+      {
+        "task_id": "sample_27",
+        "status": "FAIL",
+        "expected": "False",
+        "prediction": "def f(w):",
+        "time_sec": 2.96
+      },
+      {
+        "task_id": "sample_28",
+        "status": "FAIL",
+        "expected": "True",
+        "prediction": "False",
+        "time_sec": 0.32
+      },
+      {
+        "task_id": "sample_29",
+        "status": "FAIL",
+        "expected": "'123314'",
+        "prediction": "def f(text):",
+        "time_sec": 3.77
+      },
+      {
+        "task_id": "sample_30",
+        "status": "PASS",
+        "expected": "['a', 'b', 'c']",
+        "prediction": "['a', 'b', 'c']",
+        "time_sec": 0.57
+      },
+      {
+        "task_id": "sample_31",
+        "status": "FAIL",
+        "expected": "8",
+        "prediction": "42",
+        "time_sec": 0.43
+      },
+      {
+        "task_id": "sample_32",
+        "status": "FAIL",
+        "expected": "'*ume;*vo'",
+        "prediction": "['*o', '*u', '*v', '*e']",
+        "time_sec": 0.65
+      },
+      {
+        "task_id": "sample_33",
+        "status": "FAIL",
+        "expected": "'{5:[5,5],2:[5,2,2],7:[5,2,7]}'",
+        "prediction": "{'5': [5], '2': [2, 2], '3': [3]}",
+        "time_sec": 3.37
+      },
+      {
+        "task_id": "sample_34",
+        "status": "FAIL",
+        "expected": "[2, 7, 7, 6, 8, 4, 2, 5, 21]",
+        "prediction": "[1, 2, 6, 8, 4, 2, 5, 21]",
+        "time_sec": 1.07
+      },
+      {
+        "task_id": "sample_35",
+        "status": "FAIL",
+        "expected": "[]",
+        "prediction": "[4, 7, 4, 7, -1]",
+        "time_sec": 0.53
+      },
+      {
+        "task_id": "sample_36",
+        "status": "PASS",
+        "expected": "'ha'",
+        "prediction": "'ha'",
+        "time_sec": 0.32
+      },
+      {
+        "task_id": "sample_37",
+        "status": "FAIL",
+        "expected": "['123', '23', '3']",
+        "prediction": "['1', '12', '123']",
+        "time_sec": 0.5
+      },
+      {
+        "task_id": "sample_38",
+        "status": "FAIL",
+        "expected": "'1Oe-ErrBzz-Bmm'",
+        "prediction": "'1OEERRBZZBMM'",
+        "time_sec": 0.61
+      },
+      {
+        "task_id": "sample_39",
+        "status": "PASS",
+        "expected": "0",
+        "prediction": "0",
+        "time_sec": 0.23
+      },
+      {
+        "task_id": "sample_40",
+        "status": "FAIL",
+        "expected": "'the cow goes moo#'",
+        "prediction": "def f(text):",
+        "time_sec": 2.59
+      },
+      {
+        "task_id": "sample_41",
+        "status": "FAIL",
+        "expected": "[58, 92, 21]",
+        "prediction": "[58, 21, 92]",
+        "time_sec": 0.9
+      },
+      {
+        "task_id": "sample_42",
+        "status": "FAIL",
+        "expected": "[]",
+        "prediction": "def f(nums):",
+        "time_sec": 2.81
+      },
+      {
+        "task_id": "sample_43",
+        "status": "PASS",
+        "expected": "-1",
+        "prediction": "-1",
+        "time_sec": 0.28
+      },
+      {
+        "task_id": "sample_44",
+        "status": "FAIL",
+        "expected": "'*+++n+z+o+h'",
+        "prediction": "'nzoh'",
+        "time_sec": 3.11
+      },
+      {
+        "task_id": "sample_45",
+        "status": "FAIL",
+        "expected": "2",
+        "prediction": "1",
+        "time_sec": 0.51
+      },
+      {
+        "task_id": "sample_46",
+        "status": "PASS",
+        "expected": "'manylettersasvszhelloman'",
+        "prediction": "'manylettersasvszhelloman'",
+        "time_sec": 0.79
+      },
+      {
+        "task_id": "sample_47",
+        "status": "FAIL",
+        "expected": "False",
+        "prediction": "True",
+        "time_sec": 0.42
+      },
+      {
+        "task_id": "sample_48",
+        "status": "FAIL",
+        "expected": "''",
+        "prediction": "def f(names):",
+        "time_sec": 2.59
+      },
+      {
+        "task_id": "sample_49",
+        "status": "FAIL",
+        "expected": "'816'",
+        "prediction": "0",
+        "time_sec": 0.26
+      }
+    ]
+  },
+  "comparison": {
+    "gained_tasks": [
+      "sample_2",
+      "sample_12",
+      "sample_18"
+    ],
+    "lost_tasks": [
+      "sample_19",
+      "sample_25",
+      "sample_28",
+      "sample_42",
+      "sample_49"
+    ],
+    "net_gain": -2
+  }
+}

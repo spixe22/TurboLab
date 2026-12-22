@@ -1,0 +1,746 @@
+{
+  "vanilla": {
+    "mode": "Vanilla Baseline",
+    "total": 60,
+    "passed": 24,
+    "pass_rate_pct": 40.0,
+    "results": [
+      {
+        "task_id": "BigCodeBench/0",
+        "status": "PASS",
+        "time_sec": 3.59,
+        "completion": "import itertools\nfrom random import shuffle\n\nimport itertools\nfrom random import shuffle\n\ndef task_f..."
+      },
+      {
+        "task_id": "BigCodeBench/1",
+        "status": "PASS",
+        "time_sec": 1.52,
+        "completion": "import collections\nimport random\nimport string\n\nimport collections\nimport random\nimport string\n\ndef ..."
+      },
+      {
+        "task_id": "BigCodeBench/2",
+        "status": "PASS",
+        "time_sec": 4.45,
+        "completion": "import random\nimport statistics\n\nimport random\nimport statistics\n\ndef task_func(LETTERS):\n    \"\"\"\n  ..."
+      },
+      {
+        "task_id": "BigCodeBench/3",
+        "status": "PASS",
+        "time_sec": 5.13,
+        "completion": "import random\nimport numpy as np\n\nimport random\nimport numpy as np\n\ndef task_func(LETTERS):\n    \"\"\"\n..."
+      },
+      {
+        "task_id": "BigCodeBench/4",
+        "status": "PASS",
+        "time_sec": 4.32,
+        "completion": "from collections import Counter\nimport itertools\n\nfrom collections import Counter\nimport itertools\n\n..."
+      },
+      {
+        "task_id": "BigCodeBench/5",
+        "status": "FAIL",
+        "time_sec": 8.13,
+        "completion": "import random\nimport math\n\nimport random\nimport math\n\ndef task_func(LETTERS=[chr(i) for i in range(9..."
+      },
+      {
+        "task_id": "BigCodeBench/6",
+        "status": "FAIL",
+        "time_sec": 4.72,
+        "completion": "import os\nimport re\n\nimport os\nimport re\n\ndef task_func(pattern, log_dir='/var/log/'):\n    \"\"\"\n    F..."
+      },
+      {
+        "task_id": "BigCodeBench/7",
+        "status": "PASS",
+        "time_sec": 4.9,
+        "completion": "import csv\nimport collections\nimport operator\n\nimport csv\nimport collections\nimport operator\n\ndef ta..."
+      },
+      {
+        "task_id": "BigCodeBench/8",
+        "status": "PASS",
+        "time_sec": 4.11,
+        "completion": "from collections import Counter\nimport itertools\nfrom random import randint\n\nfrom collections import..."
+      },
+      {
+        "task_id": "BigCodeBench/10",
+        "status": "FAIL",
+        "time_sec": 7.53,
+        "completion": "import numpy as np\nimport itertools\nimport random\nimport statistics\n\nimport numpy as np\nimport itert..."
+      },
+      {
+        "task_id": "BigCodeBench/11",
+        "status": "PASS",
+        "time_sec": 6.98,
+        "completion": "import numpy as np\nimport itertools\nimport random\n\nimport numpy as np\nimport itertools\nimport random..."
+      },
+      {
+        "task_id": "BigCodeBench/12",
+        "status": "FAIL",
+        "time_sec": 8.01,
+        "completion": "import subprocess\nimport os\nimport json\nfrom datetime import datetime\n\nimport subprocess\nimport os\ni..."
+      },
+      {
+        "task_id": "BigCodeBench/13",
+        "status": "FAIL",
+        "time_sec": 7.92,
+        "completion": "import subprocess\nimport ftplib\nimport os\n\nimport subprocess\nimport ftplib\nimport os\n\ndef task_func(..."
+      },
+      {
+        "task_id": "BigCodeBench/14",
+        "status": "FAIL",
+        "time_sec": 6.36,
+        "completion": "import configparser\nimport os\nimport shutil\n\nimport configparser\nimport os\nimport shutil\n\ndef task_f..."
+      },
+      {
+        "task_id": "BigCodeBench/15",
+        "status": "FAIL",
+        "time_sec": 8.77,
+        "completion": "import subprocess\nimport csv\nimport os\n\nimport subprocess\nimport csv\nimport os\n\ndef task_func(comman..."
+      },
+      {
+        "task_id": "BigCodeBench/16",
+        "status": "FAIL",
+        "time_sec": 8.27,
+        "completion": "import os\nimport glob\nimport subprocess\n\nimport os\nimport glob\nimport subprocess\n\ndef task_func(dire..."
+      },
+      {
+        "task_id": "BigCodeBench/17",
+        "status": "FAIL",
+        "time_sec": 2.76,
+        "completion": "import subprocess\nimport psutil\nimport time\n\nimport subprocess\nimport psutil\nimport time\n\ndef task_f..."
+      },
+      {
+        "task_id": "BigCodeBench/18",
+        "status": "FAIL",
+        "time_sec": 7.29,
+        "completion": "import subprocess\nimport csv\nimport glob\nimport random\nimport os\n\nimport subprocess\nimport csv\nimpor..."
+      },
+      {
+        "task_id": "BigCodeBench/19",
+        "status": "PASS",
+        "time_sec": 4.7,
+        "completion": "import os\nimport glob\nimport zipfile\n\nimport os\nimport glob\nimport zipfile\n\ndef task_func(directory)..."
+      },
+      {
+        "task_id": "BigCodeBench/21",
+        "status": "PASS",
+        "time_sec": 6.03,
+        "completion": "import psutil\nimport platform\n\nimport psutil\nimport platform\n\ndef task_func():\n    \"\"\"\n    Obtain sy..."
+      },
+      {
+        "task_id": "BigCodeBench/22",
+        "status": "PASS",
+        "time_sec": 5.74,
+        "completion": "import collections\nfrom itertools import zip_longest\nfrom random import choices\n\nimport collections\n..."
+      },
+      {
+        "task_id": "BigCodeBench/23",
+        "status": "PASS",
+        "time_sec": 2.14,
+        "completion": "import numpy as np\nfrom itertools import zip_longest\n\nimport numpy as np\nfrom itertools import zip_l..."
+      },
+      {
+        "task_id": "BigCodeBench/24",
+        "status": "PASS",
+        "time_sec": 1.88,
+        "completion": "import base64\nimport hashlib\nimport os\n\nimport base64\nimport hashlib\nimport os\n\ndef task_func(passwo..."
+      },
+      {
+        "task_id": "BigCodeBench/25",
+        "status": "PASS",
+        "time_sec": 3.62,
+        "completion": "import base64\nimport json\nimport zlib\n\nimport base64\nimport json\nimport zlib\n\ndef task_func(data_dic..."
+      },
+      {
+        "task_id": "BigCodeBench/26",
+        "status": "FAIL",
+        "time_sec": 4.84,
+        "completion": "import base64\nfrom cryptography.fernet import Fernet\n\nimport base64\nfrom cryptography.fernet import ..."
+      },
+      {
+        "task_id": "BigCodeBench/27",
+        "status": "PASS",
+        "time_sec": 4.78,
+        "completion": "import json\nimport base64\nfrom datetime import datetime\n\nimport json\nimport base64\nfrom datetime imp..."
+      },
+      {
+        "task_id": "BigCodeBench/28",
+        "status": "PASS",
+        "time_sec": 4.1,
+        "completion": "import requests\nimport json\nimport base64\n\nimport requests\nimport json\nimport base64\n\ndef task_func(..."
+      },
+      {
+        "task_id": "BigCodeBench/30",
+        "status": "FAIL",
+        "time_sec": 8.19,
+        "completion": "import json\nimport os\nimport re\n\nimport json\nimport os\nimport re\n\ndef task_func(\n    file_path,\n    ..."
+      },
+      {
+        "task_id": "BigCodeBench/32",
+        "status": "FAIL",
+        "time_sec": 2.79,
+        "completion": "import requests\nfrom bs4 import BeautifulSoup\n\nimport requests\nfrom bs4 import BeautifulSoup\n\ndef ta..."
+      },
+      {
+        "task_id": "BigCodeBench/33",
+        "status": "PASS",
+        "time_sec": 1.5,
+        "completion": "import numpy as np\nfrom functools import reduce\n\nimport numpy as np\nfrom functools import reduce\n\nde..."
+      },
+      {
+        "task_id": "BigCodeBench/36",
+        "status": "FAIL",
+        "time_sec": 7.9,
+        "completion": "import numpy as np\nfrom scipy import stats\nimport matplotlib.pyplot as plt\n\nTARGET_VALUES = np.array..."
+      },
+      {
+        "task_id": "BigCodeBench/39",
+        "status": "FAIL",
+        "time_sec": 8.11,
+        "completion": "import numpy as np\nfrom scipy.stats import ttest_1samp\nimport matplotlib.pyplot as plt\n\n# Constants\n..."
+      },
+      {
+        "task_id": "BigCodeBench/41",
+        "status": "FAIL",
+        "time_sec": 5.08,
+        "completion": "import pandas as pd\nimport matplotlib.pyplot as plt\nfrom scipy.stats import skew\n\nimport pandas as p..."
+      },
+      {
+        "task_id": "BigCodeBench/46",
+        "status": "FAIL",
+        "time_sec": 5.94,
+        "completion": "from scipy.stats import zscore\nimport matplotlib.pyplot as plt\n\nfrom scipy.stats import zscore\nimpor..."
+      },
+      {
+        "task_id": "BigCodeBench/48",
+        "status": "FAIL",
+        "time_sec": 6.02,
+        "completion": "import time\nfrom datetime import datetime\nimport random\nimport matplotlib.pyplot as plt\n\n# Constants..."
+      },
+      {
+        "task_id": "BigCodeBench/49",
+        "status": "FAIL",
+        "time_sec": 6.93,
+        "completion": "from datetime import datetime\nimport pandas as pd\nimport matplotlib.pyplot as plt\n\n# Constants\nDATE_..."
+      },
+      {
+        "task_id": "BigCodeBench/52",
+        "status": "PASS",
+        "time_sec": 4.11,
+        "completion": "import pandas as pd\nimport regex as re\n\n# Constants\nSTOPWORDS = [\"a\", \"an\", \"the\", \"in\", \"is\", \"are\"..."
+      },
+      {
+        "task_id": "BigCodeBench/55",
+        "status": "FAIL",
+        "time_sec": 3.31,
+        "completion": "import re\nimport pandas as pd\n\nSTOPWORDS = [\"Those\", \"are\", \"the\", \"words\", \"to\", \"ignore\"]\n\nimport ..."
+      },
+      {
+        "task_id": "BigCodeBench/56",
+        "status": "PASS",
+        "time_sec": 4.14,
+        "completion": "import pandas as pd\nimport regex as re\n\nimport pandas as pd\nimport regex as re\n\ndef task_func(text):..."
+      },
+      {
+        "task_id": "BigCodeBench/58",
+        "status": "FAIL",
+        "time_sec": 5.45,
+        "completion": "import numpy as np\nfrom scipy import stats\nimport matplotlib.pyplot as plt\n\nimport numpy as np\nfrom ..."
+      },
+      {
+        "task_id": "BigCodeBench/60",
+        "status": "PASS",
+        "time_sec": 3.46,
+        "completion": "import json\nimport pandas as pd\n\nimport json\nimport pandas as pd\n\n\ndef task_func(result, csv_file_pa..."
+      },
+      {
+        "task_id": "BigCodeBench/61",
+        "status": "FAIL",
+        "time_sec": 8.05,
+        "completion": "import numpy as np\nimport matplotlib.pyplot as plt\nfrom datetime import datetime\n\n# Constants\nPLOT_T..."
+      },
+      {
+        "task_id": "BigCodeBench/63",
+        "status": "FAIL",
+        "time_sec": 5.01,
+        "completion": "import pandas as pd\nimport matplotlib.pyplot as plt\n\nimport pandas as pd\nimport matplotlib.pyplot as..."
+      },
+      {
+        "task_id": "BigCodeBench/65",
+        "status": "FAIL",
+        "time_sec": 7.84,
+        "completion": "import pandas as pd\nimport matplotlib.pyplot as plt\n\nCOLUMNS = ['col1', 'col2', 'col3']\n\nimport pand..."
+      },
+      {
+        "task_id": "BigCodeBench/67",
+        "status": "PASS",
+        "time_sec": 3.98,
+        "completion": "import pandas as pd\nimport re\nimport os\n\nimport pandas as pd\nimport re\nimport os\n\ndef task_func(dir_..."
+      },
+      {
+        "task_id": "BigCodeBench/69",
+        "status": "FAIL",
+        "time_sec": 6.18,
+        "completion": "import random\nimport matplotlib.pyplot as plt\n\n# Constants\nSALARY_RANGE = (20000, 100000)\n\nimport ra..."
+      },
+      {
+        "task_id": "BigCodeBench/70",
+        "status": "FAIL",
+        "time_sec": 7.94,
+        "completion": "import pandas as pd\nimport json\nimport numpy as np\n\n# Constants\nCOLUMNS = ['email', 'list']\n\nimport ..."
+      },
+      {
+        "task_id": "BigCodeBench/72",
+        "status": "FAIL",
+        "time_sec": 6.55,
+        "completion": "import pandas as pd\nimport os\nimport numpy as np\nimport ast\n\nimport pandas as pd\nimport os\nimport nu..."
+      },
+      {
+        "task_id": "BigCodeBench/73",
+        "status": "FAIL",
+        "time_sec": 7.21,
+        "completion": "import pandas as pd\nimport sqlite3\nimport numpy as np\nimport matplotlib.pyplot as plt\nimport ast\n\nim..."
+      },
+      {
+        "task_id": "BigCodeBench/74",
+        "status": "FAIL",
+        "time_sec": 5.21,
+        "completion": "import socket\nimport requests\n\nimport socket\nimport requests\n\ndef task_func(host):\n    \"\"\"\n    This ..."
+      },
+      {
+        "task_id": "BigCodeBench/84",
+        "status": "FAIL",
+        "time_sec": 7.2,
+        "completion": "import numpy as np\nimport pandas as pd\n\nimport numpy as np\nimport pandas as pd\n\ndef task_func(produc..."
+      },
+      {
+        "task_id": "BigCodeBench/85",
+        "status": "FAIL",
+        "time_sec": 8.4,
+        "completion": "import numpy as np\nimport pandas as pd\nfrom datetime import timedelta\n\nimport numpy as np\nimport pan..."
+      },
+      {
+        "task_id": "BigCodeBench/86",
+        "status": "FAIL",
+        "time_sec": 5.12,
+        "completion": "import numpy as np\nimport pandas as pd\n\nimport numpy as np\nimport pandas as pd\nimport matplotlib.pyp..."
+      },
+      {
+        "task_id": "BigCodeBench/87",
+        "status": "PASS",
+        "time_sec": 6.08,
+        "completion": "import pandas as pd\nfrom random import choices, seed\n\nimport pandas as pd\nfrom random import choices..."
+      },
+      {
+        "task_id": "BigCodeBench/88",
+        "status": "FAIL",
+        "time_sec": 6.98,
+        "completion": "import numpy as np\nimport pandas as pd\nfrom datetime import datetime, timedelta\n\nimport numpy as np\n..."
+      },
+      {
+        "task_id": "BigCodeBench/90",
+        "status": "FAIL",
+        "time_sec": 7.97,
+        "completion": "import numpy as np\nimport math\n\nimport numpy as np\nimport math\n\ndef task_func(data, target, k):\n    ..."
+      },
+      {
+        "task_id": "BigCodeBench/91",
+        "status": "FAIL",
+        "time_sec": 5.77,
+        "completion": "from scipy.stats import linregress\nimport matplotlib.pyplot as plt\n\nfrom scipy.stats import linregre..."
+      },
+      {
+        "task_id": "BigCodeBench/94",
+        "status": "FAIL",
+        "time_sec": 7.84,
+        "completion": "import numpy as np\nfrom scipy.stats import norm\nimport matplotlib.pyplot as plt\n\nimport numpy as np\n..."
+      },
+      {
+        "task_id": "BigCodeBench/95",
+        "status": "PASS",
+        "time_sec": 4.77,
+        "completion": "import pandas as pd\nfrom random import randint, uniform, seed\n\nimport pandas as pd\nfrom random impor..."
+      },
+      {
+        "task_id": "BigCodeBench/96",
+        "status": "PASS",
+        "time_sec": 5.53,
+        "completion": "import csv\nfrom collections import Counter\nimport operator\n\nimport csv\nfrom collections import Count..."
+      }
+    ]
+  },
+  "recurrent": {
+    "mode": "Recurrent [off] + LoRA (lora_block_20_35_v4.bin) {'LLAMA_LOOP_BLOCK': '20-35:2'}",
+    "total": 60,
+    "passed": 26,
+    "pass_rate_pct": 43.333333333333336,
+    "results": [
+      {
+        "task_id": "BigCodeBench/0",
+        "status": "PASS",
+        "time_sec": 4.71,
+        "completion": "import itertools\nfrom random import shuffle\n\nimport itertools\nfrom random import shuffle\n\ndef task_f..."
+      },
+      {
+        "task_id": "BigCodeBench/1",
+        "status": "PASS",
+        "time_sec": 1.92,
+        "completion": "import collections\nimport random\nimport string\n\nimport collections\nimport random\nimport string\n\ndef ..."
+      },
+      {
+        "task_id": "BigCodeBench/2",
+        "status": "PASS",
+        "time_sec": 5.84,
+        "completion": "import random\nimport statistics\n\nimport random\nimport statistics\n\ndef task_func(LETTERS):\n    \"\"\"\n  ..."
+      },
+      {
+        "task_id": "BigCodeBench/3",
+        "status": "PASS",
+        "time_sec": 6.71,
+        "completion": "import random\nimport numpy as np\n\nimport random\nimport numpy as np\n\ndef task_func(LETTERS):\n    \"\"\"\n..."
+      },
+      {
+        "task_id": "BigCodeBench/4",
+        "status": "PASS",
+        "time_sec": 5.66,
+        "completion": "from collections import Counter\nimport itertools\n\nfrom collections import Counter\nimport itertools\n\n..."
+      },
+      {
+        "task_id": "BigCodeBench/5",
+        "status": "FAIL",
+        "time_sec": 10.63,
+        "completion": "import random\nimport math\n\nimport random\nimport math\n\ndef task_func(LETTERS=[chr(i) for i in range(9..."
+      },
+      {
+        "task_id": "BigCodeBench/6",
+        "status": "FAIL",
+        "time_sec": 6.26,
+        "completion": "import os\nimport re\n\nimport os\nimport re\n\ndef task_func(pattern, log_dir='/var/log/'):\n    \"\"\"\n    F..."
+      },
+      {
+        "task_id": "BigCodeBench/7",
+        "status": "PASS",
+        "time_sec": 5.97,
+        "completion": "import csv\nimport collections\nimport operator\n\nimport csv\nimport collections\nimport operator\n\ndef ta..."
+      },
+      {
+        "task_id": "BigCodeBench/8",
+        "status": "PASS",
+        "time_sec": 5.24,
+        "completion": "from collections import Counter\nimport itertools\nfrom random import randint\n\nfrom collections import..."
+      },
+      {
+        "task_id": "BigCodeBench/10",
+        "status": "FAIL",
+        "time_sec": 9.84,
+        "completion": "import numpy as np\nimport itertools\nimport random\nimport statistics\n\nimport numpy as np\nimport itert..."
+      },
+      {
+        "task_id": "BigCodeBench/11",
+        "status": "PASS",
+        "time_sec": 8.53,
+        "completion": "import numpy as np\nimport itertools\nimport random\n\nimport numpy as np\nimport itertools\nimport random..."
+      },
+      {
+        "task_id": "BigCodeBench/12",
+        "status": "FAIL",
+        "time_sec": 10.2,
+        "completion": "import subprocess\nimport os\nimport json\nfrom datetime import datetime\n\nimport subprocess\nimport os\ni..."
+      },
+      {
+        "task_id": "BigCodeBench/13",
+        "status": "FAIL",
+        "time_sec": 10.21,
+        "completion": "import subprocess\nimport ftplib\nimport os\n\nimport subprocess\nimport ftplib\nimport os\n\ndef task_func(..."
+      },
+      {
+        "task_id": "BigCodeBench/14",
+        "status": "FAIL",
+        "time_sec": 8.14,
+        "completion": "import configparser\nimport os\nimport shutil\n\nimport configparser\nimport os\nimport shutil\n\ndef task_f..."
+      },
+      {
+        "task_id": "BigCodeBench/15",
+        "status": "FAIL",
+        "time_sec": 10.1,
+        "completion": "import subprocess\nimport csv\nimport os\n\nimport subprocess\nimport csv\nimport os\n\ndef task_func(comman..."
+      },
+      {
+        "task_id": "BigCodeBench/16",
+        "status": "FAIL",
+        "time_sec": 10.0,
+        "completion": "import os\nimport glob\nimport subprocess\n\nimport os\nimport glob\nimport subprocess\n\ndef task_func(dire..."
+      },
+      {
+        "task_id": "BigCodeBench/17",
+        "status": "FAIL",
+        "time_sec": 4.09,
+        "completion": "import subprocess\nimport psutil\nimport time\n\nimport subprocess\nimport psutil\nimport time\n\ndef task_f..."
+      },
+      {
+        "task_id": "BigCodeBench/18",
+        "status": "PASS",
+        "time_sec": 9.7,
+        "completion": "import subprocess\nimport csv\nimport glob\nimport random\nimport os\n\nimport subprocess\nimport csv\nimpor..."
+      },
+      {
+        "task_id": "BigCodeBench/19",
+        "status": "PASS",
+        "time_sec": 6.07,
+        "completion": "import os\nimport glob\nimport zipfile\n\nimport os\nimport glob\nimport zipfile\n\ndef task_func(directory)..."
+      },
+      {
+        "task_id": "BigCodeBench/21",
+        "status": "PASS",
+        "time_sec": 9.26,
+        "completion": "import psutil\nimport platform\n\nimport psutil\nimport platform\n\ndef task_func():\n    \"\"\"\n    Obtain sy..."
+      },
+      {
+        "task_id": "BigCodeBench/22",
+        "status": "PASS",
+        "time_sec": 8.93,
+        "completion": "import collections\nfrom itertools import zip_longest\nfrom random import choices\n\nimport collections\n..."
+      },
+      {
+        "task_id": "BigCodeBench/23",
+        "status": "PASS",
+        "time_sec": 8.08,
+        "completion": "import numpy as np\nfrom itertools import zip_longest\n\nimport numpy as np\nfrom itertools import zip_l..."
+      },
+      {
+        "task_id": "BigCodeBench/24",
+        "status": "PASS",
+        "time_sec": 2.49,
+        "completion": "import base64\nimport hashlib\nimport os\n\nimport base64\nimport hashlib\nimport os\n\ndef task_func(passwo..."
+      },
+      {
+        "task_id": "BigCodeBench/25",
+        "status": "PASS",
+        "time_sec": 4.93,
+        "completion": "import base64\nimport json\nimport zlib\n\nimport base64\nimport json\nimport zlib\n\ndef task_func(data_dic..."
+      },
+      {
+        "task_id": "BigCodeBench/26",
+        "status": "PASS",
+        "time_sec": 6.13,
+        "completion": "import base64\nfrom cryptography.fernet import Fernet\n\nimport base64\nfrom cryptography.fernet import ..."
+      },
+      {
+        "task_id": "BigCodeBench/27",
+        "status": "PASS",
+        "time_sec": 6.19,
+        "completion": "import json\nimport base64\nfrom datetime import datetime\n\nimport json\nimport base64\nfrom datetime imp..."
+      },
+      {
+        "task_id": "BigCodeBench/28",
+        "status": "PASS",
+        "time_sec": 5.32,
+        "completion": "import requests\nimport json\nimport base64\n\nimport requests\nimport json\nimport base64\n\ndef task_func(..."
+      },
+      {
+        "task_id": "BigCodeBench/30",
+        "status": "FAIL",
+        "time_sec": 11.01,
+        "completion": "import json\nimport os\nimport re\n\nimport json\nimport os\nimport re\n\ndef task_func(\n    file_path,\n    ..."
+      },
+      {
+        "task_id": "BigCodeBench/32",
+        "status": "FAIL",
+        "time_sec": 3.98,
+        "completion": "import requests\nfrom bs4 import BeautifulSoup\n\nimport requests\nfrom bs4 import BeautifulSoup\n\ndef ta..."
+      },
+      {
+        "task_id": "BigCodeBench/33",
+        "status": "PASS",
+        "time_sec": 1.88,
+        "completion": "import numpy as np\nfrom functools import reduce\n\nimport numpy as np\nfrom functools import reduce\n\nde..."
+      },
+      {
+        "task_id": "BigCodeBench/36",
+        "status": "FAIL",
+        "time_sec": 10.51,
+        "completion": "import numpy as np\nfrom scipy import stats\nimport matplotlib.pyplot as plt\n\nTARGET_VALUES = np.array..."
+      },
+      {
+        "task_id": "BigCodeBench/39",
+        "status": "FAIL",
+        "time_sec": 10.42,
+        "completion": "import numpy as np\nfrom scipy.stats import ttest_1samp\nimport matplotlib.pyplot as plt\n\n# Constants\n..."
+      },
+      {
+        "task_id": "BigCodeBench/41",
+        "status": "FAIL",
+        "time_sec": 6.67,
+        "completion": "import pandas as pd\nimport matplotlib.pyplot as plt\nfrom scipy.stats import skew\n\nimport pandas as p..."
+      },
+      {
+        "task_id": "BigCodeBench/46",
+        "status": "FAIL",
+        "time_sec": 7.73,
+        "completion": "from scipy.stats import zscore\nimport matplotlib.pyplot as plt\n\nfrom scipy.stats import zscore\nimpor..."
+      },
+      {
+        "task_id": "BigCodeBench/48",
+        "status": "FAIL",
+        "time_sec": 7.68,
+        "completion": "import time\nfrom datetime import datetime\nimport random\nimport matplotlib.pyplot as plt\n\n# Constants..."
+      },
+      {
+        "task_id": "BigCodeBench/49",
+        "status": "FAIL",
+        "time_sec": 8.91,
+        "completion": "from datetime import datetime\nimport pandas as pd\nimport matplotlib.pyplot as plt\n\n# Constants\nDATE_..."
+      },
+      {
+        "task_id": "BigCodeBench/52",
+        "status": "PASS",
+        "time_sec": 5.49,
+        "completion": "import pandas as pd\nimport regex as re\n\n# Constants\nSTOPWORDS = [\"a\", \"an\", \"the\", \"in\", \"is\", \"are\"..."
+      },
+      {
+        "task_id": "BigCodeBench/55",
+        "status": "FAIL",
+        "time_sec": 4.41,
+        "completion": "import re\nimport pandas as pd\n\nSTOPWORDS = [\"Those\", \"are\", \"the\", \"words\", \"to\", \"ignore\"]\n\nimport ..."
+      },
+      {
+        "task_id": "BigCodeBench/56",
+        "status": "PASS",
+        "time_sec": 5.62,
+        "completion": "import pandas as pd\nimport regex as re\n\nimport pandas as pd\nimport regex as re\n\ndef task_func(text):..."
+      },
+      {
+        "task_id": "BigCodeBench/58",
+        "status": "FAIL",
+        "time_sec": 7.4,
+        "completion": "import numpy as np\nfrom scipy import stats\nimport matplotlib.pyplot as plt\n\nimport numpy as np\nfrom ..."
+      },
+      {
+        "task_id": "BigCodeBench/60",
+        "status": "PASS",
+        "time_sec": 4.59,
+        "completion": "import json\nimport pandas as pd\n\nimport json\nimport pandas as pd\n\n\ndef task_func(result, csv_file_pa..."
+      },
+      {
+        "task_id": "BigCodeBench/61",
+        "status": "FAIL",
+        "time_sec": 10.46,
+        "completion": "import numpy as np\nimport matplotlib.pyplot as plt\nfrom datetime import datetime\n\n# Constants\nPLOT_T..."
+      },
+      {
+        "task_id": "BigCodeBench/63",
+        "status": "FAIL",
+        "time_sec": 6.69,
+        "completion": "import pandas as pd\nimport matplotlib.pyplot as plt\n\nimport pandas as pd\nimport matplotlib.pyplot as..."
+      },
+      {
+        "task_id": "BigCodeBench/65",
+        "status": "FAIL",
+        "time_sec": 10.57,
+        "completion": "import pandas as pd\nimport matplotlib.pyplot as plt\n\nCOLUMNS = ['col1', 'col2', 'col3']\n\nimport pand..."
+      },
+      {
+        "task_id": "BigCodeBench/67",
+        "status": "PASS",
+        "time_sec": 4.97,
+        "completion": "import pandas as pd\nimport re\nimport os\n\nimport pandas as pd\nimport re\nimport os\n\ndef task_func(dir_..."
+      },
+      {
+        "task_id": "BigCodeBench/69",
+        "status": "FAIL",
+        "time_sec": 7.91,
+        "completion": "import random\nimport matplotlib.pyplot as plt\n\n# Constants\nSALARY_RANGE = (20000, 100000)\n\nimport ra..."
+      },
+      {
+        "task_id": "BigCodeBench/70",
+        "status": "FAIL",
+        "time_sec": 10.3,
+        "completion": "import pandas as pd\nimport json\nimport numpy as np\n\n# Constants\nCOLUMNS = ['email', 'list']\n\nimport ..."
+      },
+      {
+        "task_id": "BigCodeBench/72",
+        "status": "FAIL",
+        "time_sec": 8.51,
+        "completion": "import pandas as pd\nimport os\nimport numpy as np\nimport ast\n\nimport pandas as pd\nimport os\nimport nu..."
+      },
+      {
+        "task_id": "BigCodeBench/73",
+        "status": "FAIL",
+        "time_sec": 8.44,
+        "completion": "import pandas as pd\nimport sqlite3\nimport numpy as np\nimport matplotlib.pyplot as plt\nimport ast\n\nim..."
+      },
+      {
+        "task_id": "BigCodeBench/74",
+        "status": "FAIL",
+        "time_sec": 6.84,
+        "completion": "import socket\nimport requests\n\nimport socket\nimport requests\n\ndef task_func(host):\n    \"\"\"\n    This ..."
+      },
+      {
+        "task_id": "BigCodeBench/84",
+        "status": "FAIL",
+        "time_sec": 10.51,
+        "completion": "import numpy as np\nimport pandas as pd\n\nimport numpy as np\nimport pandas as pd\n\ndef task_func(produc..."
+      },
+      {
+        "task_id": "BigCodeBench/85",
+        "status": "FAIL",
+        "time_sec": 10.59,
+        "completion": "import numpy as np\nimport pandas as pd\nfrom datetime import timedelta\n\nimport numpy as np\nimport pan..."
+      },
+      {
+        "task_id": "BigCodeBench/86",
+        "status": "FAIL",
+        "time_sec": 6.57,
+        "completion": "import numpy as np\nimport pandas as pd\n\nimport numpy as np\nimport pandas as pd\nimport matplotlib.pyp..."
+      },
+      {
+        "task_id": "BigCodeBench/87",
+        "status": "PASS",
+        "time_sec": 8.04,
+        "completion": "import pandas as pd\nfrom random import choices, seed\n\nimport pandas as pd\nfrom random import choices..."
+      },
+      {
+        "task_id": "BigCodeBench/88",
+        "status": "FAIL",
+        "time_sec": 8.9,
+        "completion": "import numpy as np\nimport pandas as pd\nfrom datetime import datetime, timedelta\n\nimport numpy as np\n..."
+      },
+      {
+        "task_id": "BigCodeBench/90",
+        "status": "FAIL",
+        "time_sec": 10.21,
+        "completion": "import numpy as np\nimport math\n\nimport numpy as np\nimport math\n\ndef task_func(data, target, k):\n    ..."
+      },
+      {
+        "task_id": "BigCodeBench/91",
+        "status": "FAIL",
+        "time_sec": 7.55,
+        "completion": "from scipy.stats import linregress\nimport matplotlib.pyplot as plt\n\nfrom scipy.stats import linregre..."
+      },
+      {
+        "task_id": "BigCodeBench/94",
+        "status": "FAIL",
+        "time_sec": 10.45,
+        "completion": "import numpy as np\nfrom scipy.stats import norm\nimport matplotlib.pyplot as plt\n\nimport numpy as np\n..."
+      },
+      {
+        "task_id": "BigCodeBench/95",
+        "status": "PASS",
+        "time_sec": 6.21,
+        "completion": "import pandas as pd\nfrom random import randint, uniform, seed\n\nimport pandas as pd\nfrom random impor..."
+      },
+      {
+        "task_id": "BigCodeBench/96",
+        "status": "PASS",
+        "time_sec": 7.01,
+        "completion": "import csv\nfrom collections import Counter\nimport operator\n\nimport csv\nfrom collections import Count..."
+      }
+    ]
+  },
+  "comparison": {
+    "gained_tasks": [
+      "BigCodeBench/18",
+      "BigCodeBench/26"
+    ],
+    "lost_tasks": [],
+    "net_gain": 2
+  }
+}
