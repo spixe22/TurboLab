@@ -76,6 +76,15 @@ When you load a 27B model onto a 16 GB GPU (like an RTX 5080 or RTX 4080), the w
 
 ---
 
+## Real-World Task Benchmarks (HumanEval + CRUXEval-O)
+
+![Real-World Task Quality on RTX 5080](assets/realworld-eval-rtx5080.png)
+
+> **200 execution-verified coding runs** on RTX 5080 (`Qwen3.8-27B`, post-merge `033c01468`): **96.0% HumanEval Pass@1 (24/25)** across all 4 modes, and **0 extra CRUXEval regressions** from D-LSA or SGF over `Q4_0`.
+> Full methodology, per-mode tables & reproduction script: [**`docs/REALWORLD_BENCHMARKS.md`**](docs/REALWORLD_BENCHMARKS.md) · Raw JSON: [`benchmarks/realworld_rtx5080_qwen38_27b.json`](benchmarks/realworld_rtx5080_qwen38_27b.json)
+
+---
+
 ## Which Mode Should I Use?
 
 ```mermaid
@@ -230,7 +239,7 @@ TurboLab also includes layerwise FFN looping, entropy-gated recurrence, and recu
 | :--- | :--- |
 | `llama.cpp/` | Git submodule -> [`spixe22/llama.cpp`](https://github.com/spixe22/llama.cpp) (`merge/turboquant-lsa-sgf`) |
 | `trainer/` | D-LSA mapper distillation, recurrent LoRA trainers, and coding eval scripts |
-| `benchmarks/` | Long-context SWE/Sphinx benchmark scripts and JSON results |
+| `benchmarks/` | Post-merge real-world evaluation runner (`run_realworld_eval.py`) and JSON reports |
 | `scripts/rtx5080_zen5/` | Ready-made build & launch scripts for RTX 5080 + Ryzen Zen 5 |
 | `assets/` | Infographics and demo GIFs used in documentation |
 | `docs/` & `plans/` | Correctness audits, tuning guides, hardware optimization notes, and roadmaps |
