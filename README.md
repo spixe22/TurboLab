@@ -5,7 +5,7 @@
 
 **Run big local LLMs (27B–35B+) at massive context lengths (64k–256k+) on a single consumer GPU (16 GB VRAM) — without running out of memory or losing speed.**
 
-![TurboLab Walkthrough](assets/turbolab-demo.gif)
+![TurboLab Trailer](assets/turbolab-trailer.gif)
 
 ---
 
