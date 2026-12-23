@@ -1,5 +1,8 @@
 # TurboLab
 
+> [!NOTE]
+> **Experimental Research Lab:** TurboLab is an open, hands-on research playground for testing extreme long-context LLM inference techniques on consumer GPUs (16 GB VRAM). Features range from **production-ready** (Hadamard + `q4_0` KV) to **verified research** (D-LSA at 128k) and **early experimental** (SGF fixed-memory KV).
+
 **Run big local LLMs (27B–35B+) at massive context lengths (64k–256k+) on a single consumer GPU (16 GB VRAM) — without running out of memory or losing speed.**
 
 ![TurboLab Walkthrough](assets/turbolab-demo.gif)
@@ -37,6 +40,21 @@ flowchart LR
 ![Measured Performance on RTX 5080](assets/rtx5080-benchmarks.png)
 
 > All numbers above were measured directly on an **NVIDIA GeForce RTX 5080 (16 GB)** running `Qwen3.8-27B-GSQ-RCO-IQ3_S.gguf` (10.95 GiB, `-ngl 99`, FlashAttention ON).
+
+| Experiment | Context | Baseline (Before) | TurboLab (After) | Maturity |
+| :--- | :---: | :--- | :--- | :---: |
+| **Hadamard + `q4_0` KV** | 2k–128k | `f16`: 19.0 GB VRAM (OOM @ 128k), `q4_0` no-rot MSE `0.0656` | **13.2 GB VRAM**, **4.2× lower outlier MSE** (`0.0156`), **−0.3% speed overhead** (`2589 / 64.0 t/s`) | Ready |
+| **D-LSA (`top_k=2048`)** | **128k** | StreamingLLM (1.6% KV): 123k-back copy PPL `7.47`, Top-1 `61.3%` | **PPL `1.22`**, **Top-1 `88.8%` (+27.5 pp)**, **KL −84.6%** (62.5× sparse) | Verified |
+| **SGF (`--sgf-orbital`)** | **31.3k** | Equal-memory sliding window (`167 MiB` KV): **0/3 (0%)** recall | **3/3 (100%)** passkey / 2-hop / multi-turn recall in **167 MiB** (40.8× compression) | Experimental |
+| **TurboQuant (`turbo3`/`turbo4`)** | 2k | `q4_0` (`4.5 b/v`) | `3.5 / 4.25 b/v`, currently **−71% to −79% prefill** on CUDA due to CPU WHT fallback | Research |
+
+---
+
+## Open Research & Roadmap
+
+- **CUDA `GGML_OP_TURBO_WHT` kernel:** eliminate the CPU graph split so `turbo3`/`turbo4` match `q4_0 + Hadamard` prefill speed on Blackwell/Ada GPUs.
+- **256k–1M token SGF scaling:** optimize Tier 2 Orbital disk paging and prefill throughput beyond 100k tokens.
+- **Universal D-LSA sidecar mappers:** train and benchmark projection sidecars across `Qwen3.8`, `Qwen4-MoE`, `Gemma4`, and `Granite`.
 
 ---
 
