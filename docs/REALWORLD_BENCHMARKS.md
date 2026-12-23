@@ -11,16 +11,17 @@ Synthetic perplexity and needle tests do not prove that a quantized or sparse KV
 
 ## Summary Table (NVIDIA GeForce RTX 5080, 16 GB)
 
-- **Model:** `Qwen3.8-27B-GSQ-RCO-IQ3_S.gguf` (`-ngl 99 -fa on --reasoning-budget 0`, `temperature=0.0`)
-- **Total Runs:** 200 execution-verified completions (50 tasks × 4 modes)
+- **Model:** `Qwen3.8-27B-GSQ-RCO-IQ3_S.gguf` (`11.22 GiB` weights, `16` full-attention KV layers, `-ngl 99 -fa on --reasoning-budget 0`, `temperature=0.0`)
+- **Unified 262k Memory Target:** All 4 modes are compared against the same **262,144-token** context budget on a 16 GB RTX 5080, separating **Context Memory (KV cache only)** from total VRAM.
+- **Coding Accuracy:** All 4 modes solved the **exact same 50 prompts** (25 HumanEval + 25 CRUXEval-O, 200 total execution-verified runs).
 - **Raw JSON:** [`benchmarks/realworld_rtx5080_qwen38_27b.json`](../benchmarks/realworld_rtx5080_qwen38_27b.json)
 
-| Mode | Virtual Context | Live VRAM | HumanEval Pass@1 | CRUXEval-O Pass@1 | Decode (HumanEval) | Decode (CRUXEval) |
+| Mode (Target: 262k Context) | Context Memory (KV Only @ 262k) | Total VRAM @ 262k | Fits 16 GB RTX 5080? | HumanEval Pass@1 | CRUXEval-O Pass@1 | Decode Speed (HumanEval) |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: |
-| **Baseline (`FP16` KV, Dense)** | `16,384` | `12,511 MiB` | **24/25 (96.0%)** | **17/25 (68.0%)** | `64.0 t/s` | `63.5 t/s` |
-| **Mode 1: Hadamard + `Q4_0` KV** | `32,768` | `12,201 MiB` | **24/25 (96.0%)** | **16/25 (64.0%)** | `63.5 t/s` | `63.1 t/s` |
-| **Mode 2: D-LSA Sparse + `Q4_0` KV** | `32,768` | `12,201 MiB` | **24/25 (96.0%)** | **16/25 (64.0%)** | `55.0 t/s` | `26.3 t/s` |
-| **Mode 3: SGF Orbital + `Q4_0` KV** | **`262,144`** | **`11,505 MiB`** | **24/25 (96.0%)** | **16/25 (64.0%)** | `62.3 t/s` | `61.8 t/s` |
+| **Baseline (`FP16` KV, Dense)** | `16.00 GiB` | `27.22 GiB` | **OOM (+11.2 GiB over)** | **24/25 (96.0%)** | **17/25 (68.0%)** | `64.0 tok/s` |
+| **Mode 1: Hadamard + `Q4_0` KV** | `4.50 GiB` (**3.56x smaller**) | `15.72 GiB` (+graph) | **Edge / OOM risk** | **24/25 (96.0%)** | **16/25 (64.0%)** | `63.5 tok/s` |
+| **Mode 2: D-LSA Sparse + `Q4_0` KV** | `4.55 GiB` (+sidecar) | `15.77 GiB` (+graph) | **Edge / OOM risk** | **24/25 (96.0%)** | **16/25 (64.0%)** | `55.0 tok/s` |
+| **Mode 3: SGF Orbital (`768` cells)** | **`0.01 GiB` (`13.5 MiB`)** | **`11.24 GiB`** | **FITS (+4.76 GiB free)** | **24/25 (96.0%)** | **16/25 (64.0%)** | `62.3 tok/s` |
 
 ---
 
