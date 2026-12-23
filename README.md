@@ -18,6 +18,7 @@
 
 - `llama.cpp/` — Git submodule pointing to [`spixe22/llama.cpp`](https://github.com/spixe22/llama.cpp) (`merge/turboquant-lsa-sgf`)
 - `trainer/` — D-LSA mapper distillation, recurrent block trainers, and evaluation scripts
+- `benchmarks/` — Long-context SWE/Sphinx benchmark scripts and JSON results
 - `scripts/rtx5080_zen5/` — Build, deployment, and benchmark scripts for NVIDIA RTX 5080 + Ryzen Zen 5
 - `config/` — Recurrence and experiment configurations
 - `data/` — Calibration and validation corpora
