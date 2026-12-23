@@ -33,6 +33,10 @@ cmake --build "${BUILD_DIR}" \
     -j "${JOBS}"
 
 echo "[build] Verifying D-LSA unit tests..."
-"${BUILD_DIR}/bin/test-lsa" "${SCRIPT_DIR}/../../models/qwen_lsa.gguf"
+if [[ -f "${SCRIPT_DIR}/../../models/qwen_lsa.gguf" ]]; then
+    "${BUILD_DIR}/bin/test-lsa" "${SCRIPT_DIR}/../../models/qwen_lsa.gguf"
+else
+    "${BUILD_DIR}/bin/test-lsa"
+fi
 
 echo "[build] Done. Binaries are in ${BUILD_DIR}/bin"

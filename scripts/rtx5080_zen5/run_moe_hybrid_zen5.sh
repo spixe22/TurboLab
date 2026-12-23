@@ -29,7 +29,7 @@ ARGS=(
     -c "${CTX_SIZE}"
     -fa on
     -ctk q4_0
-    -ctv q3_0
+    -ctv q4_0
     --cache-prompt
     -np 1
     -t 8

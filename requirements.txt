@@ -1,0 +1,8 @@
+# Core dependencies for D-LSA mapper training (trainer/)
+torch>=2.2.0
+numpy>=1.26.0
+gguf>=0.10.0
+
+# Optional dependencies for real-world coding benchmarks (benchmarks/)
+requests>=2.31.0
+datasets>=2.18.0

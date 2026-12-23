@@ -126,7 +126,9 @@ flowchart LR
 
 ---
 
-## Quick Start (3 Steps)
+## Quick Start (Verified Clean-Room Setup)
+
+**Prerequisites:** `git`, `cmake` (3.24+), C++17 compiler, NVIDIA CUDA Toolkit (`nvcc`) for GPU builds (or Xcode/Metal on macOS), and Python 3.10+ (only needed for `trainer/` and `benchmarks/`).
 
 ### 1. Clone with the custom `llama.cpp` submodule
 
@@ -135,15 +137,31 @@ git clone --recurse-submodules https://github.com/spixe22/TurboLab.git
 cd TurboLab
 ```
 
-### 2. Build (CUDA example)
+*(If you already cloned without `--recurse-submodules`, run `git submodule update --init --recursive`.)*
+
+### 2. Build (CUDA example, ~4–5 min clean build)
 
 ```bash
-cmake -S llama.cpp -B llama.cpp/build -DGGML_CUDA=ON -DLLAMA_BUILD_TESTS=ON
+cmake -S llama.cpp -B llama.cpp/build -DGGML_CUDA=ON -DLLAMA_BUILD_TESTS=ON -DCMAKE_CUDA_ARCHITECTURES=native
 cmake --build llama.cpp/build \
-  --target llama-server llama-cli llama-bench llama-lsa-eval llama-sgf-eval test-lsa test-sgf -j
+  --target llama-server llama-cli llama-bench llama-lsa-eval llama-sgf-eval test-lsa test-sgf -j$(nproc)
+```
+
+Verify the C++ engines right away (zero model downloads required):
+```bash
+./llama.cpp/build/bin/test-lsa
+./llama.cpp/build/bin/test-sgf
+```
+
+*(Optional — only for D-LSA mapper training or real-world benchmarks:)*
+```bash
+python3 -m venv .venv && source .venv/bin/activate
+pip install -r requirements.txt
 ```
 
 ### 3. Pick Your Mode & Run
+
+Place your `.gguf` model in `models/` (e.g. `mkdir -p models`), then launch `llama-server`:
 
 **Mode 1 — Daily Driver (Hadamard Rotation + Q4_0 KV):**
 ```bash

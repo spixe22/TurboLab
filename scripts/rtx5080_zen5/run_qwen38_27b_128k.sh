@@ -13,9 +13,9 @@ SIDECAR="${SIDECAR:-${REPO_ROOT}/models/qwen_lsa.gguf}"
 HOST="${HOST:-0.0.0.0}"
 PORT="${PORT:-8080}"
 
-# KV cache quantization: q3_0/q3_0 (default balanced, ~2.88 GB @ 128k) or q3_0/q2_0 (max speed + Attention Denoising)
-CTK="${CTK:-q3_0}"
-CTV="${CTV:-q3_0}"
+# KV cache quantization: q4_0/q4_0 (recommended with built-in Hadamard rotation) or q8_0/q8_0
+CTK="${CTK:-q4_0}"
+CTV="${CTV:-q4_0}"
 LSA_TOP_K="${LSA_TOP_K:-2048}"
 CTX_SIZE="${CTX_SIZE:-131072}"
 
