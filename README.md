@@ -103,6 +103,55 @@ cmake --build llama.cpp/build \
 
 ---
 
+## Experiment Showcase
+
+### Experiment 1 — Hadamard KV Rotation + Q4_0 vs TurboQuant
+
+![Experiment 1: Hadamard KV Rotation](assets/exp-kv-hadamard.gif)
+
+**Why it matters:** Raw KV channels have sharp outlier spikes (20×+ above average) that ruin naive 4-bit quantization. Rotating K/V with a Fast Walsh-Hadamard Transform before quantizing spreads spikes evenly across all dimensions — cutting `q4_0` outlier MSE **4.2×** and `q8_0` MSE **8.0×** at **0.3% speed cost**.
+
+| KV Format (`Qwen3.8-27B`, RTX 5080) | Bits/Val | Outlier MSE | Cosine | Prefill (`pp2048`) | Decode (`tg128`) |
+| :--- | :---: | :---: | :---: | :---: | :---: |
+| `f16 / f16` (Baseline) | 16.00 | `0.0000` | `1.0000` | `2,632 t/s` | `64.6 t/s` |
+| `q8_0 / q8_0` + Hadamard | 8.50 | **`0.00006` (↓8.0×)** | **`0.99999`** | `2,603 t/s` (-1.1%) | `64.1 t/s` (-0.7%) |
+| **`q4_0 / q4_0` + Hadamard (Best)** | **4.50** | **`0.0156` (↓4.2×)** | **`0.9977`** | **`2,589 t/s` (-1.6%)** | **`64.0 t/s` (-0.9%)** |
+| `q4_0 / q4_0` (No rotation) | 4.50 | `0.0656` | `0.9893` | `2,597 t/s` | `64.2 t/s` |
+| `turbo3 / turbo3` (CPU WHT fallback) | 3.50 | — | — | `760 t/s` (-70.6%) | `53.3 t/s` (-16.8%) |
+| `turbo4 / turbo4` (CPU WHT fallback) | 4.25 | — | — | `558 t/s` (-78.5%) | `48.6 t/s` (-24.1%) |
+
+---
+
+### Experiment 2 — D-LSA Sparse Attention at 128,000 Tokens (62.5× Sparsity)
+
+![Experiment 2: D-LSA 128k Sparse Attention](assets/exp-dlsa-128k.gif)
+
+**Why it matters:** At 128k tokens, dense attention reads the entire KV cache on every generated token (`64.0 -> 35.2 t/s`). D-LSA projects each query into a 64D latent space, scores Ward-clustered KV buckets in microseconds, and attends to **only `2,048` of `128,000` tokens (1.6%)** — while still retrieving exact passages **123,000 tokens back**.
+
+| Mode (`Qwen3.8-27B`, `ctx=128,000`, `q4_0` KV) | KV Attended | `nat` KL vs Dense | `nat` Top-1 | **`copy` PPL (123k back)** | **`copy` KL** | **`copy` Top-1** |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: |
+| Dense Reference | 100% | `0.000` | `100.0%` | `1.37` | `0.000` | `100.0%` |
+| StreamingLLM (`NO_QUERY`) | 1.6% | `0.345` | `84.4%` | `7.47` (collapsed) | `3.929` | `61.3%` |
+| **Query-Aware D-LSA (`qwen_lsa.gguf`)** | **1.6%** | **`0.184` (-46.7%)** | **`89.1%`** | **`1.22`** | **`0.605` (-84.6%)** | **`88.8%` (+27.5 pp)** |
+
+---
+
+### Experiment 3 — SGF Fixed-Memory Long Context (40.8× Compression in 167 MiB)
+
+![Experiment 3: SGF Fixed-Memory Orbital Recall](assets/exp-sgf-orbital.gif)
+
+**Why it matters:** When you need 256k+ context on a strict 16 GB GPU, even 4-bit KV eventually overflows. **Semantic Gravity Fields (SGF)** locks physical KV memory to a fixed cell budget (`768` cells = **`167.4 MiB`**) by merging old tokens into Tier 1 gravitational gist wells and paging exact history to Tier 2 Orbital Memory for on-demand rehydration.
+
+| Mode (`Qwen3.8-27B`, `q4_0` KV, 768 cells = `167.4 MiB`) | Tokens | Compression | Recall (`passkey` / `2-hop` / `multiturn`) | Prefill |
+| :--- | :---: | :---: | :---: | :---: |
+| Equal-Memory Sliding Window | 31,308 | 40.77× | `0.0%` (0/3) | `2,835 t/s` |
+| SGF Tier 1 Only (Gist Wells) | 31,308 | 40.77× | `0.0%` (0/3) | `933 t/s` |
+| **SGF Full (Tier 1 + Tier 2 Orbital)** | **31,308** | **40.77×** | **`100.0%` (3/3)** | `764 t/s` |
+
+> Live 256k-context `llama-server` smoke test on RTX 5080 (`-c 262144 --sgf --sgf-orbital`): **`11.5 / 16.0 GB` VRAM**, **`62.5 tok/s`** decode.
+
+---
+
 ## Deep Dive (Optional Technical Details)
 
 <details>
