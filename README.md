@@ -27,7 +27,7 @@ flowchart LR
 | Mode | Best For | Memory Saved | Speed Impact | Extra Files Needed |
 | :--- | :--- | :---: | :---: | :---: |
 | **1. Hadamard + `q4_0` KV** *(Recommended default)* | Everyday coding, chat, RAG up to 64k | **3.5× smaller KV** | **−0.9% decode** (practically free) | None |
-| **2. D-LSA Sparse Attention** | 64k–128k codebases & long docs | **16× sparser attention** | **+35% to +78% faster decode** | Tiny `.gguf` sidecar (`~1–30 MB`) |
+| **2. D-LSA Sparse Attention** | 64k–128k codebases & long docs | **62.5× sparser attention** (1.6% KV at 128k) | **88.8% far-copy Top-1** (`PPL 1.22`), **+35% to +78% faster decode** | Tiny `.gguf` sidecar (`~1–30 MB`) |
 | **3. SGF Fixed-Memory (`--sgf`)** *(Experimental)* | 256k–4M context on strict 16 GB VRAM | **Fixed ~167 MiB KV** (40×+ compression) | Prefill ~3.5× slower; decode stays fast (~62 t/s) | None |
 
 ---
@@ -103,14 +103,14 @@ D-LSA uses lightweight per-layer linear projections (`blk.<il>.lsa_proj_{q,k}.we
      --output models/your_lsa.gguf \
      --device cuda --epochs 20
    ```
-3. Verify retrieval fidelity vs dense attention:
+3. Verify retrieval fidelity vs dense attention at 128k:
    ```bash
-   ./llama.cpp/build/bin/llama-lsa-eval -m models/your-model.gguf --text data/unified_val_corpus.txt \
-     --n-ctx 8192 --n-nat 64 --copy-src 500 --copy-len 96 --save-ref ref.bin
+   ./llama.cpp/build/bin/llama-lsa-eval -m models/your-model.gguf --text data/unified_train_corpus.txt \
+     -ctk q4_0 -ctv q4_0 --n-ctx 128000 --n-nat 64 --copy-src 5000 --copy-len 96 --save-ref ref_128k.bin
 
-   ./llama.cpp/build/bin/llama-lsa-eval -m models/your-model.gguf --text data/unified_val_corpus.txt \
-     --sidecar models/your_lsa.gguf --lsa-top-k 512 \
-     --n-ctx 8192 --n-nat 64 --copy-src 500 --copy-len 96 --ref ref.bin
+   ./llama.cpp/build/bin/llama-lsa-eval -m models/your-model.gguf --text data/unified_train_corpus.txt \
+     -ctk q4_0 -ctv q4_0 --sidecar models/your_lsa.gguf --lsa-top-k 2048 \
+     --n-ctx 128000 --n-nat 64 --copy-src 5000 --copy-len 96 --ref ref_128k.bin
    ```
 
 See [plans/guide_training_dlsa_mappers.md](plans/guide_training_dlsa_mappers.md) and [docs/LSA_METHODOLOGY_AND_TUNING.md](docs/LSA_METHODOLOGY_AND_TUNING.md).
