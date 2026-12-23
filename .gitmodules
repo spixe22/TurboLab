@@ -2,3 +2,8 @@
 	path = llama.cpp
 	url = https://github.com/spixe22/llama.cpp.git
 	branch = merge/turboquant-lsa-sgf
+
+[submodule "basalt"]
+	path = basalt
+	url = https://github.com/spixe22/basalt.git
+	branch = feat/turbolab-kv-sparse-sgf
