@@ -3,7 +3,7 @@
 > [!NOTE]
 > **Experimental Research Lab:** TurboLab is an open, hands-on research playground for testing extreme long-context LLM inference techniques on consumer GPUs (16 GB VRAM). Features range from **production-ready** (Hadamard + `q4_0` KV) to **verified research** (D-LSA at 128k) and **early experimental** (SGF fixed-memory KV).
 
-**Run big local LLMs (27B–35B+) at massive context lengths (64k–256k+) on a single consumer GPU (16 GB VRAM) — without running out of memory or losing speed.**
+**Run big local LLMs (27B–35B+) at massive context lengths (64k–1,000,000 tokens) on a single consumer GPU (16 GB VRAM) — without running out of memory or losing speed.**
 
 ![TurboLab Trailer](assets/turbolab-trailer.gif)
 
@@ -46,6 +46,17 @@ When you load a 27B model onto a 16 GB GPU (like an RTX 5080 or RTX 4080), the w
 | **#2** | **D-LSA Sparse Attention (`q4_0` + `qwen_lsa.gguf`)** | `4.50 GiB` | `15.7 / 16.0 GB` | **`43/50` (`96%` / `76%`)** | `64.0 tok/s` (dense-free) | **128k (1.6% KV): `88.8%` far-copy Top-1** | Fast 64k–128k codebases & docs |
 | **#3** | **SGF Fixed-Memory (`--sgf --sgf-orbital`)** | **`13.5 MiB`** *(locked)* | **`11.2 / 16.0 GB`** | **`43/50` (`96%` / `76%`)** | `62.5 tok/s` | **31.3k `3/3 (100%)` recall in 167 MiB** | Strict 16 GB VRAM cap at 262k–4M |
 | 4 | Baseline `f16` KV (No Compression) | `16.00 GiB` (**OOM**) | `27.2 GB` (**OOM**) | `45/50` (`96%` / `84%` @ 16k) | `64.6 tok/s` (@ 2k) | OOM above ~32k on 16 GB GPU | Short-context reference only |
+
+### Track C — Extreme Long-Context Scaling (`512k` & `1,000,000` Tokens on a Single 16 GB RTX 5080, NVMe `O_DIRECT`)
+
+| Context Length | Mode (`Qwen4-35B-A3B-NVFP4`, YaRN) | Context KV VRAM (vs FP16) | Host Disk RAM | Experts in VRAM | Prefill Speed | Decode (Turn 1 / Turn 2) | Turn-2 Wall Time | Multi-Needle Recall (10% & 50% depth) |
+| :---: | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| **`999,488` (`1M`)** | **TurboLab `k8v4` SGF-16k + `--kv-disk`** | **`0.46 GiB`** *(47× vs 21.8 GiB OOM)* | **`33.0 MiB`** | **`6,998` (`68%`)** | `1,859 tok/s` | `35.7` / **`46.6 tok/s`** | **`0.61 s`** | **2/2 PASS (`829417` @ 900k back, `517382` @ 500k back)** |
+| **`999,488` (`1M`)** | **TurboLab `k8v5` SGF-16k + `--kv-disk`** | **`0.48 GiB`** *(46× vs 21.8 GiB OOM)* | **`35.2 MiB`** | `6,987` (`68%`) | **`1,861 tok/s`** | `31.3` / `24.2 tok/s` | `0.69 s` | **2/2 PASS (`829417` @ 900k back, `517382` @ 500k back)** |
+| **`498,948` (`512k`)** | **TurboLab `k8v4` SGF-16k + `--kv-disk`** | **`0.33 GiB`** *(33× vs 10.9 GiB OOM)* | **`33.0 MiB`** | **`7,078` (`69%`)** | `3,198 tok/s` | **`70.2`** / **`72.9 tok/s`** | `0.73 s` | **Turn-1 PASS (`741852` @ 450k back)** *(T2 quoted needle)* |
+| **`498,948` (`512k`)** | **TurboLab `k8v5` SGF-16k + `--kv-disk`** | **`0.34 GiB`** *(32× vs 10.9 GiB OOM)* | **`35.2 MiB`** | `7,067` (`69%`) | **`3,209 tok/s`** | `30.9` / `72.8 tok/s` | **`0.68 s`** | **Turn-1 PASS (`741852` @ 450k back)** *(T2 quoted needle)* |
+
+> Raw 512k & 1M NVMe telemetry JSON: [`benchmarks/basalt_v011_512k_1m_rtx5080.json`](benchmarks/basalt_v011_512k_1m_rtx5080.json)
 
 ---
 
@@ -117,12 +128,14 @@ When you load a 27B model onto a 16 GB GPU (like an RTX 5080 or RTX 4080), the w
 
 ---
 
-## Experiment 4 — Basalt v0.11.0 Engine Port (`Qwen4-35B-A3B-NVFP4` @ 262k)
+## Experiment 4 — Basalt v0.11.0 Engine Port (`Qwen4-35B-A3B-NVFP4` @ `262k -> 1,000,000` Tokens)
+
+![Basalt 1M Context on RTX 5080](assets/basalt-1m-context-rtx5080.png)
 
 ![Basalt v0.11.0 + TurboLab Upgrades on RTX 5080](assets/basalt-v011-baseline-rtx5080.png)
 
-> Ported TurboLab's **SGF-Compact resident pool + CLOCK Anchor Pinning + UVA Host Indexer** and added **hybrid `k8v4` / `k8v5` RAM & self-contained `O_DIRECT` `--kv-disk` streaming** on [`spixe22/basalt`](https://github.com/spixe22/basalt) (`basalt/` submodule): **20–28× smaller Context KV (`5.44 -> 0.20–0.28 GiB`)**, **`33–35 MiB` total host RAM** (0 B per-layer scale tables, 32/32 bit-exact vs RAM), **`+3,180` extra hot MoE experts in VRAM (`39% -> 70%`)**, and **verified 2-turn `156.7k`-token NVMe disk recall (`0.19s` Turn-2, `101.9–130.4 tok/s`, FP16 coding parity)**.
-> Full report, recipes & 10-mode table: [**`docs/BASALT_BASELINE.md`**](docs/BASALT_BASELINE.md) · Raw JSON: [`benchmarks/basalt_v011_rtx5080_qwen4_35b.json`](benchmarks/basalt_v011_rtx5080_qwen4_35b.json)
+> Ported TurboLab's **SGF-Compact resident pool + CLOCK Anchor Pinning + UVA Host Indexer** and added **hybrid `k8v4` / `k8v5` RAM & self-contained `O_DIRECT` `--kv-disk` streaming** on [`spixe22/basalt`](https://github.com/spixe22/basalt) (`basalt/` submodule): **47× smaller Context KV at 1M (`21.78 GiB OOM -> 0.46 GiB`)**, **`33–35 MiB` total host disk RAM** (0 B per-layer scale tables, 32/32 bit-exact vs RAM), **`6,998` hot MoE experts still in VRAM at 1M (`68%`)**, and **verified 2-turn `999,488`-token (`1M`) NVMe disk recall (`0.61s` Turn-2, `46.6 tok/s`, both 900k-back and 500k-back passkeys retrieved)**.
+> Full report, recipes & 14-mode tables: [**`docs/BASALT_BASELINE.md`**](docs/BASALT_BASELINE.md) · Raw JSON: [`262k`](benchmarks/basalt_v011_rtx5080_qwen4_35b.json) · [`512k & 1M`](benchmarks/basalt_v011_512k_1m_rtx5080.json)
 
 ---
 

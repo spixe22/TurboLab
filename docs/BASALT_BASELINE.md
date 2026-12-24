@@ -6,6 +6,8 @@ On [`spixe22/basalt`](https://github.com/spixe22/basalt) (`feat/turbolab-kv-spar
 - **Upgrade #2 — Streaming `--kv-resident` Support for Hybrid `k8v4`** (unrotated INT8 K + Hadamard-rotated Q4_0 V, `816 B/cell`, 22.7% smaller than INT8) alongside `k8v5` (rotated Q8_0 K + Q5_1 V, `928 B/cell`)
 - **Upgrade #3 — Self-Contained `O_DIRECT` `--kv-disk` Support for `k8v4` and `k8v5`** (packs ALL planes + scales inside a single `4096 B` NVMe page: **`33.0 MiB` (`k8v4`) / `35.2 MiB` (`k8v5`)** total host RAM ring+buffers, **0 B** per-layer scale tables, **32/32 bit-exact** parity vs RAM streaming, and an overflow-proof `16,576`-cell disk floor for 8-row speculative verify windows)
 
+![Basalt 1M Context Scaling on RTX 5080](../assets/basalt-1m-context-rtx5080.png)
+
 ![Basalt v0.11.0 + TurboLab Upgrades on RTX 5080](../assets/basalt-v011-baseline-rtx5080.png)
 
 ---
@@ -46,7 +48,18 @@ On [`spixe22/basalt`](https://github.com/spixe22/basalt) (`feat/turbolab-kv-spar
 | **`156,696` tokens** | `--kv k8v4 --kv-resident 8192` (RAM) | `7,708 tok/s` (`20.4s`) | **`146.8 tok/s`** | — | **PASS (`682419`)** |
 | **`156,696` tokens** | `--kv k8v5 --kv-resident 8192` (RAM) | `7,715 tok/s` (`20.4s`) | `123.2 tok/s` | — | **PASS (`682419`)** |
 | **`156,702 -> 156,747`** | **`--kv k8v4 --kv-resident 16576 --kv-disk` *(New)*** | `7,181 tok/s` (`21.8s`) | `130.4 tok/s` | **PASS `395104` in `0.22s` (`75.5 t/s`)** | **2/2 PASS** |
-| **`156,702 -> 156,747`** | **`--kv k8v5 --kv-resident 16576 --kv-disk` *(New)*** | `7,241 tok/s` (`21.6s`) | `96.7 tok/s` | **PASS `395104` in `0.19s` (`101.9 t/s`)** | **2/2 PASS** |
+| **`156,702 -> 156,747`** | **`--kv k8v5 --kv-resident 16576 --kv-disk`** | `7,241 tok/s` (`21.6s`) | `96.7 tok/s` | **PASS `395104` in `0.19s` (`101.9 t/s`)** | **2/2 PASS** |
+| **`498,903 -> 498,948` (`512k`)** | **`--kv k8v4 --kv-resident 16576 --kv-disk` (YaRN 2×, NVMe)** | `3,198 tok/s` (`156.2s`) | **`70.2 tok/s`** | `0.73s` (`72.9 t/s`, quoted needle verbatim) | **Turn-1 PASS (`741852` @ 450k back)** |
+| **`498,903 -> 498,948` (`512k`)** | **`--kv k8v5 --kv-resident 16576 --kv-disk` (YaRN 2×, NVMe)** | `3,209 tok/s` (`155.8s`) | `30.9 tok/s` | `0.68s` (`72.8 t/s`, quoted needle verbatim) | **Turn-1 PASS (`741852` @ 450k back)** |
+| **`999,443 -> 999,488` (`1M`)** | **`--kv k8v4 --kv-resident 16576 --kv-disk` (YaRN 4×, NVMe)** | `1,859 tok/s` (`537.9s`) | **`35.7 tok/s`** | **PASS `517382` in `0.61s` (`46.6 t/s`, 93.4% hit)** | **2/2 PASS (`829417` @ 900k back + `517382` @ 500k back)** |
+| **`999,443 -> 999,488` (`1M`)** | **`--kv k8v5 --kv-resident 16576 --kv-disk` (YaRN 4×, NVMe)** | `1,861 tok/s` (`537.4s`) | `31.3 tok/s` | **PASS `517382` in `0.69s` (`24.2 t/s`, 93.0% hit)** | **2/2 PASS (`829417` @ 900k back + `517382` @ 500k back)** |
+
+> **1M Context Memory Accounting on 16 GB RTX 5080 (`--kv k8v4 --kv-resident 16576 --kv-disk`):**
+> - **Context KV VRAM:** **`0.46 GiB` (`470 MiB`)** — **47.4× smaller** than Stock FP16 (`21.78 GiB`, instant OOM on 16 GB and even 24 GB GPUs).
+> - **Host KV Disk RAM:** **`33.0 MiB`** (`16.09 MiB` pinned staging + `1.00 MiB` pageable + `15.9 MiB` ring; **0 B** per-layer scale tables) + `1.27 GiB` pinned UVA `idx_pooled` host indexer.
+> - **NVMe `O_DIRECT` Backing File:** `9.53 GiB` committed for `999,443` tokens (auto-unlinked delete-on-close).
+> - **Hot MoE Experts in VRAM:** **`6,998` slots (`11.53 GiB`, `68%`)** — still higher than stock `int8 --kv-disk` at 262k (`6,880` slots, `67%`)!
+> - Raw 512k & 1M JSON: [`benchmarks/basalt_v011_512k_1m_rtx5080.json`](../benchmarks/basalt_v011_512k_1m_rtx5080.json)
 
 > **Why `16,576` cells for `--kv-disk`:** Unlike RAM streaming, `disk_prepare_part` treats any CLOCK eviction overflow inside an 8-row speculative verify window as fatal (`doorbell->failed = 1`). Multi-turn `156.7k` testing confirmed `8,192` cells overflows on Turn 2 (even on stock `int8`), whereas `16,576` cells (`4,144` slots = worst-case `8 × 514` blocks + `32` pinned SGF anchor blocks) is mathematically overflow-proof across all multi-turn contexts.
 
@@ -60,7 +73,7 @@ On [`spixe22/basalt`](https://github.com/spixe22/basalt) (`feat/turbolab-kv-spar
 4. **Streaming `--kv-resident` for Hybrid `k8v4` (`kv_stream.{hpp,cu}`, `layer.{hpp,cpp}`, `layer_run.cpp`, `record_qsa.cpp`, `prefill/{layout,qsa}.cpp`, `options.cpp`):** adds `kKvK8V4` 3-plane streaming runs (`k_q`, `k_scale`, `v_q4`), UVA host mirrors, and sparse prefill staging.
 5. **Self-Contained `O_DIRECT` `--kv-disk` for `k8v4` & `k8v5` (`kv_disk.{hpp,cpp}`, `kv_stream.cu`, `kv_q4.cu`, `kv_k8v5.{hpp,cu}`, `decode/{layer,session,layer_run,verify/record_qsa}.cpp`, `prefill/qsa.cpp`, `load/{memory_plan,sessions}.cpp`, `cli/options.cpp`):** packs `k8v4` (`3,264 B`: `k_q + v_q4 + k_scale`) and `k8v5` (`3,712 B`: `k_q80 + v_q51`) completely inside single 4 KiB `O_DIRECT` NVMe pages with **0 B** per-layer scale tables and circular host-ring wrapping (`ring_blocks`) in both `kv_q4.cu` and `kv_k8v5.cu`.
 
-### How to Run (Best 262k Recipes on 16 GB RTX 5080)
+### How to Run (Best 262k -> 1M Recipes on 16 GB RTX 5080)
 
 ```bash
 # 1. Best all-round multi-turn 262k+ (K8V5 Disk: FP16 parity, 285 MiB KV VRAM, 35 MiB host RAM)
@@ -68,7 +81,7 @@ BASALT_SGF_COMPACT=1 BASALT_SGF_HOST_INDEXER=1 ./bin/basalt serve \
   /path/to/Qwen4-35B-A3B-NVFP4.basalt \
   --expert-profile data/profiles/qwen4exp-40x256.prof \
   --mmap-experts \
-  --kv k8v5 --kv-resident 16576 --kv-disk /tmp/basalt_kv_disk \
+  --kv k8v5 --kv-resident 16576 --kv-disk /path/on/nvme/kv_disk \
   --max-context 262144 --kv-pool 262144
 
 # 2. Smallest VRAM + RAM disk footprint & fastest ultra-long decode (K8V4 Disk: 267 MiB KV VRAM, 33 MiB RAM)
@@ -76,6 +89,15 @@ BASALT_SGF_COMPACT=1 BASALT_SGF_HOST_INDEXER=1 ./bin/basalt serve \
   /path/to/Qwen4-35B-A3B-NVFP4.basalt \
   --expert-profile data/profiles/qwen4exp-40x256.prof \
   --mmap-experts \
-  --kv k8v4 --kv-resident 16576 --kv-disk /tmp/basalt_kv_disk \
+  --kv k8v4 --kv-resident 16576 --kv-disk /path/on/nvme/kv_disk \
   --max-context 262144 --kv-pool 262144
+
+# 3. 1,000,000-Token Context on a Single 16 GB RTX 5080 (NVMe O_DIRECT: 0.46 GiB KV VRAM, 33 MiB Disk RAM, 6,998 VRAM experts)
+BASALT_SGF_COMPACT=1 BASALT_SGF_HOST_INDEXER=1 ./bin/basalt serve \
+  /path/to/Qwen4-35B-A3B-NVFP4.basalt \
+  --expert-profile data/profiles/qwen4exp-40x256.prof \
+  --mmap-experts \
+  --kv k8v4 --kv-resident 16576 --kv-disk /path/on/nvme/kv_disk \
+  --max-context 1048576 --kv-pool 1048576 \
+  --rope-scaling yarn --rope-scale 4 --yarn-orig-ctx 262144
 ```
