@@ -85,6 +85,15 @@ When you load a 27B model onto a 16 GB GPU (like an RTX 5080 or RTX 4080), the w
 
 ---
 
+## Experiment 4 — Basalt v0.11.0 Engine Port (`Qwen4-35B-A3B-NVFP4` @ 262k)
+
+![Basalt v0.11.0 + TurboLab Upgrades on RTX 5080](assets/basalt-v011-baseline-rtx5080.png)
+
+> Ported TurboLab's **SGF-Compact 8k resident pool + CLOCK Anchor Pinning + UVA Host Indexer** and unlocked **hybrid `k8v4` streaming** on [`spixe22/basalt`](https://github.com/spixe22/basalt) (`basalt/` submodule): **27.6× smaller Context KV (`5.44 -> 0.20 GiB`)**, **`+3,180` extra hot MoE experts in VRAM (`39% -> 70%`)**, **`+64.4%` HumanEval / `+78.2%` CRUXEval-O decode speed**, and **verified `156.7k`-token needle recall (`146.8 tok/s`)**.
+> Full report, recipes & 8-mode table: [**`docs/BASALT_BASELINE.md`**](docs/BASALT_BASELINE.md) · Raw JSON: [`benchmarks/basalt_v011_rtx5080_qwen4_35b.json`](benchmarks/basalt_v011_rtx5080_qwen4_35b.json)
+
+---
+
 ## Which Mode Should I Use?
 
 ```mermaid
