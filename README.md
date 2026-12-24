@@ -13,7 +13,39 @@
 
 When you load a 27B model onto a 16 GB GPU (like an RTX 5080 or RTX 4080), the weights alone take ~11 GB. The moment you feed a long document, codebase, or multi-hour chat, the **KV cache** explodes in memory (`19.0 GB` in FP16 at 128k -> OOM) and dense decode slows from `64.0` to `35.2 tok/s`.
 
-**TurboLab** is an experimental research lab built around a custom [`llama.cpp`](https://github.com/spixe22/llama.cpp) submodule (`merge/turboquant-lsa-sgf`). It brings together independent long-context breakthroughs — **Hadamard KV Rotation**, **D-LSA Sparse Attention**, and **Semantic Gravity Fields (SGF)** — with reproducible benchmarks and training tools.
+**TurboLab** is an experimental research lab built around two custom engine submodules — [`llama.cpp`](https://github.com/spixe22/llama.cpp) (`merge/turboquant-lsa-sgf`) and [`basalt`](https://github.com/spixe22/basalt) (`feat/turbolab-kv-sparse-sgf`). It brings together independent long-context breakthroughs — **Hadamard KV Rotation**, **D-LSA Sparse Attention**, **Semantic Gravity Fields (SGF)**, and **Self-Contained `O_DIRECT` K8V4/K8V5 Disk Streaming** — with reproducible benchmarks and training tools.
+
+---
+
+## TurboLab Leaderboard (NVIDIA RTX 5080, 16 GB VRAM)
+
+> All rows below are execution-verified on the same **NVIDIA GeForce RTX 5080 (16 GB)** (`temperature=0.0`, 25 HumanEval + 25 CRUXEval-O tasks + live long-context needle recall).
+
+### Track A — Basalt v0.11.0 (`Qwen4-35B-A3B-NVFP4`, `262,144` Context, `--mmap-experts`, DFlash2 ON)
+
+| Rank | Configuration | Context KV VRAM | Host KV RAM | Experts in VRAM | Coding Score (HE + CX) | Decode (HE / CX) | Long-Context Recall | Best For |
+| :---: | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :--- |
+| **#1** | **TurboLab `k8v5` SGF-16k + `--kv-disk`** | `0.28 GiB` | **`35.2 MiB`** | `7,108` (`69%`) | **`32/50` (`88%` / `40%`)** | `701.6` / `338.7 t/s` | **156.7k 2-turn PASS (`0.19s` T2)** | Best overall multi-turn 262k–1M (FP16 parity, tiny RAM) |
+| **#2** | **TurboLab `k8v4` SGF-8k (RAM)** | **`0.20 GiB`** | `2.14 GiB` | **`7,155` (`70%`)** | **`32/50` (`84%` / `44%`)** | `748.1` / **`400.0 t/s`** | **156.7k PASS (`146.8 t/s`)** | Min KV VRAM + fastest ultra-long decode & CRUXEval-O |
+| **#3** | **TurboLab `int8` SGF-8k + `--kv-disk`** | `0.22 GiB` | `118 MiB` | `7,146` (`70%`) | **`32/50` (`84%` / `44%`)** | **`781.1`** / `351.6 t/s` | **130.6k PASS (`106.4 t/s`)** | Peak single-turn HumanEval throughput (`+64.4%`) |
+| **#4** | **TurboLab `k8v4` SGF-16k + `--kv-disk`** | `0.26 GiB` | **`33.0 MiB`** | `7,118` (`70%`) | `30/50*` (`76%` / `44%`) | `737.3` / `386.5 t/s` | **156.7k 2-turn PASS (`0.22s` T2)** | Absolute lowest total RAM + VRAM disk footprint |
+| **#5** | **TurboLab `k8v5` SGF-8k (RAM)** | `0.21 GiB` | `2.43 GiB` | `7,149` (`70%`) | **`32/50` (`88%` / `40%`)** | `721.3` / `343.6 t/s` | **156.7k PASS (`123.2 t/s`)** | Exact FP16 coding parity with lowest RAM-mode VRAM |
+| 6 | Stock `int8 --kv-resident 20480 --kv-disk` | `0.65 GiB` | `118 MiB` | `6,880` (`67%`) | `32/50` (`88%` / `40%`) | `763.3` / `373.4 t/s` | Baseline disk | Stock upstream best |
+| 7 | Stock `int8` (All VRAM) | `3.17 GiB` | `0` | `5,444` (`53%`) | `32/50` (`80%` / `48%`) | `650.0` / `313.4 t/s` | All in VRAM | No streaming |
+| 8 | Stock `fp16` (Baseline) | `5.44 GiB` | `0` | `3,975` (`39%`) | `32/50` (`88%` / `40%`) | `475.1` / `224.4 t/s` | All in VRAM | Reference precision |
+| 9 | Stock `nvfp4 --kv-resident 20480` | `0.56 GiB` | `~1.5 GiB` | `6,937` (`68%`) | `28/50` (`76%` / `36%`) | `768.6` / `391.3 t/s` | — | Fast, `-12pp` HumanEval drop |
+| 10 | Stock `nvfp4` (Hadamard K) | `1.85 GiB` | `0` | `6,155` (`60%`) | `27/50` (`72%` / `36%`) | `717.0` / `324.9 t/s` | — | `-16pp` HumanEval drop |
+
+*\*At fixed expert placement (`--expert-cache 6000`), `int8`, `k8v4`, and `k8v5` all achieve **32/32 exact bit-for-bit token parity** between RAM streaming and `O_DIRECT` `--kv-disk`.*
+
+### Track B — `llama.cpp` (`Qwen3.8-27B-IQ3_S`, `128k–262k` Context)
+
+| Rank | Configuration | Context KV VRAM @ 262k | Total VRAM @ 262k | Coding Score (HE + CX) | Decode Speed | Long-Context Verification | Best For |
+| :---: | :--- | :---: | :---: | :---: | :---: | :---: | :--- |
+| **#1** | **Hadamard + `q4_0` KV** *(Recommended)* | `4.50 GiB` | `15.7 / 16.0 GB` | **`43/50` (`96%` / `76%`)** | **`64.0 tok/s`** | `4.2×` lower outlier MSE (`0.0156`) | Daily coding & chat up to 64k–128k |
+| **#2** | **D-LSA Sparse Attention (`q4_0` + `qwen_lsa.gguf`)** | `4.50 GiB` | `15.7 / 16.0 GB` | **`43/50` (`96%` / `76%`)** | `64.0 tok/s` (dense-free) | **128k (1.6% KV): `88.8%` far-copy Top-1** | Fast 64k–128k codebases & docs |
+| **#3** | **SGF Fixed-Memory (`--sgf --sgf-orbital`)** | **`13.5 MiB`** *(locked)* | **`11.2 / 16.0 GB`** | **`43/50` (`96%` / `76%`)** | `62.5 tok/s` | **31.3k `3/3 (100%)` recall in 167 MiB** | Strict 16 GB VRAM cap at 262k–4M |
+| 4 | Baseline `f16` KV (No Compression) | `16.00 GiB` (**OOM**) | `27.2 GB` (**OOM**) | `45/50` (`96%` / `84%` @ 16k) | `64.6 tok/s` (@ 2k) | OOM above ~32k on 16 GB GPU | Short-context reference only |
 
 ---
 
