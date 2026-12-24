@@ -1,86 +1,82 @@
 # TurboLab
 
-**Run 27B–35B local LLMs at `64k–1,000,000` context on a single 16 GB GPU (RTX 5080) — without OOM or speed collapse.**
+**Run 27B–35B local LLMs at `256k` (`262,144`) context on a single 16 GB GPU (RTX 5080) — with verified headroom up to `512k` and `1M` tokens.**
 
 > [!NOTE]
-> **Experimental Research Lab:** Built around two custom engine submodules — [`basalt`](https://github.com/spixe22/basalt) (`feat/turbolab-kv-sparse-sgf`, Blackwell-native 35B MoE up to **1M tokens**) and [`llama.cpp`](https://github.com/spixe22/llama.cpp) (`merge/turboquant-lsa-sgf`, dense 27B up to **262k**). Every number below was measured live on one **NVIDIA RTX 5080 (16 GB)**.
+> **Experimental Research Lab:** Built around two custom engine submodules — [`basalt`](https://github.com/spixe22/basalt) (`feat/turbolab-kv-sparse-sgf`, Blackwell-native 35B MoE) and [`llama.cpp`](https://github.com/spixe22/llama.cpp) (`merge/turboquant-lsa-sgf`, dense 27B). Our primary engineering target is fast, lossless **`256k` (`262,144`)** daily inference on 16 GB VRAM; **`512k` and `1M`** are included as capability-ceiling proofs.
 
 ![TurboLab Trailer](assets/turbolab-trailer.gif)
 
 ---
 
-## Leaderboard (RTX 5080, 16 GB VRAM)
+## Leaderboard — Primary `256k` (`262,144`) Target (RTX 5080, 16 GB VRAM)
 
-> Execution-verified at `temperature=0.0` (`25 HumanEval` + `25 CRUXEval-O` + live long-context multi-needle recall).
+> Execution-verified at `temperature=0.0` (`25 HumanEval` + `25 CRUXEval-O` + live long-context needle recall).
 
-### Top Champions (Best Mode per Workload)
-
-| Rank | Engine & Mode | Verified Context | Context KV VRAM | Host KV RAM | Coding Score | Decode Speed | Verified Recall |
+| Rank | Engine & Mode (`256k` Target) | Context KV VRAM @ 256k | Host KV RAM | Hot VRAM Experts | Coding Score | Decode Speed | Verified Recall |
 | :---: | :--- | :---: | :---: | :---: | :---: | :---: | :--- |
-| **#1** | **Basalt `k8v5` SGF-16k + `--kv-disk`** | **`262k -> 1,000,000`** | `0.28 -> 0.48 GiB` | **`35.2 MiB`** | **`32/50`** *(FP16 parity)* | `701.6 t/s` @ 262k | **1M (`999,488`) 2/2 PASS (`0.69s` Turn-2)** |
-| **#2** | **Basalt `k8v4` SGF-16k + `--kv-disk`** | **`262k -> 1,000,000`** | **`0.26 -> 0.46 GiB`** | **`33.0 MiB`** | `30–32/50*` | **`737.3 t/s`** @ 262k | **1M (`999,488`) 2/2 PASS (`0.61s` @ `46.6 t/s`)** |
-| **#3** | **Basalt `k8v4` SGF-8k (RAM)** | **`262k`** | **`0.20 GiB`** | `2.14 GiB` | **`32/50`** | **`748 / 400 t/s`** | **156.7k PASS (`146.8 t/s`)** |
-| **#4** | **Basalt `int8` SGF-8k + `--kv-disk`** | **`262k`** | `0.22 GiB` | `118 MiB` | **`32/50`** | **`781.1 t/s`** *(+64%)* | **130.6k PASS (`106.4 t/s`)** |
-| **#5** | **`llama.cpp` Hadamard + `q4_0` KV** | **`64k–128k`** | `4.50 GiB` @ 262k | `0` | **`43/50`** (`96%` HE) | **`64.0 t/s`** | `4.2×` lower outlier MSE (`0.0156`) |
-| **#6** | **`llama.cpp` D-LSA Sparse Attention** | **`128k`** *(1.6% KV)* | `4.55 GiB` @ 262k | `0` | **`43/50`** (`96%` HE) | `+35–78%` @ 128k | **123k-back copy: `88.8%` Top-1 (`KL -84.6%`)** |
-| **#7** | **`llama.cpp` SGF Fixed-Memory (`--sgf`)** | **`262k`** | **`13.5 MiB`** *(O(1))* | Paged | **`43/50`** (`96%` HE) | `62.5 t/s` | **31.3k `3/3 (100%)` recall in `167 MiB`** |
-| — | *Baseline: Stock FP16 (Basalt / `llama.cpp`)* | *OOM @ 512k / 262k* | *`5.44 / 16.0 GiB`* | *`0`* | *`32/50` / `45/50`* | *`475 / 64.6 t/s`* | *Exceeds 16 GB GPU limit on long context* |
+| **#1** | **Basalt `k8v5` SGF-16k + `--kv-disk`** | `0.28 GiB` | **`35.2 MiB`** | `7,108` (`69%`) | **`32/50`** *(FP16 parity)* | `701.6` / `338.7 t/s` | **156.7k 2-turn PASS (`0.19s` T2)** |
+| **#2** | **Basalt `k8v4` SGF-8k (RAM)** | **`0.20 GiB`** | `2.14 GiB` | **`7,155` (`70%`)** | **`32/50`** | `748.1` / **`400.0 t/s`** | **156.7k PASS (`146.8 t/s`)** |
+| **#3** | **Basalt `int8` SGF-8k + `--kv-disk`** | `0.22 GiB` | `118 MiB` | `7,146` (`70%`) | **`32/50`** | **`781.1`** / `351.6 t/s` | **130.6k PASS (`106.4 t/s`)** |
+| **#4** | **Basalt `k8v4` SGF-16k + `--kv-disk`** | `0.26 GiB` | **`33.0 MiB`** | `7,118` (`70%`) | `30–32/50*` | `737.3` / `386.5 t/s` | **156.7k 2-turn PASS (`0.22s` T2)** |
+| **#5** | **`llama.cpp` Hadamard + `q4_0` KV** | `4.50 GiB` | `0` | — *(27B dense)* | **`43/50`** (`96%` HE) | **`64.0 t/s`** | `4.2×` lower outlier MSE (`0.0156`) |
+| **#6** | **`llama.cpp` D-LSA Sparse Attention** | `4.55 GiB` | `0` | — *(27B dense)* | **`43/50`** (`96%` HE) | `+35–78%` @ 128k | **128k (1.6% KV): `88.8%` far-copy Top-1** |
+| **#7** | **`llama.cpp` SGF Fixed-Memory (`--sgf`)** | **`13.5 MiB`** *(O(1))* | Paged | — *(27B dense)* | **`43/50`** (`96%` HE) | `62.5 t/s` | **31.3k `3/3 (100%)` recall in `167 MiB`** |
+| — | *Baseline: Stock FP16 (Basalt / `llama.cpp`)* | *`5.44 / 16.0 GiB`* | *`0`* | *`3,975` (`39%`) / OOM* | *`32/50` / `45/50`* | *`475.1` / OOM* | *FP16 OOMs at 256k on `llama.cpp`* |
 
-*\*At fixed expert placement (`--expert-cache 6000`), `int8`, `k8v4`, and `k8v5` all achieve **32/32 exact bit-for-bit token parity** between RAM streaming and `O_DIRECT` `--kv-disk`.*
+*\*At fixed expert placement (`--expert-cache 6000`), `int8`, `k8v4`, and `k8v5` all achieve **32/32 exact bit-for-bit token parity** between RAM streaming and `O_DIRECT` `--kv-disk`. Full 10-mode Basalt & 4-mode `llama.cpp` tables: [**`docs/BASALT_BASELINE.md`**](docs/BASALT_BASELINE.md) · [**`docs/REALWORLD_BENCHMARKS.md`**](docs/REALWORLD_BENCHMARKS.md).*
+
+### Capability Ceiling — Beyond `256k` (`512k` & `1,000,000` Tokens on NVMe `O_DIRECT`)
+
+To show the true headroom of the `256k` architecture without touching a single line of code, we pushed the same `16 GB RTX 5080` (`Qwen4-35B-A3B-NVFP4` + YaRN) to **`512k`** and **`1,000,000` tokens**:
+
+| Context Ceiling | Mode (`BASALT_SGF_COMPACT=1 HOST_INDEXER=1`) | Context KV VRAM (vs FP16 OOM) | Host Disk RAM | Hot VRAM Experts | Prefill | Decode (T1 / T2) | Turn-2 Wall | Multi-Needle Recall |
+| :---: | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :--- |
+| **`498,948` (`512k`)** | Basalt `k8v4` SGF-16k + `--kv-disk` (YaRN 2×) | `0.33 GiB` *(↓33× vs 10.9 GiB)* | **`33.0 MiB`** | `7,078` (`69%`) | `3,198 t/s` | **`70.2`** / **`72.9 t/s`** | `0.73 s` | **T1 PASS (`741852` @ 450k)** *(T2 quoted needle)* |
+| **`498,948` (`512k`)** | Basalt `k8v5` SGF-16k + `--kv-disk` (YaRN 2×) | `0.34 GiB` *(↓32× vs 10.9 GiB)* | `35.2 MiB` | `7,067` (`69%`) | **`3,209 t/s`** | `30.9` / `72.8 t/s` | **`0.68 s`** | **T1 PASS (`741852` @ 450k)** *(T2 quoted needle)* |
+| **`999,488` (`1M`)** | Basalt `k8v4` SGF-16k + `--kv-disk` (YaRN 4×) | **`0.46 GiB`** *(↓47× vs 21.8 GiB)* | **`33.0 MiB`** | **`6,998` (`68%`)** | `1,859 t/s` | `35.7` / **`46.6 t/s`** | **`0.61 s`** | **2/2 PASS (`829417` @ 900k + `517382` @ 500k)** |
+| **`999,488` (`1M`)** | Basalt `k8v5` SGF-16k + `--kv-disk` (YaRN 4×) | `0.48 GiB` *(↓46× vs 21.8 GiB)* | `35.2 MiB` | `6,987` (`68%`) | **`1,861 t/s`** | `31.3` / `24.2 t/s` | `0.69 s` | **2/2 PASS (`829417` @ 900k + `517382` @ 500k)** |
 
 <details>
-<summary><b>Full 14-mode Leaderboard (all stock baselines, 512k & 1M NVMe scaling, raw JSON links)</b></summary>
+<summary><b>512k & 1M Scaling Proof & 16 GB VRAM Anatomy Charts (click to expand)</b></summary>
 
-- **Basalt v0.11.0 (`Qwen4-35B-A3B-NVFP4`, 262k–1M):** Full 14-mode tables & memory accounting in [**`docs/BASALT_BASELINE.md`**](docs/BASALT_BASELINE.md) · Raw JSON: [`262k`](benchmarks/basalt_v011_rtx5080_qwen4_35b.json) · [`512k & 1M`](benchmarks/basalt_v011_512k_1m_rtx5080.json)
-- **`llama.cpp` (`Qwen3.8-27B-IQ3_S`, 128k–262k):** Full 200-run coding report in [**`docs/REALWORLD_BENCHMARKS.md`**](docs/REALWORLD_BENCHMARKS.md) · Raw JSON: [`realworld_rtx5080_qwen38_27b.json`](benchmarks/realworld_rtx5080_qwen38_27b.json)
+![Basalt 1M Context Scaling on RTX 5080](assets/basalt-1m-context-rtx5080.png)
 
-| Context (`Qwen4-35B`, NVMe `O_DIRECT`) | Mode | Context KV VRAM | Host RAM | Experts in VRAM | Prefill | Decode (T1 / T2) | Turn-2 Wall | Multi-Needle |
-| :---: | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :--- |
-| **`999,488` (`1M`)** | `k8v4` SGF-16k + Disk (YaRN 4×) | **`0.46 GiB`** *(↓47×)* | **`33.0 MiB`** | **`6,998` (`68%`)** | `1,859 t/s` | `35.7` / **`46.6 t/s`** | **`0.61 s`** | **2/2 PASS (900k & 500k back)** |
-| **`999,488` (`1M`)** | `k8v5` SGF-16k + Disk (YaRN 4×) | `0.48 GiB` *(↓46×)* | `35.2 MiB` | `6,987` (`68%`) | **`1,861 t/s`** | `31.3` / `24.2 t/s` | `0.69 s` | **2/2 PASS (900k & 500k back)** |
-| **`498,948` (`512k`)** | `k8v4` SGF-16k + Disk (YaRN 2×) | `0.33 GiB` *(↓33×)* | `33.0 MiB` | `7,078` (`69%`) | `3,198 t/s` | **`70.2`** / **`72.9 t/s`** | `0.73 s` | **T1 PASS (450k)** *(T2 quoted needle)* |
-| **`498,948` (`512k`)** | `k8v5` SGF-16k + Disk (YaRN 2×) | `0.34 GiB` *(↓32×)* | `35.2 MiB` | `7,067` (`69%`) | **`3,209 t/s`** | `30.9` / `72.8 t/s` | **`0.68 s`** | **T1 PASS (450k)** *(T2 quoted needle)* |
+![How 35B + 1M Tokens Fit in 16 GB VRAM](assets/vram-anatomy-1m-rtx5080.png)
+
+At **1,048,576 context** on an RTX 5080 (`16,303 MiB`), **86.5% of VRAM still holds active 35B model weights** (`6,998` hot MoE experts + base layers), while the **entire 1M context takes only `470 MiB` (`2.9%` of VRAM)** — growing by just **`+0.26 GiB` per additional million tokens**. Raw JSON: [`benchmarks/basalt_v011_512k_1m_rtx5080.json`](benchmarks/basalt_v011_512k_1m_rtx5080.json).
 
 </details>
 
 ---
 
-## Pick Your Engine & Mode
+## Pick Your Engine & Mode (`256k` Primary)
 
 ```mermaid
 flowchart LR
     Start(["16 GB GPU Goal"]) --> E{"Model & Context Target"}
-    E -->|"35B MoE @ 262k–1M<br/>(Basalt + NVMe SSD)"| B1["Basalt K8V5 / K8V4 + --kv-disk<br/>0.26-0.48 GiB KV · 33-35 MiB RAM · 700+ t/s @ 262k"]
+    E -->|"35B MoE @ 256k (Primary)<br/>(Basalt + NVMe SSD)"| B1["Basalt K8V5 / K8V4 + --kv-disk<br/>0.26-0.28 GiB KV · 33-35 MiB RAM · 701-781 t/s<br/>(Optional YaRN -> 512k / 1M ceiling)"]
     E -->|"Dense 27B @ <=64k<br/>(llama.cpp daily coding)"| L1["Hadamard + Q4_0 KV<br/>3.5x less KV · 64.0 t/s · 0 extra files"]
     E -->|"Dense 27B @ 64k–128k<br/>(llama.cpp fast sparse)"| L2["D-LSA Sparse Attention<br/>1.6% KV attended · 88.8% 123k copy"]
-    E -->|"Dense 27B @ 256k+<br/>(llama.cpp fixed VRAM)"| L3["SGF Orbital (--sgf-orbital)<br/>13.5 MiB fixed KV · 11.2 GB total VRAM"]
+    E -->|"Dense 27B @ 256k<br/>(llama.cpp fixed VRAM)"| L3["SGF Orbital (--sgf-orbital)<br/>13.5 MiB fixed KV · 11.2 GB total VRAM"]
 ```
-
----
-
-## How 35B + 1,000,000 Tokens Fits in 16 GB VRAM
-
-![How 35B + 1M Tokens Fit in 16 GB VRAM](assets/vram-anatomy-1m-rtx5080.png)
-
-At **1,048,576 context** on an RTX 5080 (`16,303 MiB`), **86.5% of the GPU holds active 35B model weights** (`6,998` hot MoE experts + base layers) while the **entire 1M context takes only `470 MiB` (`2.9%` of VRAM)** — growing by just **`+0.26 GiB` per additional million tokens**.
 
 ---
 
 ## Experiment Showcase
 
-### 1. Basalt `O_DIRECT` K8V4 / K8V5 Disk Streaming (`262k -> 1,000,000` Tokens)
+### 1. Basalt `O_DIRECT` K8V4 / K8V5 Disk Streaming (Primary `256k`, Proven to `1M`)
 
-![Experiment 4: Basalt 1M Disk Streaming](assets/exp-basalt-1m-disk.gif)
+![Experiment 1: Basalt O_DIRECT Disk Streaming](assets/exp-basalt-1m-disk.gif)
 
-Packs all `k8v4` (`3,264 B`: `INT8 K` + `Hadamard Q4_0 V` + `K scales`) or `k8v5` (`3,712 B`: `Q8_0 K` + `Q5_1 V`) planes inside a single **`4 KiB` `O_DIRECT` NVMe page** (`0 B` scale RAM -> `33–35 MiB` total RAM), moves `idx_pooled` to UVA Host RAM, and locks VRAM to an overflow-proof `16,576`-cell CLOCK pool with 32 pinned SGF anchor blocks. Every GiB freed from KV becomes `~600` extra hot MoE experts in VRAM (`+64.4%` decode speed).
+Packs all `k8v4` (`3,264 B`: `INT8 K` + `Hadamard Q4_0 V` + `K scales`) or `k8v5` (`3,712 B`: `Q8_0 K` + `Q5_1 V`) planes inside a single **`4 KiB` `O_DIRECT` NVMe page** (`0 B` scale RAM -> `33–35 MiB` total RAM), offloads `idx_pooled` to UVA Host RAM, and locks VRAM to an overflow-proof `16,576`-cell CLOCK pool with 32 pinned SGF anchors. At **`256k`**, KV shrinks **21×** (`5.44 -> 0.26 GiB`) and freed VRAM refills with `7,118` hot MoE experts (`+64.4%` decode speed).
 
 <details>
-<summary><b>Charts & details: 262k baseline comparison + 512k/1M NVMe scaling curve</b></summary>
+<summary><b>256k 8-mode benchmark dashboard & full Basalt report</b></summary>
 
-![Basalt 1M Context Scaling on RTX 5080](assets/basalt-1m-context-rtx5080.png)
-![Basalt v0.11.0 262k Modes on RTX 5080](assets/basalt-v011-baseline-rtx5080.png)
+![Basalt v0.11.0 256k Modes on RTX 5080](assets/basalt-v011-baseline-rtx5080.png)
 
-Full 14-mode report & recipes: [**`docs/BASALT_BASELINE.md`**](docs/BASALT_BASELINE.md).
+Full methodology, 14-mode tables (`256k`, `512k`, `1M`) & recipes: [**`docs/BASALT_BASELINE.md`**](docs/BASALT_BASELINE.md) · Raw JSON: [`262k`](benchmarks/basalt_v011_rtx5080_qwen4_35b.json) · [`512k & 1M`](benchmarks/basalt_v011_512k_1m_rtx5080.json).
 
 </details>
 
@@ -88,7 +84,7 @@ Full 14-mode report & recipes: [**`docs/BASALT_BASELINE.md`**](docs/BASALT_BASEL
 
 ### 2. Hadamard KV Rotation + `Q4_0` vs TurboQuant (`llama.cpp`)
 
-![Experiment 1: Hadamard KV Rotation](assets/exp-kv-hadamard.gif)
+![Experiment 2: Hadamard KV Rotation](assets/exp-kv-hadamard.gif)
 
 Rotating K/V channels with a Fast Walsh-Hadamard Transform before 4-bit quantization flattens `20×+` outlier spikes — cutting `q4_0` outlier MSE **4.2×** (`0.0656 -> 0.0156`) and `q8_0` MSE **8.0×** at **0.3% speed overhead** (`64.0 tok/s`, **96% HumanEval**).
 
@@ -112,7 +108,7 @@ Rotating K/V channels with a Fast Walsh-Hadamard Transform before 4-bit quantiza
 
 ### 3. D-LSA Sparse Attention at 128,000 Tokens (`llama.cpp`, 62.5× Sparsity)
 
-![Experiment 2: D-LSA 128k Sparse Attention](assets/exp-dlsa-128k.gif)
+![Experiment 3: D-LSA 128k Sparse Attention](assets/exp-dlsa-128k.gif)
 
 Projects queries into a 64D latent space, scores Ward-clustered KV buckets, and attends to **only `2,048` of `128,000` tokens (1.6%)** — retrieving exact passages **123,000 tokens back** (`88.8%` Top-1, **`KL -84.6%`** vs StreamingLLM, `PPL 1.22`).
 
@@ -133,14 +129,14 @@ Train your own sidecar mapper: `python3 trainer/train_mappers.py --gguf-model mo
 
 ---
 
-### 4. SGF Fixed-Memory Long Context (`llama.cpp`, 40.8× Compression)
+### 4. SGF Fixed-Memory Long Context (`llama.cpp`, `256k` in Fixed VRAM)
 
-![Experiment 3: SGF Fixed-Memory Orbital Recall](assets/exp-sgf-orbital.gif)
+![Experiment 4: SGF Fixed-Memory Orbital Recall](assets/exp-sgf-orbital.gif)
 
-Locks physical KV memory to a constant $O(1)$ budget (`13.5–167 MiB`) by compressing old tokens into Tier 1 gravitational gist wells and paging exact history to Tier 2 Orbital Memory for on-demand rehydration — achieving **3/3 (100%) recall** at `31.3k` (`0/3` for sliding window) and **262k context in `11.2 / 16.0 GB` VRAM** at `62.5 tok/s`.
+Locks physical KV memory to a constant $O(1)$ budget (`13.5–167 MiB`) by compressing old tokens into Tier 1 gravitational gist wells and paging exact history to Tier 2 Orbital Memory for on-demand rehydration — achieving **3/3 (100%) recall** at `31.3k` (`0/3` for sliding window) and **`256k` context in `11.2 / 16.0 GB` VRAM** at `62.5 tok/s`.
 
 <details>
-<summary><b>SGF paper, recall breakdown & 200-run HumanEval/CRUXEval-O chart</b></summary>
+<summary><b>SGF paper, caveats & 200-run HumanEval/CRUXEval-O chart</b></summary>
 
 - **Semantic Gravity Fields (SGF):** [`arXiv:2612.17084`](https://arxiv.org/abs/2612.17084)
 
@@ -152,7 +148,7 @@ Locks physical KV memory to a constant $O(1)$ budget (`13.5–167 MiB`) by compr
 
 ---
 
-## Quick Start (Both Engines)
+## Quick Start (Both Engines — `256k` Primary)
 
 **Prerequisites:** `git`, `cmake` (3.24+), C++17/20 compiler, NVIDIA CUDA Toolkit (`nvcc`), and Python 3.10+ (for `trainer/`, `benchmarks/`, and `basalt serve`).
 
@@ -161,20 +157,33 @@ git clone --recurse-submodules https://github.com/spixe22/TurboLab.git
 cd TurboLab
 ```
 
-### Engine A — Basalt (`Qwen4-35B-A3B-NVFP4`, `262k -> 1,000,000` Tokens)
+### Engine A — Basalt (`Qwen4-35B-A3B-NVFP4`, Primary `256k`)
 
 ```bash
 cmake -S basalt -B basalt/build -DCMAKE_BUILD_TYPE=Release
 cmake --build basalt/build -j$(nproc)
 
-# 262k Multi-Turn (FP16 accuracy parity, 285 MiB KV VRAM, 35 MiB host RAM)
+# Primary 256k Multi-Turn (FP16 accuracy parity, 285 MiB KV VRAM, 35 MiB host RAM)
 BASALT_SGF_COMPACT=1 BASALT_SGF_HOST_INDEXER=1 ./basalt/bin/basalt serve \
   /path/to/Qwen4-35B-A3B-NVFP4.basalt \
   --expert-profile basalt/data/profiles/qwen4exp-40x256.prof --mmap-experts \
   --kv k8v5 --kv-resident 16576 --kv-disk /path/on/nvme/kv_disk \
   --max-context 262144 --kv-pool 262144
+```
 
-# 1,000,000-Token Context on 16 GB VRAM (0.46 GiB KV VRAM, 33 MiB host RAM, 6,998 VRAM experts)
+<details>
+<summary><b>Optional capability stress tests: 512k & 1,000,000 tokens (YaRN + NVMe O_DIRECT)</b></summary>
+
+```bash
+# 512k Context (0.33 GiB KV VRAM, 33 MiB host RAM, 7,078 VRAM experts, ~73 tok/s decode)
+BASALT_SGF_COMPACT=1 BASALT_SGF_HOST_INDEXER=1 ./basalt/bin/basalt serve \
+  /path/to/Qwen4-35B-A3B-NVFP4.basalt \
+  --expert-profile basalt/data/profiles/qwen4exp-40x256.prof --mmap-experts \
+  --kv k8v4 --kv-resident 16576 --kv-disk /path/on/nvme/kv_disk \
+  --max-context 524288 --kv-pool 524288 \
+  --rope-scaling yarn --rope-scale 2 --yarn-orig-ctx 262144
+
+# 1,000,000 Context (0.46 GiB KV VRAM, 33 MiB host RAM, 6,998 VRAM experts, 0.61s Turn-2)
 BASALT_SGF_COMPACT=1 BASALT_SGF_HOST_INDEXER=1 ./basalt/bin/basalt serve \
   /path/to/Qwen4-35B-A3B-NVFP4.basalt \
   --expert-profile basalt/data/profiles/qwen4exp-40x256.prof --mmap-experts \
@@ -183,7 +192,9 @@ BASALT_SGF_COMPACT=1 BASALT_SGF_HOST_INDEXER=1 ./basalt/bin/basalt serve \
   --rope-scaling yarn --rope-scale 4 --yarn-orig-ctx 262144
 ```
 
-### Engine B — `llama.cpp` (Dense GGUF Models, `32k -> 262k`)
+</details>
+
+### Engine B — `llama.cpp` (Dense GGUF Models, `32k -> 256k`)
 
 ```bash
 cmake -S llama.cpp -B llama.cpp/build -DGGML_CUDA=ON -DLLAMA_BUILD_TESTS=ON -DCMAKE_CUDA_ARCHITECTURES=native
@@ -200,7 +211,7 @@ cmake --build llama.cpp/build \
 ./llama.cpp/build/bin/llama-server -m models/model.gguf --lsa-projections models/qwen_lsa.gguf --lsa-top-k 2048 \
   -ctk q4_0 -ctv q4_0 -fa on -ngl 99 -c 131072 --cache-prompt -np 1
 
-# Mode 3: 262k SGF Fixed-Memory KV
+# Mode 3: 256k SGF Fixed-Memory KV
 ./llama.cpp/build/bin/llama-server -m models/model.gguf --sgf --sgf-orbital \
   --sgf-anchor 128 --sgf-wells 384 --sgf-recalled 128 --sgf-bridge 64 --sgf-window 512 \
   -ctk q4_0 -ctv q4_0 -fa on -ngl 99 -c 262144 -np 1 --no-cache-prompt
@@ -212,14 +223,14 @@ cmake --build llama.cpp/build \
 
 ## Roadmap & Repository Map
 
-- **Completed:** 1,000,000-token 2-turn context on 16 GB RTX 5080 (`basalt` K8V4/K8V5 `O_DIRECT` `--kv-disk`), 128k D-LSA sidecars, and 200-run coding benchmarks on both engines.
-- **Next:** CUDA `GGML_OP_TURBO_WHT` kernel for `turbo3`/`turbo4` in `llama.cpp`, faster `1M+` QSA prefill indexing in `basalt`, and universal D-LSA mappers across `Qwen4-MoE` / `Gemma4`.
+- **Completed:** Full-speed **`256k`** daily inference on 16 GB RTX 5080 across both engines + verified **`512k` & `1M`** capability ceiling on `basalt` (`k8v4`/`k8v5` `O_DIRECT` `--kv-disk`), 128k D-LSA sidecars, and execution-verified coding benchmarks.
+- **Next:** CUDA `GGML_OP_TURBO_WHT` kernel for `turbo3`/`turbo4` in `llama.cpp`, faster `512k–1M` QSA prefill indexing in `basalt`, and universal D-LSA mappers across `Qwen4-MoE` / `Gemma4`.
 
 | Folder | What's Inside |
 | :--- | :--- |
 | `basalt/` | Git submodule -> [`spixe22/basalt`](https://github.com/spixe22/basalt) (`feat/turbolab-kv-sparse-sgf`, v0.11.0 + SGF-16k + `k8v4`/`k8v5` `O_DIRECT` disk) |
 | `llama.cpp/` | Git submodule -> [`spixe22/llama.cpp`](https://github.com/spixe22/llama.cpp) (`merge/turboquant-lsa-sgf`, Hadamard + D-LSA + SGF) |
-| `benchmarks/` | Evaluation runners (`run_basalt_eval.py`, `run_realworld_eval.py`) & verified RTX 5080 JSON reports |
+| `benchmarks/` | Evaluation runners (`run_basalt_eval.py`, `run_realworld_eval.py`) & verified RTX 5080 JSON reports (`256k`, `512k`, `1M`) |
 | `trainer/` | D-LSA mapper distillation, recurrent Micro-LoRA trainers, and coding eval harnesses |
 | `assets/` | Clean Editorial Light trailer, experiment GIFs, and HiDPI benchmark infographics |
 | `docs/` & `plans/` | Full Basalt & `llama.cpp` reports, correctness audits, and tuning guides |
