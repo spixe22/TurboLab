@@ -1,9 +1,9 @@
 # TurboLab
 
-**Run 27B–35B local LLMs at `256k` (`262,144`) context on a single 16 GB GPU (RTX 5080) — with verified headroom up to `512k` and `1M` tokens.**
+**Run 27B–35B local LLMs at `256k` (`262,144`) context on a single 16 GB GPU (RTX 5080) — up to `46/50` coding (`KLD 0.03529`) on Muse 30B `STQ-3.50bpw`, with verified headroom up to `512k` and `1M` tokens.**
 
 > [!NOTE]
-> **Experimental Research Lab:** Built around two custom engine submodules — [`basalt`](https://github.com/spixe22/basalt) (`feat/turbolab-kv-sparse-sgf`, Blackwell-native 35B MoE) and [`llama.cpp`](https://github.com/spixe22/llama.cpp) (`merge/turboquant-lsa-sgf`, dense 27B). Our primary engineering target is fast, lossless **`256k` (`262,144`)** daily inference on 16 GB VRAM; **`512k` and `1M`** are included as capability-ceiling proofs.
+> **Experimental Research Lab:** Built around two custom engine submodules — [`basalt`](https://github.com/spixe22/basalt) (`feat/turbolab-kv-sparse-sgf`, Blackwell-native Qwen4-35B MoE & Muse Glimmer 1.5 30B STQ) and [`llama.cpp`](https://github.com/spixe22/llama.cpp) (`merge/turboquant-lsa-sgf`, dense 27B). Our primary engineering target is fast, lossless **`256k` (`262,144`)** daily inference on 16 GB VRAM; **`512k` and `1M`** are included as capability-ceiling proofs.
 
 ![TurboLab Trailer](assets/turbolab-trailer.gif)
 
@@ -72,7 +72,17 @@ flowchart LR
 
 ## Experiment Showcase
 
-### 1. Basalt `O_DIRECT` K8V4 / K8V5 Disk Streaming (Primary `256k`, Proven to `1M`)
+### 1. Basalt Muse Glimmer 1.5 30B — STQ `2.50` / `3.00` / `3.50bpw` (`262k` Daily Target)
+
+![Muse Glimmer 1.5 30B STQ 2.50 vs 3.00 vs 3.50bpw](assets/muse-250-300-350-rtx5080.png)
+
+Auto host-mapped `token_embd` (`0.70 GiB` pinned RAM), `SGF-512 CLOCK` resident pool (`89.0–94.4%` hit rate), and `k8v4` 2-slot prompt staging alias unlock **`STQ-3.50bpw-Attn4.00`** (`15.32 GiB` file, published **BF16 KLD `0.03529` — `-28.2%` lower than Meta `NVFP4`**) on a single 16 GB RTX 5080 at full `262,144` context with `--vision dynamic` and `DFlash 2 (--spec 16)` — setting TurboLab's new coding record (**`46/50`**, `HumanEval 25/25`, `CRUXEval-O 21/25`, `164.7 t/s` @ `156.8k`). Optional `O_DIRECT` NVMe disk cuts KV host RAM to **`14.0 MiB`**, and `2.50bpw` passes **`512k`** (`498,996` tok, `117.9 t/s`).
+
+Full report & recipes: [**`docs/MUSE_BASELINE.md`**](docs/MUSE_BASELINE.md) · Raw JSON: [`2.50bpw upgrades`](benchmarks/basalt_muse_upgrades_rtx5080.json) · [`3.00bpw`](benchmarks/basalt_muse_stq30_rtx5080.json) · [`3.50bpw`](benchmarks/basalt_muse_stq35_rtx5080.json).
+
+---
+
+### 2. Basalt `O_DIRECT` K8V4 / K8V5 Disk Streaming (`Qwen4-35B`, Primary `256k`, Proven to `1M`)
 
 ![Experiment 1: Basalt O_DIRECT Disk Streaming](assets/exp-basalt-1m-disk.gif)
 
@@ -89,7 +99,7 @@ Full methodology, 14-mode tables (`256k`, `512k`, `1M`) & recipes: [**`docs/BASA
 
 ---
 
-### 2. Hadamard KV Rotation + `Q4_0` vs TurboQuant (`llama.cpp`)
+### 3. Hadamard KV Rotation + `Q4_0` vs TurboQuant (`llama.cpp`)
 
 ![Experiment 2: Hadamard KV Rotation](assets/exp-kv-hadamard.gif)
 
@@ -113,7 +123,7 @@ Rotating K/V channels with a Fast Walsh-Hadamard Transform before 4-bit quantiza
 
 ---
 
-### 3. D-LSA Sparse Attention at 128,000 Tokens (`llama.cpp`, 62.5× Sparsity)
+### 4. D-LSA Sparse Attention at 128,000 Tokens (`llama.cpp`, 62.5× Sparsity)
 
 ![Experiment 3: D-LSA 128k Sparse Attention](assets/exp-dlsa-128k.gif)
 
@@ -136,7 +146,7 @@ Train your own sidecar mapper: `python3 trainer/train_mappers.py --gguf-model mo
 
 ---
 
-### 4. SGF Fixed-Memory Long Context (`llama.cpp`, `256k` in Fixed VRAM)
+### 5. SGF Fixed-Memory Long Context (`llama.cpp`, `256k` in Fixed VRAM)
 
 ![Experiment 4: SGF Fixed-Memory Orbital Recall](assets/exp-sgf-orbital.gif)
 

@@ -61,10 +61,12 @@ Stock All-VRAM **`3.00bpw-Attn3.50`** (`13.86 GiB` on disk) **refuses to load** 
 | Pack & Mode (`262,144` ctx, `--spec 16`, `--vision dynamic`) | VRAM | HumanEval (25) | CRUXEval-O (25) | Score | HE / CX Decode | `156.8k` 2-Turn Needle | `156.8k` T1 / T2 | T2 Wall |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
 | **`3.00bpw` `int8` + SGF-512 CLOCK Host** | **`14,505 MiB`** | **`25/25`** | **`20/25`** | **`45/50`** | `380.3` / `371.4 t/s` | **2/2 PASS** | **`172.6`** / `111.8 t/s` | **`0.75 s`** |
-| **`3.00bpw` `k8v4` + SGF-512 CLOCK Host** | `14,819 MiB` | **`25/25`** | **`20/25`** | **`45/50`** | `384.5` / `372.5 t/s` | **2/2 PASS** | `142.1` / `109.9 t/s` | `0.84 s` |
+| **`3.00bpw` `k8v4` + SGF-512 CLOCK Host** | `14,563 MiB`* | **`25/25`** | **`20/25`** | **`45/50`** | `384.5` / `372.5 t/s` | **2/2 PASS** | `142.1` / `109.9 t/s` | `0.84 s` |
 | **`3.00bpw` `k8v4` + SGF-512 + `O_DIRECT` Disk** | **`14,465 MiB`** | **`25/25`** | **`20/25`** | **`45/50`** | `310.9` / `299.0 t/s` | **2/2 PASS** | `111.0` / `92.2 t/s` | `80.8 s` *(re-pp)* |
-| *`3.00bpw` `k8v4` All-VRAM (no SGF)* | *OOM (-132 MiB)* | — | — | — | — | *Refused to load* | — | — |
+| *`3.00bpw` `k8v4` All-VRAM (no SGF)* | *`14,917 MiB`** *(was OOM -132M)* | — | — | — | — | *Now fits w/ `token_embd` map* | — | — |
 | `3.00bpw` `k8v4` Disk `524k` (`498,996` tok, `SparsePrefill`) | `14,775 MiB` | — | — | — | — | *Miss (`topk=128`)* | `3,515 pp` / `94.4 dec` | `142.9 s` |
+
+*\*VRAM re-measured on `spixe22/basalt 9bea8858a` (`k8v4` prompt alias saved `-256 MiB` vs `14,819 MiB`; auto `0.70 GiB` `token_embd` host-map unlocked `3.00bpw` `k8v4` All-VRAM at `14,917 MiB`).*
 
 ## STQ-3.50bpw-Attn4.00 vs 3.00bpw vs 2.50bpw (`16 GB` RTX 5080, `262k`)
 
