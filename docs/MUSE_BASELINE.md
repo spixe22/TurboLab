@@ -66,7 +66,33 @@ Stock All-VRAM **`3.00bpw-Attn3.50`** (`13.86 GiB` on disk) **refuses to load** 
 | *`3.00bpw` `k8v4` All-VRAM (no SGF)* | *OOM (-132 MiB)* | — | — | — | — | *Refused to load* | — | — |
 | `3.00bpw` `k8v4` Disk `524k` (`498,996` tok, `SparsePrefill`) | `14,775 MiB` | — | — | — | — | *Miss (`topk=128`)* | `3,515 pp` / `94.4 dec` | `142.9 s` |
 
+## STQ-3.50bpw-Attn4.00 vs 3.00bpw vs 2.50bpw (`16 GB` RTX 5080, `262k`)
+
+![Muse Glimmer 1.5 30B STQ 2.50 vs 3.00 vs 3.50bpw](../assets/muse-250-300-350-rtx5080.png)
+
+Raw JSON: [`basalt_muse_stq35_rtx5080.json`](../benchmarks/basalt_muse_stq35_rtx5080.json).
+
+Two small upgrades in `spixe22/basalt` make **`STQ-3.50bpw-Attn4.00`** (`15.32 GiB` on disk, `11.93 GiB` text weights, published **417-conversation BF16 KLD `0.03529`**, **`-28.2%` lower than Meta's official `NVFP4` `0.04911`**) fit comfortably on a single `16 GB` RTX 5080 at full `262,144` context with `--vision dynamic` and **`DFlash 2 (--spec 16)`**:
+
+1. **Auto host-mapped `token_embd` + `LayerSlab` packing (ported from upstream `7b8f2a36f`):** On tight single-card loads, `token_embd.weight` (`0.70 GiB` NVFP4) moves transparently into `cudaHostAllocMapped` pinned host RAM (`weights: 12.97 GiB on card + 0.70 GiB in pinned RAM`). Solo mode (`--spec 0`) keeps `token_embd` on card automatically (`11.93 GiB` weights, `13,823 MiB` total VRAM). This also unblocks **`3.00bpw` `k8v4` All-VRAM** (`14,917 MiB`, previously `-132 MiB` short).
+2. **`k8v4` 2-slot prompt staging alias (`host_vmm_alias_bytes`):** Matches `int8`'s zero-extra-staging path, cutting **`3.00bpw` `k8v4` SGF-512 Host** from `14,819 -> 14,563 MiB` (**`-256 MiB`**) and keeping `3.50bpw` `k8v4` within `+60 MiB` of `int8`.
+
+| Pack & Mode (`262,144` ctx, `--vision dynamic`) | `token_embd` | VRAM | HumanEval (25) | CRUXEval-O (25) | Score | HE / CX Decode | `156.8k` 2-Turn Needle | `156.8k` T1 / T2 | T2 Wall | SGF Hit% (avg / L07) |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| **`3.50bpw` `int8` + SGF-512 Host (`--spec 16`)** | Mapped `0.70 GiB` | **`15,247 MiB`** | **`25/25`** | **`21/25`** | **`46/50`** | `367.5` / `326.7 t/s` | **2/2 PASS** | **`164.7`** / `106.1 t/s` | **`0.77 s`** | `89.0%` / `94.2%` |
+| **`3.50bpw` `k8v4` + SGF-512 Host (`--spec 16`)** | Mapped `0.70 GiB` | `15,307 MiB` | **`25/25`** | `20/25` | `45/50` | `357.1` / **`334.8 t/s`** | **2/2 PASS** | `134.8` / `105.5 t/s` | `0.85 s` | `89.2%` / `94.4%` |
+| **`3.50bpw` `k8v4` + SGF-512 + `O_DIRECT` Disk (`--spec 16`)** | Mapped `0.70 GiB` | **`15,209 MiB`** | **`25/25`** | **`21/25`** | **`46/50`** | `293.2` / `273.9 t/s` | **2/2 PASS** | `104.8` / `87.8 t/s` | `80.8 s` *(re-pp)* | `81.1%` / `89.3%` |
+| **`3.50bpw` `int8` + SGF-512 Host Solo (`--spec 0`)** | **On-card** | **`13,823 MiB`** | **`25/25`** | **`21/25`** | **`46/50`** | `63.3` / `66.7 t/s` | **2/2 PASS** | `64.4` / `65.3 t/s` | `0.88 s` | **`94.4%` / `97.4%`** |
+
+*Note on coding sample size: `50` tasks (`25 HumanEval` + `25 CRUXEval-O`) only separate `2.50bpw` (`45/50`), `3.00bpw` (`45/50`), and `3.50bpw` (`46/50`) by 1 task. The published 417-conversation HF BF16 Quality-Suite v2 captures the much larger quality gap: KLD `0.12007` (`2.50bpw`) -> `0.06378` (`3.00bpw`, `-46.9%`) -> **`0.03529` (`3.50bpw`, `-70.6%` vs `2.50bpw`, `-28.2%` vs Meta `NVFP4` `0.04911`)**, Top-1 `89.61% -> 92.43% -> 94.27%`, PPL-ratio `1.1404 -> 1.0689 -> 1.0386`.*
+
 ## Usage
+
+```bash
+# Highest Quality @ 262k (3.50bpw: 46/50, KLD 0.03529, 164.7 / 106.1 t/s @ 156.8k, 14.89 GiB VRAM)
+BASALT_MUSE_SGF=1 BASALT_MUSE_SGF_SLOTS=512 BASALT_MUSE_SPARSE_TOPK=128 \
+  ./bin/basalt serve Muse-Glimmer-1.5-30B-STQ-3.50bpw-Attn4.00.basalt \
+  --max-context 262144 --kv-pool 262144 --kv int8 --kv-resident host --spec 16 --vision dynamic
 
 ```bash
 # Recommended Daily Driver @ 262k (45/50 coding, 149.0 / 124.2 t/s @ 156.8k, 13.0 GiB VRAM, 89.5% CLOCK hit)

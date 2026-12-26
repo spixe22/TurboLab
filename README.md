@@ -15,16 +15,18 @@
 
 | Rank | Engine & Mode (`256k` Target) | Context KV VRAM @ 256k | Host KV RAM | Hot VRAM Experts | Coding Score | Decode Speed | Verified Recall |
 | :---: | :--- | :---: | :---: | :---: | :---: | :---: | :--- |
-| **#1** | **Basalt Muse `STQ-3.00bpw` `int8` + SGF-512 CLOCK** | **`14.2 GiB`** *(total)* | Host | — *(30B dense)* | **`45/50` (`90%`)** | `380.3` / **`172.6 t/s`** | **156.8k 2/2 PASS (`0.75s` T2, All-VRAM OOMs)** |
-| **#2** | **Basalt Muse `STQ-2.50bpw` `k8v4` + SGF-512 CLOCK** | **`13.0 GiB`** *(total)* | Host | — *(30B dense)* | **`45/50` (`90%`)** | **`398.4`** / `149.0 t/s` | **156.8k 2/2 PASS (`89.5%` hit, `124.2` T2)** |
-| **#3** | **Basalt Muse `STQ-2.50bpw` `k8v4` + `O_DIRECT` Disk** | **`12.6 GiB`** *(total)* | **`14 MiB`** | — *(30B dense)* | **`45/50` (`90%`)** | `316.6` / `110.6 t/s` | **156.8k 2/2 + 512k (`499k`) PASS (`117.9 t/s`)** |
-| **#4** | **Basalt Qwen4 `k8v5` SGF-16k + `--kv-disk`** | `0.28 GiB` | **`35.2 MiB`** | `7,108` (`69%`) | **`32/50`** *(FP16 parity)* | `701.6` / `338.7 t/s` | **156.7k 2-turn PASS (`0.19s` T2)** |
-| **#5** | **Basalt Qwen4 `k8v4` SGF-8k (RAM)** | **`0.20 GiB`** | `2.14 GiB` | **`7,155` (`70%`)** | **`32/50`** | `748.1` / **`400.0 t/s`** | **156.7k PASS (`146.8 t/s`)** |
-| **#6** | **Basalt Qwen4 `int8` SGF-8k + `--kv-disk`** | `0.22 GiB` | `118 MiB` | `7,146` (`70%`) | **`32/50`** | **`781.1`** / `351.6 t/s` | **130.6k PASS (`106.4 t/s`)** |
-| **#7** | **Basalt Qwen4 `k8v4` SGF-16k + `--kv-disk`** | `0.26 GiB` | **`33.0 MiB`** | `7,118` (`70%`) | `30–32/50*` | `737.3` / `386.5 t/s` | **156.7k 2-turn PASS (`0.22s` T2)** |
-| **#8** | **`llama.cpp` Hadamard + `q4_0` KV** | `4.50 GiB` | `0` | — *(27B dense)* | **`43/50`** (`96%` HE) | **`64.0 t/s`** | `4.2×` lower outlier MSE (`0.0156`) |
-| **#9** | **`llama.cpp` D-LSA Sparse Attention** | `4.55 GiB` | `0` | — *(27B dense)* | **`43/50`** (`96%` HE) | `+35–78%` @ 128k | **128k (1.6% KV): `88.8%` far-copy Top-1** |
-| **#10** | **`llama.cpp` SGF Fixed-Memory (`--sgf`)** | **`13.5 MiB`** *(O(1))* | Paged | — *(27B dense)* | **`43/50`** (`96%` HE) | `62.5 t/s` | **31.3k `3/3 (100%)` recall in `167 MiB`** |
+| **#1** | **Basalt Muse `STQ-3.50bpw` `int8` + SGF-512 CLOCK** | **`14.9 GiB`** *(total)* | `0.70 GiB` embd + Host | — *(30B dense)* | **`46/50` (`92%`)** | `367.5` / `164.7 t/s` | **156.8k 2/2 PASS (`0.77s` T2, KLD `0.03529`)** |
+| **#2** | **Basalt Muse `STQ-3.00bpw` `int8` + SGF-512 CLOCK** | **`14.2 GiB`** *(total)* | Host | — *(30B dense)* | **`45/50` (`90%`)** | `380.3` / **`172.6 t/s`** | **156.8k 2/2 PASS (`0.75s` T2)** |
+| **#3** | **Basalt Muse `STQ-2.50bpw` `k8v4` + SGF-512 CLOCK** | **`13.0 GiB`** *(total)* | Host | — *(30B dense)* | **`45/50` (`90%`)** | **`398.4`** / `149.0 t/s` | **156.8k 2/2 PASS (`89.5%` hit, `124.2` T2)** |
+| **#4** | **Basalt Muse `STQ-3.50bpw` `k8v4` + `O_DIRECT` Disk** | **`14.9 GiB`** *(total)* | **`14 MiB`** KV (`+0.70 GiB` embd) | — *(30B dense)* | **`46/50` (`92%`)** | `293.2` / `104.8 t/s` | **156.8k 2/2 PASS (`81.1%` hit)** |
+| **#5** | **Basalt Muse `STQ-2.50bpw` `k8v4` + `O_DIRECT` Disk** | **`12.6 GiB`** *(total)* | **`14 MiB`** | — *(30B dense)* | **`45/50` (`90%`)** | `316.6` / `110.6 t/s` | **156.8k 2/2 + 512k (`499k`) PASS (`117.9 t/s`)** |
+| **#6** | **Basalt Qwen4 `k8v5` SGF-16k + `--kv-disk`** | `0.28 GiB` | **`35.2 MiB`** | `7,108` (`69%`) | **`32/50`** *(FP16 parity)* | `701.6` / `338.7 t/s` | **156.7k 2-turn PASS (`0.19s` T2)** |
+| **#7** | **Basalt Qwen4 `k8v4` SGF-8k (RAM)** | **`0.20 GiB`** | `2.14 GiB` | **`7,155` (`70%`)** | **`32/50`** | `748.1` / **`400.0 t/s`** | **156.7k PASS (`146.8 t/s`)** |
+| **#8** | **Basalt Qwen4 `int8` SGF-8k + `--kv-disk`** | `0.22 GiB` | `118 MiB` | `7,146` (`70%`) | **`32/50`** | **`781.1`** / `351.6 t/s` | **130.6k PASS (`106.4 t/s`)** |
+| **#9** | **Basalt Qwen4 `k8v4` SGF-16k + `--kv-disk`** | `0.26 GiB` | **`33.0 MiB`** | `7,118` (`70%`) | `30–32/50*` | `737.3` / `386.5 t/s` | **156.7k 2-turn PASS (`0.22s` T2)** |
+| **#10** | **`llama.cpp` Hadamard + `q4_0` KV** | `4.50 GiB` | `0` | — *(27B dense)* | **`43/50`** (`96%` HE) | **`64.0 t/s`** | `4.2×` lower outlier MSE (`0.0156`) |
+| **#11** | **`llama.cpp` D-LSA Sparse Attention** | `4.55 GiB` | `0` | — *(27B dense)* | **`43/50`** (`96%` HE) | `+35–78%` @ 128k | **128k (1.6% KV): `88.8%` far-copy Top-1** |
+| **#12** | **`llama.cpp` SGF Fixed-Memory (`--sgf`)** | **`13.5 MiB`** *(O(1))* | Paged | — *(27B dense)* | **`43/50`** (`96%` HE) | `62.5 t/s` | **31.3k `3/3 (100%)` recall in `167 MiB`** |
 | — | *Baseline: Stock FP16 (Basalt Qwen4 / `llama.cpp`)* | *`5.44 / 16.0 GiB`* | *`0`* | *`3,975` (`39%`) / OOM* | *`32/50` / `45/50`* | *`475.1` / OOM* | *FP16 OOMs at 256k on `llama.cpp`* |
 
 *\*At fixed expert placement (`--expert-cache 6000`), `int8`, `k8v4`, and `k8v5` all achieve **32/32 exact bit-for-bit token parity** between RAM streaming and `O_DIRECT` `--kv-disk`. Full tables: [**`docs/BASALT_BASELINE.md`**](docs/BASALT_BASELINE.md) · [**`docs/MUSE_BASELINE.md`**](docs/MUSE_BASELINE.md) · [**`docs/REALWORLD_BENCHMARKS.md`**](docs/REALWORLD_BENCHMARKS.md).*
