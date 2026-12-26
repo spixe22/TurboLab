@@ -1,10 +1,10 @@
-# Muse Glimmer 1.5 30B (`STQ-2.50bpw`) — Basalt `262k` Baseline & TurboLab Upgrades (RTX 5080)
+# Muse Glimmer 1.5 30B (`STQ-2.50bpw`) — Basalt `262k` Baseline, SGF-512 CLOCK & `O_DIRECT` Disk (RTX 5080)
 
-Measurements for **`Muse-Glimmer-1.5-30B-STQ-2.50bpw-Attn3.00.basalt`** (`12.39 GiB` on disk) on **NVIDIA GeForce RTX 5080 (16 GB, compute `12.0`)** at **`262,144`** context (`--vision dynamic`, `--spec 16` DFlash 2).
+Measurements for **`Muse-Glimmer-1.5-30B-STQ-2.50bpw-Attn3.00.basalt`** (`12.39 GiB` on disk) on **NVIDIA GeForce RTX 5080 (16 GB, compute `12.0`)** at **`262,144`** primary context (plus **`512k` / `1M`** capability ceiling via `BASALT_MUSE_EXTEND_CTX=1`, `--vision dynamic`, `--spec 16` DFlash 2).
 
-![Muse Glimmer 1.5 30B TurboLab Upgrades @ 262k](../assets/muse-upgrades-rtx5080.png)
+![Muse Glimmer 1.5 30B SGF-512 CLOCK & O_DIRECT Disk](../assets/muse-upgrades-rtx5080.png)
 
-Raw JSON: [`benchmarks/basalt_muse_stq25_rtx5080.json`](../benchmarks/basalt_muse_stq25_rtx5080.json) · [`benchmarks/basalt_muse_upgrades_rtx5080.json`](../benchmarks/basalt_muse_upgrades_rtx5080.json).
+Raw JSON: [`basalt_muse_stq25_rtx5080.json`](../benchmarks/basalt_muse_stq25_rtx5080.json) · [`basalt_muse_upgrades_rtx5080.json`](../benchmarks/basalt_muse_upgrades_rtx5080.json) · [`basalt_muse_sgf_512k_rtx5080.json`](../benchmarks/basalt_muse_sgf_512k_rtx5080.json).
 
 ## Architecture Summary
 
@@ -14,35 +14,53 @@ Raw JSON: [`benchmarks/basalt_muse_stq25_rtx5080.json`](../benchmarks/basalt_mus
 
 ## TurboLab Upgrades Implemented in `spixe22/basalt`
 
-1. **Hybrid `k8v4` KV (`INT8 K` + `NVFP4 V`, `416 B/cell`):** Exact `INT8` keys + `NVFP4` values on the 13 global layers (window rings stay `fp16`). Saves **`-306 MiB` VRAM** vs `int8` and hits a new best **`45/50 (90%)`** coding score.
-2. **Quest-Sparse128 (`BASALT_MUSE_SPARSE=1`):** Per-channel FP16 `(k_min, k_max)` bounds per `64`-token block (`+52 MiB` VRAM across all 13 global layers at `262k`, CUDA-graph-safe). Attends to **2 anchor + 128 scored + 32 recent blocks (`162 / 2,451 = 6.6%` of global KV)** without diluting single-token needles.
-3. **Compact Sparse Host PCIe Streaming (`stage_host_kv_sparse`):** In `--kv-resident host` mode with `BASALT_MUSE_SPARSE=1`, copies **only the 162 selected blocks (`~53 MiB/step` instead of `808–1,350 MiB/step` — `15×–25×` less PCIe traffic)** contiguously into VRAM staging.
+1. **Hybrid `k8v4` KV (`INT8 K` + `NVFP4 V`, `416 B/cell`):** Exact `INT8` keys + `NVFP4` values on the 13 global layers (window rings stay `fp16`). Saves **`-306 MiB` VRAM** vs `int8` and hits **`45/50 (90%)`** coding score.
+2. **Quest-Sparse128 (`BASALT_MUSE_SPARSE=1`):** Per-channel FP16 `(k_min, k_max)` bounds per `64`-token block (`+52 MiB` VRAM @ `262k`, CUDA-graph-safe). Attends to **2 anchor + 128 scored + 32 recent blocks (`162 / 2,451 = 6.6%` of global KV)**.
+3. **SGF-512 CLOCK Resident Pool + Anchor Pinning (`BASALT_MUSE_SGF=1`):** Fixed `512`-slot (`32,768`-token) VRAM block pool per global layer with CLOCK eviction, epoch pinning, and Anchor Pinning (`sgf_cache.cu`). Measured **`89.5%` avg hit rate (`L07 = 94.4%`)** on `156.8k`, practically matching All-VRAM (`149.0 / 124.2` vs `151.1 / 126.4 t/s`) while saving **`-1.12 GiB` VRAM**!
+4. **`O_DIRECT` NVMe `--kv-disk` (`BASALT_MUSE_KV_DISK=<DIR>`):** 13 unlinked sparse `DirectFile`s with `4 KiB`-aligned `64`-token `[K|V]` blocks (`28,672 B` for `k8v4`). Cuts host KV RAM from **`1.32 GiB -> 14.0 MiB` (`96×` less!)** and unlocks **`512k`** (`498,996` tok **PASS**) and **`1M`** (`997,796` tok) in `< 13.6 GiB` VRAM.
 
 ## Full `262,144` Results (RTX 5080, 16 GB)
 
-| Mode (`max_context=262,144`, `--spec 16`) | Placement | VRAM | HumanEval (25) | CRUXEval-O (25) | Score | HE / CX Decode | `156.8k` 2-Turn Needle | `156.8k` T1 / T2 Decode | T2 Wall |
+| Mode (`max_context=262,144`, `--spec 16`) | Placement | VRAM | HumanEval (25) | CRUXEval-O (25) | Score | HE / CX Decode | `156.8k` 2-Turn Needle | `156.8k` T1 / T2 Decode | Hit% / Notes |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| **`k8v4` + Quest-Sparse128** | VRAM | `14,163 MiB` | **`25/25`** | **`20/25`** | **`45/50`** | `390.0` / `375.8 t/s` | **2/2 PASS** | **`151.1`** / **`126.4 t/s`** | `0.83 s` |
-| **`int8` + Quest-Sparse128** | VRAM | `14,469 MiB` | **`25/25`** | `19/25` | `44/50` | `399.1` / `365.6 t/s` | **2/2 PASS** | `150.0` / `116.4 t/s` | **`0.74 s`** |
-| **`k8v4` + Quest-Sparse128** | Host PCIe | `13,085 MiB` | `24/25` | **`20/25`** | `44/50` | `389.7` / `368.5 t/s` | **2/2 PASS** | `136.8` / `115.1 t/s` | `0.85 s` |
-| **`int8` + Quest-Sparse128** | Host PCIe | **`12,719 MiB`** | **`25/25`** | `19/25` | `44/50` | `100.7` / `131.6 t/s` | **2/2 PASS** | **`138.0`** / `93.0 t/s` | `0.80 s` |
-| `k8v4` Dense (TurboLab) | VRAM | `14,111 MiB` | **`25/25`** | **`20/25`** | **`45/50`** | `393.4` / **`378.9 t/s`** | **2/2 PASS** | `98.8` / `86.8 t/s` | `0.89 s` |
-| `k8v4` Dense (TurboLab) | Host PCIe | `13,033 MiB` | **`25/25`** | **`20/25`** | **`45/50`** | `391.3` / `374.8 t/s` | **2/2 PASS** | `81.7` / `72.1 t/s` | `0.98 s` |
-| `int8` Dense (Baseline) | VRAM | `14,417 MiB` | `25/25` | `19/25` | `44/50` | **`403.1`** / `368.8 t/s` | **2/2 PASS** | `118.5` / `76.8 t/s` | `0.84 s` |
-| `fp8` Dense (Baseline) | VRAM | `14,307 MiB` | `25/25` | `19/25` | `44/50` | `396.2` / `376.5 t/s` | **2/2 PASS** | `104.4` / `71.1 t/s` | `0.83 s` |
-| `nvfp4` Dense (Baseline) | VRAM | `13,695 MiB` | `25/25` | `19/25` | `44/50` | `381.6` / `359.7 t/s` | **2/2 PASS** | `118.8` / `69.0 t/s` | `0.86 s` |
-| `fp16` Dense (`--spec 0`, solo) | VRAM | `13,789 MiB` | `25/25` | `19/25` | `44/50` | `73.6` / `77.6 t/s` | **2/2 PASS** | `62.7` / `62.8 t/s` | `0.86 s` |
+| **`k8v4` + SGF-512 CLOCK** | **Host PCIe** | **`13,293 MiB`** | **`25/25`** | **`20/25`** | **`45/50`** | `398.4` / `378.6 t/s` | **2/2 PASS** | **`149.0` / `124.2 t/s`** | **`89.5%` hit** (`L07 94.4%`) |
+| **`int8` + SGF-512 CLOCK** | **Host PCIe** | **`12,979 MiB`** | **`25/25`** | `19/25` | `44/50` | **`405.5`** / `356.9 t/s` | **2/2 PASS** | `144.8` / `114.3 t/s` | **`89.2%` hit** (`L07 94.5%`) |
+| **`k8v4` + SGF-512 + `O_DIRECT` Disk** | **NVMe (14 MiB RAM)** | **`12,939 MiB`** | **`25/25`** | **`20/25`** | **`45/50`** | `316.6` / `297.9 t/s` | **2/2 PASS** | `94.7` / `110.6 t/s` | Exact dense pp (`1,971 t/s`) |
+| `k8v4` + SGF-512 + Disk `SparsePrefill` | NVMe (14 MiB RAM) | `12,939 MiB` | `25/25` | `20/25` | `45/50` | `318.7` / `296.1 t/s` | T1 PASS / T2 FAIL* | `134.4` / `102.8 t/s` | **`3,557 t/s` pp** (`8.5 GiB` reads) |
+| **`k8v4` + Quest-Sparse128** | All-VRAM | `14,163 MiB` | **`25/25`** | **`20/25`** | **`45/50`** | `390.0` / `375.8 t/s` | **2/2 PASS** | **`151.1` / `126.4 t/s`** | `6.6%` global KV |
+| `int8` + Quest-Sparse128 | All-VRAM | `14,469 MiB` | `25/25` | `19/25` | `44/50` | `399.1` / `365.6 t/s` | **2/2 PASS** | `150.0` / `116.4 t/s` | `6.6%` global KV |
+| `k8v4` + Quest-Sparse128 (no CLOCK) | Host PCIe | `13,085 MiB` | `24/25` | `20/25` | `44/50` | `389.7` / `368.5 t/s` | **2/2 PASS** | `136.8` / `115.1 t/s` | Re-copies 162 blks/step |
+| `k8v4` Dense | All-VRAM | `14,111 MiB` | `25/25` | `20/25` | `45/50` | `393.4` / **`378.9 t/s`** | **2/2 PASS** | `98.8` / `86.8 t/s` | Baseline hybrid |
+| `k8v4` Dense | Host PCIe | `13,033 MiB` | `25/25` | `20/25` | `45/50` | `391.3` / `374.8 t/s` | **2/2 PASS** | `81.7` / `72.1 t/s` | PCIe-bound |
+| `int8` Dense (Stock Baseline) | All-VRAM | `14,417 MiB` | `25/25` | `19/25` | `44/50` | `403.1` / `368.8 t/s` | **2/2 PASS** | `118.5` / `76.8 t/s` | Stock |
+| `fp8` Dense (Stock Baseline) | All-VRAM | `14,307 MiB` | `25/25` | `19/25` | `44/50` | `396.2` / `376.5 t/s` | **2/2 PASS** | `104.4` / `71.1 t/s` | Stock |
+| `nvfp4` Dense (Stock Baseline) | All-VRAM | `13,695 MiB` | `25/25` | `19/25` | `44/50` | `381.6` / `359.7 t/s` | **2/2 PASS** | `118.8` / `69.0 t/s` | Stock |
+| `fp16` Dense (`--spec 0`, solo) | All-VRAM | `13,789 MiB` | `25/25` | `19/25` | `44/50` | `73.6` / `77.6 t/s` | **2/2 PASS** | `62.7` / `62.8 t/s` | Stock |
+
+*\*Honest note: `BASALT_MUSE_DISK_SPARSE_PREFILL=1` boosts `156.8k` prefill to `3,557 t/s` (`8.2×` fewer NVMe reads), but dropped the 50%-depth needle on Turn 2; it is **OFF by default** for `262k`.*
+
+## Extended Context Ceiling (`512k` & `1M` via `O_DIRECT` Disk)
+
+Because Muse's 13 global layers use **NoPE (`rot = 0`)** and the 39 SWA layers stay inside a fixed `2,048`-token window, `BASALT_MUSE_EXTEND_CTX=1` extends context past `262,144` with zero RoPE/YaRN changes:
+
+| Context Ceiling | Mode (`BASALT_MUSE_KV_DISK`, `SparsePrefill=1`) | VRAM | Host Bounce RAM | Prompt Tokens | Prefill | Decode | Wall | Needle Recall |
+| :---: | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :--- |
+| **`524,288` (`512k`)** | `k8v4` + SGF-512 + `O_DIRECT` Disk | **`13,249 MiB`** | **`14.0 MiB`** | `498,996` | **`3,527.6 t/s`** | **`117.9 t/s`** | `142.3 s` | **PASS (`847291` @ 424k back)** |
+| **`1,048,576` (`1M`)** | `k8v4` + SGF-512 + `O_DIRECT` Disk | `13,867 MiB` | **`14.0 MiB`** | `997,796` | **`3,509.7 t/s`** | `84.6 t/s` | `285.5 s` | Miss* *(1.04% KV attended, `topk=128`)* |
+
+*\*At `997,796` tokens, `topk=128` attends to only `1.04%` of global KV; increasing `BASALT_MUSE_SPARSE_TOPK` to `512+` is recommended for `1M` recall experiments.*
 
 ## Usage
 
 ```bash
-# Best All-VRAM 262k (45/50 coding, 151.1 / 126.4 t/s @ 156.8k)
-BASALT_MUSE_SPARSE=1 BASALT_MUSE_SPARSE_TOPK=128 \
-  ./bin/basalt serve Muse-Glimmer-1.5-30B-STQ-2.50bpw-Attn3.00.basalt \
-  --max-context 262144 --kv-pool 262144 --kv k8v4 --spec 16 --vision dynamic
-
-# Best Low-VRAM Host PCIe 262k (12.4–12.8 GiB VRAM, +67–69% faster @ 156.8k)
-BASALT_MUSE_SPARSE=1 BASALT_MUSE_SPARSE_TOPK=128 \
+# Recommended Daily Driver @ 262k (45/50 coding, 149.0 / 124.2 t/s @ 156.8k, 13.0 GiB VRAM, 89.5% CLOCK hit)
+BASALT_MUSE_SGF=1 BASALT_MUSE_SGF_SLOTS=512 BASALT_MUSE_SPARSE_TOPK=128 \
   ./bin/basalt serve Muse-Glimmer-1.5-30B-STQ-2.50bpw-Attn3.00.basalt \
   --max-context 262144 --kv-pool 262144 --kv k8v4 --kv-resident host --spec 16 --vision dynamic
+
+# Low-RAM / 512k O_DIRECT NVMe Mode (14.0 MiB host bounce RAM, 12.6–12.9 GiB VRAM)
+BASALT_MUSE_KV_DISK=~/.cache/basalt_kv_disk BASALT_MUSE_EXTEND_CTX=1 BASALT_MUSE_DISK_SPARSE_PREFILL=1 \
+  BASALT_MUSE_SGF_SLOTS=512 BASALT_MUSE_SPARSE_TOPK=128 \
+  ./bin/basalt serve Muse-Glimmer-1.5-30B-STQ-2.50bpw-Attn3.00.basalt \
+  --max-context 524288 --kv-pool 524288 --kv k8v4 --spec 16 --vision dynamic
 ```

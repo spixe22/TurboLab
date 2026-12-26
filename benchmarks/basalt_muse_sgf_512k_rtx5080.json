@@ -1,0 +1,26 @@
+{
+  "hardware": "NVIDIA GeForce RTX 5080 (16 GB, compute 12.0)",
+  "model": "Muse-Glimmer-1.5-30B-STQ-2.50bpw-Attn3.00.basalt",
+  "results": [
+    {
+      "ctx": 524288,
+      "vram_mib": 13249,
+      "prompt_tokens": 498996,
+      "passed": true,
+      "reply": "847291",
+      "prefill_tps": 3527.6,
+      "decode_tps": 117.9,
+      "wall_sec": 142.25
+    },
+    {
+      "ctx": 1048576,
+      "vram_mib": 13867,
+      "prompt_tokens": 997796,
+      "passed": false,
+      "reply": "The prompt is a massive repetition of the",
+      "prefill_tps": 3509.7,
+      "decode_tps": 84.6,
+      "wall_sec": 285.52
+    }
+  ]
+}

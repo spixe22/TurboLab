@@ -15,9 +15,9 @@
 
 | Rank | Engine & Mode (`256k` Target) | Context KV VRAM @ 256k | Host KV RAM | Hot VRAM Experts | Coding Score | Decode Speed | Verified Recall |
 | :---: | :--- | :---: | :---: | :---: | :---: | :---: | :--- |
-| **#1** | **Basalt Muse `STQ-2.50bpw` `k8v4` + Quest-Sparse128** | `13.8 GiB` *(total)* | `0` | — *(30B dense)* | **`45/50` (`90%`)** | `390.0` / **`151.1 t/s`** | **156.8k 2-turn PASS (`126.4 t/s` T2)** |
-| **#2** | **Basalt Muse `STQ-2.50bpw` `k8v4` + Sparse128 (Host)** | **`12.8 GiB`** *(total)* | Host | — *(30B dense)* | `44/50` (`20/25` CX) | `389.7` / **`136.8 t/s`** | **156.8k 2-turn PASS (`+67.4%` vs Host)** |
-| **#3** | **Basalt Muse `STQ-2.50bpw` `int8` + Sparse128 (Host)** | **`12.4 GiB`** *(total)* | Host | — *(30B dense)* | `44/50` (`100%` HE) | `100.7` / **`138.0 t/s`** | **156.8k 2-turn PASS (`+68.7%` vs Host)** |
+| **#1** | **Basalt Muse `STQ-2.50bpw` `k8v4` + SGF-512 CLOCK** | **`13.0 GiB`** *(total)* | Host | — *(30B dense)* | **`45/50` (`90%`)** | **`398.4` / `149.0 t/s`** | **156.8k 2/2 PASS (`89.5%` hit, `124.2` T2)** |
+| **#2** | **Basalt Muse `STQ-2.50bpw` `int8` + SGF-512 CLOCK** | **`12.7 GiB`** *(total)* | Host | — *(30B dense)* | `44/50` (`100%` HE) | **`405.5`** / `144.8 t/s` | **156.8k 2/2 PASS (`89.2%` hit, `114.3` T2)** |
+| **#3** | **Basalt Muse `STQ-2.50bpw` `k8v4` + `O_DIRECT` Disk** | **`12.6 GiB`** *(total)* | **`14 MiB`** | — *(30B dense)* | **`45/50` (`90%`)** | `316.6` / `110.6 t/s` | **156.8k 2/2 + 512k (`499k`) PASS (`117.9 t/s`)** |
 | **#4** | **Basalt Qwen4 `k8v5` SGF-16k + `--kv-disk`** | `0.28 GiB` | **`35.2 MiB`** | `7,108` (`69%`) | **`32/50`** *(FP16 parity)* | `701.6` / `338.7 t/s` | **156.7k 2-turn PASS (`0.19s` T2)** |
 | **#5** | **Basalt Qwen4 `k8v4` SGF-8k (RAM)** | **`0.20 GiB`** | `2.14 GiB` | **`7,155` (`70%`)** | **`32/50`** | `748.1` / **`400.0 t/s`** | **156.7k PASS (`146.8 t/s`)** |
 | **#6** | **Basalt Qwen4 `int8` SGF-8k + `--kv-disk`** | `0.22 GiB` | `118 MiB` | `7,146` (`70%`) | **`32/50`** | **`781.1`** / `351.6 t/s` | **130.6k PASS (`106.4 t/s`)** |
@@ -35,7 +35,9 @@ To show the true headroom of the `256k` architecture without touching a single l
 
 | Context Ceiling | Mode (`BASALT_SGF_COMPACT=1 HOST_INDEXER=1`) | Context KV VRAM (vs FP16 OOM) | Host Disk RAM | Hot VRAM Experts | Prefill | Decode (T1 / T2) | Turn-2 Wall | Multi-Needle Recall |
 | :---: | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :--- |
-| **`498,948` (`512k`)** | Basalt `k8v4` SGF-16k + `--kv-disk` (YaRN 2×) | `0.33 GiB` *(↓33× vs 10.9 GiB)* | **`33.0 MiB`** | `7,078` (`69%`) | `3,198 t/s` | **`70.2`** / **`72.9 t/s`** | `0.73 s` | **T1 PASS (`741852` @ 450k)** *(T2 quoted needle)* |
+| **`498,996` (`512k`)** | **Basalt Muse `k8v4` + SGF-512 + `O_DIRECT` Disk** | **`12.9 GiB`** *(total)* | **`14.0 MiB`** | — *(30B dense)* | **`3,528 t/s`** | **`117.9 t/s`** | `142.3 s` | **PASS (`847291` @ 424k back)** |
+| **`997,796` (`1M`)** | *Basalt Muse `k8v4` + SGF-512 + `O_DIRECT` Disk* | *`13.5 GiB`* *(total)* | *`14.0 MiB`* | — *(30B dense)* | *`3,510 t/s`* | *`84.6 t/s`* | *`285.5 s`* | *Miss (1.04% KV @ `topk=128`)* |
+| **`498,948` (`512k`)** | Basalt Qwen4 `k8v4` SGF-16k + `--kv-disk` (YaRN 2×) | `0.33 GiB` *(↓33× vs 10.9 GiB)* | **`33.0 MiB`** | `7,078` (`69%`) | `3,198 t/s` | **`70.2`** / **`72.9 t/s`** | `0.73 s` | **T1 PASS (`741852` @ 450k)** *(T2 quoted needle)* |
 | **`498,948` (`512k`)** | Basalt `k8v5` SGF-16k + `--kv-disk` (YaRN 2×) | `0.34 GiB` *(↓32× vs 10.9 GiB)* | `35.2 MiB` | `7,067` (`69%`) | **`3,209 t/s`** | `30.9` / `72.8 t/s` | **`0.68 s`** | **T1 PASS (`741852` @ 450k)** *(T2 quoted needle)* |
 | **`999,488` (`1M`)** | Basalt `k8v4` SGF-16k + `--kv-disk` (YaRN 4×) | **`0.46 GiB`** *(↓47× vs 21.8 GiB)* | **`33.0 MiB`** | **`6,998` (`68%`)** | `1,859 t/s` | `35.7` / **`46.6 t/s`** | **`0.61 s`** | **2/2 PASS (`829417` @ 900k + `517382` @ 500k)** |
 | **`999,488` (`1M`)** | Basalt `k8v5` SGF-16k + `--kv-disk` (YaRN 4×) | `0.48 GiB` *(↓46× vs 21.8 GiB)* | `35.2 MiB` | `6,987` (`68%`) | **`1,861 t/s`** | `31.3` / `24.2 t/s` | `0.69 s` | **2/2 PASS (`829417` @ 900k + `517382` @ 500k)** |
