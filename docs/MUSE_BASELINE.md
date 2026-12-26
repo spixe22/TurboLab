@@ -50,6 +50,22 @@ Because Muse's 13 global layers use **NoPE (`rot = 0`)** and the 39 SWA layers s
 
 *\*At `997,796` tokens, `topk=128` attends to only `1.04%` of global KV; increasing `BASALT_MUSE_SPARSE_TOPK` to `512+` is recommended for `1M` recall experiments.*
 
+## STQ-3.00bpw-Attn3.50 vs STQ-2.50bpw-Attn3.00 (`16 GB` RTX 5080)
+
+![Muse Glimmer 1.5 30B STQ-2.50bpw vs STQ-3.00bpw](../assets/muse-250-vs-300-rtx5080.png)
+
+Raw JSON: [`basalt_muse_stq30_rtx5080.json`](../benchmarks/basalt_muse_stq30_rtx5080.json).
+
+Stock All-VRAM **`3.00bpw-Attn3.50`** (`13.86 GiB` on disk) **refuses to load** at `262,144` context (`needs 2,877 MiB, 2,745 MiB available` — **`132 MiB` short**). TurboLab **SGF-512 CLOCK** and **`O_DIRECT` Disk** unlock it cleanly with **`1.45–1.76 GiB` free VRAM**:
+
+| Pack & Mode (`262,144` ctx, `--spec 16`, `--vision dynamic`) | VRAM | HumanEval (25) | CRUXEval-O (25) | Score | HE / CX Decode | `156.8k` 2-Turn Needle | `156.8k` T1 / T2 | T2 Wall |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| **`3.00bpw` `int8` + SGF-512 CLOCK Host** | **`14,505 MiB`** | **`25/25`** | **`20/25`** | **`45/50`** | `380.3` / `371.4 t/s` | **2/2 PASS** | **`172.6`** / `111.8 t/s` | **`0.75 s`** |
+| **`3.00bpw` `k8v4` + SGF-512 CLOCK Host** | `14,819 MiB` | **`25/25`** | **`20/25`** | **`45/50`** | `384.5` / `372.5 t/s` | **2/2 PASS** | `142.1` / `109.9 t/s` | `0.84 s` |
+| **`3.00bpw` `k8v4` + SGF-512 + `O_DIRECT` Disk** | **`14,465 MiB`** | **`25/25`** | **`20/25`** | **`45/50`** | `310.9` / `299.0 t/s` | **2/2 PASS** | `111.0` / `92.2 t/s` | `80.8 s` *(re-pp)* |
+| *`3.00bpw` `k8v4` All-VRAM (no SGF)* | *OOM (-132 MiB)* | — | — | — | — | *Refused to load* | — | — |
+| `3.00bpw` `k8v4` Disk `524k` (`498,996` tok, `SparsePrefill`) | `14,775 MiB` | — | — | — | — | *Miss (`topk=128`)* | `3,515 pp` / `94.4 dec` | `142.9 s` |
+
 ## Usage
 
 ```bash

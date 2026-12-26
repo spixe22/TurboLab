@@ -15,8 +15,8 @@
 
 | Rank | Engine & Mode (`256k` Target) | Context KV VRAM @ 256k | Host KV RAM | Hot VRAM Experts | Coding Score | Decode Speed | Verified Recall |
 | :---: | :--- | :---: | :---: | :---: | :---: | :---: | :--- |
-| **#1** | **Basalt Muse `STQ-2.50bpw` `k8v4` + SGF-512 CLOCK** | **`13.0 GiB`** *(total)* | Host | — *(30B dense)* | **`45/50` (`90%`)** | **`398.4` / `149.0 t/s`** | **156.8k 2/2 PASS (`89.5%` hit, `124.2` T2)** |
-| **#2** | **Basalt Muse `STQ-2.50bpw` `int8` + SGF-512 CLOCK** | **`12.7 GiB`** *(total)* | Host | — *(30B dense)* | `44/50` (`100%` HE) | **`405.5`** / `144.8 t/s` | **156.8k 2/2 PASS (`89.2%` hit, `114.3` T2)** |
+| **#1** | **Basalt Muse `STQ-3.00bpw` `int8` + SGF-512 CLOCK** | **`14.2 GiB`** *(total)* | Host | — *(30B dense)* | **`45/50` (`90%`)** | `380.3` / **`172.6 t/s`** | **156.8k 2/2 PASS (`0.75s` T2, All-VRAM OOMs)** |
+| **#2** | **Basalt Muse `STQ-2.50bpw` `k8v4` + SGF-512 CLOCK** | **`13.0 GiB`** *(total)* | Host | — *(30B dense)* | **`45/50` (`90%`)** | **`398.4`** / `149.0 t/s` | **156.8k 2/2 PASS (`89.5%` hit, `124.2` T2)** |
 | **#3** | **Basalt Muse `STQ-2.50bpw` `k8v4` + `O_DIRECT` Disk** | **`12.6 GiB`** *(total)* | **`14 MiB`** | — *(30B dense)* | **`45/50` (`90%`)** | `316.6` / `110.6 t/s` | **156.8k 2/2 + 512k (`499k`) PASS (`117.9 t/s`)** |
 | **#4** | **Basalt Qwen4 `k8v5` SGF-16k + `--kv-disk`** | `0.28 GiB` | **`35.2 MiB`** | `7,108` (`69%`) | **`32/50`** *(FP16 parity)* | `701.6` / `338.7 t/s` | **156.7k 2-turn PASS (`0.19s` T2)** |
 | **#5** | **Basalt Qwen4 `k8v4` SGF-8k (RAM)** | **`0.20 GiB`** | `2.14 GiB` | **`7,155` (`70%`)** | **`32/50`** | `748.1` / **`400.0 t/s`** | **156.7k PASS (`146.8 t/s`)** |
