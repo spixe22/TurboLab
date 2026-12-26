@@ -95,6 +95,7 @@ Two small upgrades in `spixe22/basalt` make **`STQ-3.50bpw-Attn4.00`** (`15.32 G
 BASALT_MUSE_SGF=1 BASALT_MUSE_SGF_SLOTS=512 BASALT_MUSE_SPARSE_TOPK=128 \
   ./bin/basalt serve Muse-Glimmer-1.5-30B-STQ-3.50bpw-Attn4.00.basalt \
   --max-context 262144 --kv-pool 262144 --kv int8 --kv-resident host --spec 16 --vision dynamic
+```
 
 ```bash
 # Recommended Daily Driver @ 262k (45/50 coding, 149.0 / 124.2 t/s @ 156.8k, 13.0 GiB VRAM, 89.5% CLOCK hit)
