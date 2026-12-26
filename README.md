@@ -15,16 +15,18 @@
 
 | Rank | Engine & Mode (`256k` Target) | Context KV VRAM @ 256k | Host KV RAM | Hot VRAM Experts | Coding Score | Decode Speed | Verified Recall |
 | :---: | :--- | :---: | :---: | :---: | :---: | :---: | :--- |
-| **#1** | **Basalt `k8v5` SGF-16k + `--kv-disk`** | `0.28 GiB` | **`35.2 MiB`** | `7,108` (`69%`) | **`32/50`** *(FP16 parity)* | `701.6` / `338.7 t/s` | **156.7k 2-turn PASS (`0.19s` T2)** |
-| **#2** | **Basalt `k8v4` SGF-8k (RAM)** | **`0.20 GiB`** | `2.14 GiB` | **`7,155` (`70%`)** | **`32/50`** | `748.1` / **`400.0 t/s`** | **156.7k PASS (`146.8 t/s`)** |
-| **#3** | **Basalt `int8` SGF-8k + `--kv-disk`** | `0.22 GiB` | `118 MiB` | `7,146` (`70%`) | **`32/50`** | **`781.1`** / `351.6 t/s` | **130.6k PASS (`106.4 t/s`)** |
-| **#4** | **Basalt `k8v4` SGF-16k + `--kv-disk`** | `0.26 GiB` | **`33.0 MiB`** | `7,118` (`70%`) | `30–32/50*` | `737.3` / `386.5 t/s` | **156.7k 2-turn PASS (`0.22s` T2)** |
-| **#5** | **`llama.cpp` Hadamard + `q4_0` KV** | `4.50 GiB` | `0` | — *(27B dense)* | **`43/50`** (`96%` HE) | **`64.0 t/s`** | `4.2×` lower outlier MSE (`0.0156`) |
-| **#6** | **`llama.cpp` D-LSA Sparse Attention** | `4.55 GiB` | `0` | — *(27B dense)* | **`43/50`** (`96%` HE) | `+35–78%` @ 128k | **128k (1.6% KV): `88.8%` far-copy Top-1** |
-| **#7** | **`llama.cpp` SGF Fixed-Memory (`--sgf`)** | **`13.5 MiB`** *(O(1))* | Paged | — *(27B dense)* | **`43/50`** (`96%` HE) | `62.5 t/s` | **31.3k `3/3 (100%)` recall in `167 MiB`** |
-| — | *Baseline: Stock FP16 (Basalt / `llama.cpp`)* | *`5.44 / 16.0 GiB`* | *`0`* | *`3,975` (`39%`) / OOM* | *`32/50` / `45/50`* | *`475.1` / OOM* | *FP16 OOMs at 256k on `llama.cpp`* |
+| **#1** | **Basalt Muse `STQ-2.50bpw` `int8` + DFlash2** | `14.1 GiB` *(total)* | `0` | — *(30B dense)* | **`44/50` (`100%` HE)** | `403.1` / `118.5 t/s` | **156.8k 2-turn PASS (`0.84s` T2)** |
+| **#2** | **Basalt Muse `STQ-2.50bpw` `nvfp4` + DFlash2** | `13.4 GiB` *(total)* | `0` | — *(30B dense)* | **`44/50` (`100%` HE)** | `381.6` / `118.8 t/s` | **156.8k 2-turn PASS (`0.86s` T2)** |
+| **#3** | **Basalt Qwen4 `k8v5` SGF-16k + `--kv-disk`** | `0.28 GiB` | **`35.2 MiB`** | `7,108` (`69%`) | **`32/50`** *(FP16 parity)* | `701.6` / `338.7 t/s` | **156.7k 2-turn PASS (`0.19s` T2)** |
+| **#4** | **Basalt Qwen4 `k8v4` SGF-8k (RAM)** | **`0.20 GiB`** | `2.14 GiB` | **`7,155` (`70%`)** | **`32/50`** | `748.1` / **`400.0 t/s`** | **156.7k PASS (`146.8 t/s`)** |
+| **#5** | **Basalt Qwen4 `int8` SGF-8k + `--kv-disk`** | `0.22 GiB` | `118 MiB` | `7,146` (`70%`) | **`32/50`** | **`781.1`** / `351.6 t/s` | **130.6k PASS (`106.4 t/s`)** |
+| **#6** | **Basalt Qwen4 `k8v4` SGF-16k + `--kv-disk`** | `0.26 GiB` | **`33.0 MiB`** | `7,118` (`70%`) | `30–32/50*` | `737.3` / `386.5 t/s` | **156.7k 2-turn PASS (`0.22s` T2)** |
+| **#7** | **`llama.cpp` Hadamard + `q4_0` KV** | `4.50 GiB` | `0` | — *(27B dense)* | **`43/50`** (`96%` HE) | **`64.0 t/s`** | `4.2×` lower outlier MSE (`0.0156`) |
+| **#8** | **`llama.cpp` D-LSA Sparse Attention** | `4.55 GiB` | `0` | — *(27B dense)* | **`43/50`** (`96%` HE) | `+35–78%` @ 128k | **128k (1.6% KV): `88.8%` far-copy Top-1** |
+| **#9** | **`llama.cpp` SGF Fixed-Memory (`--sgf`)** | **`13.5 MiB`** *(O(1))* | Paged | — *(27B dense)* | **`43/50`** (`96%` HE) | `62.5 t/s` | **31.3k `3/3 (100%)` recall in `167 MiB`** |
+| — | *Baseline: Stock FP16 (Basalt Qwen4 / `llama.cpp`)* | *`5.44 / 16.0 GiB`* | *`0`* | *`3,975` (`39%`) / OOM* | *`32/50` / `45/50`* | *`475.1` / OOM* | *FP16 OOMs at 256k on `llama.cpp`* |
 
-*\*At fixed expert placement (`--expert-cache 6000`), `int8`, `k8v4`, and `k8v5` all achieve **32/32 exact bit-for-bit token parity** between RAM streaming and `O_DIRECT` `--kv-disk`. Full 10-mode Basalt & 4-mode `llama.cpp` tables: [**`docs/BASALT_BASELINE.md`**](docs/BASALT_BASELINE.md) · [**`docs/REALWORLD_BENCHMARKS.md`**](docs/REALWORLD_BENCHMARKS.md).*
+*\*At fixed expert placement (`--expert-cache 6000`), `int8`, `k8v4`, and `k8v5` all achieve **32/32 exact bit-for-bit token parity** between RAM streaming and `O_DIRECT` `--kv-disk`. Full tables: [**`docs/BASALT_BASELINE.md`**](docs/BASALT_BASELINE.md) · [**`docs/MUSE_BASELINE.md`**](docs/MUSE_BASELINE.md) · [**`docs/REALWORLD_BENCHMARKS.md`**](docs/REALWORLD_BENCHMARKS.md).*
 
 ### Capability Ceiling — Beyond `256k` (`512k` & `1,000,000` Tokens on NVMe `O_DIRECT`)
 

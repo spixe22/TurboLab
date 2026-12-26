@@ -1,0 +1,1170 @@
+{
+  "engine": "basalt v0.11.0 (jesdga95/basalt 05f3aae7a)",
+  "hardware": "NVIDIA GeForce RTX 5080 (16 GB, compute 12.0)",
+  "model": "Muse-Glimmer-1.5-30B-STQ-2.50bpw-Attn3.00.basalt",
+  "max_context": 262144,
+  "n_humaneval": 25,
+  "n_cruxeval": 25,
+  "modes": {
+    "int8_vram_dflash_262k": {
+      "label": "Muse STQ-2.50bpw | INT8 All-VRAM + DFlash2 (262k)",
+      "vram_mib": 14417,
+      "kv_gib_log": 0.0,
+      "loaded_gib": 10.7,
+      "vram_free_mib": 0,
+      "kv_pool_line": "",
+      "sanity_17x23": "391",
+      "humaneval": {
+        "n": 25,
+        "passed": 25,
+        "pass_at_1": 100.0,
+        "avg_decode_tps": 403.14,
+        "wall_sec": 19.31,
+        "details": [
+          {
+            "task_id": "HumanEval/0",
+            "passed": true,
+            "tps": 415.0
+          },
+          {
+            "task_id": "HumanEval/1",
+            "passed": true,
+            "tps": 361.9
+          },
+          {
+            "task_id": "HumanEval/2",
+            "passed": true,
+            "tps": 318.6
+          },
+          {
+            "task_id": "HumanEval/3",
+            "passed": true,
+            "tps": 398.1
+          },
+          {
+            "task_id": "HumanEval/4",
+            "passed": true,
+            "tps": 412.4
+          },
+          {
+            "task_id": "HumanEval/5",
+            "passed": true,
+            "tps": 502.9
+          },
+          {
+            "task_id": "HumanEval/6",
+            "passed": true,
+            "tps": 522.2
+          },
+          {
+            "task_id": "HumanEval/7",
+            "passed": true,
+            "tps": 490.6
+          },
+          {
+            "task_id": "HumanEval/8",
+            "passed": true,
+            "tps": 482.8
+          },
+          {
+            "task_id": "HumanEval/9",
+            "passed": true,
+            "tps": 578.9
+          },
+          {
+            "task_id": "HumanEval/10",
+            "passed": true,
+            "tps": 392.4
+          },
+          {
+            "task_id": "HumanEval/11",
+            "passed": true,
+            "tps": 301.8
+          },
+          {
+            "task_id": "HumanEval/12",
+            "passed": true,
+            "tps": 401.5
+          },
+          {
+            "task_id": "HumanEval/13",
+            "passed": true,
+            "tps": 404.5
+          },
+          {
+            "task_id": "HumanEval/14",
+            "passed": true,
+            "tps": 367.2
+          },
+          {
+            "task_id": "HumanEval/15",
+            "passed": true,
+            "tps": 403.7
+          },
+          {
+            "task_id": "HumanEval/16",
+            "passed": true,
+            "tps": 361.8
+          },
+          {
+            "task_id": "HumanEval/17",
+            "passed": true,
+            "tps": 279.4
+          },
+          {
+            "task_id": "HumanEval/18",
+            "passed": true,
+            "tps": 386.1
+          },
+          {
+            "task_id": "HumanEval/19",
+            "passed": true,
+            "tps": 499.4
+          },
+          {
+            "task_id": "HumanEval/20",
+            "passed": true,
+            "tps": 500.1
+          },
+          {
+            "task_id": "HumanEval/21",
+            "passed": true,
+            "tps": 336.0
+          },
+          {
+            "task_id": "HumanEval/22",
+            "passed": true,
+            "tps": 315.1
+          },
+          {
+            "task_id": "HumanEval/23",
+            "passed": true,
+            "tps": 355.4
+          },
+          {
+            "task_id": "HumanEval/24",
+            "passed": true,
+            "tps": 290.7
+          }
+        ]
+      },
+      "cruxeval": {
+        "n": 25,
+        "passed": 19,
+        "pass_at_1": 76.0,
+        "avg_decode_tps": 368.82,
+        "wall_sec": 12.66,
+        "details": [
+          {
+            "id": "sample_0",
+            "passed": false,
+            "tps": 378.2
+          },
+          {
+            "id": "sample_1",
+            "passed": true,
+            "tps": 419.5
+          },
+          {
+            "id": "sample_2",
+            "passed": true,
+            "tps": 468.2
+          },
+          {
+            "id": "sample_3",
+            "passed": true,
+            "tps": 371.2
+          },
+          {
+            "id": "sample_4",
+            "passed": false,
+            "tps": 309.5
+          },
+          {
+            "id": "sample_5",
+            "passed": true,
+            "tps": 342.2
+          },
+          {
+            "id": "sample_6",
+            "passed": false,
+            "tps": 402.3
+          },
+          {
+            "id": "sample_7",
+            "passed": true,
+            "tps": 351.8
+          },
+          {
+            "id": "sample_8",
+            "passed": true,
+            "tps": 428.8
+          },
+          {
+            "id": "sample_9",
+            "passed": true,
+            "tps": 350.5
+          },
+          {
+            "id": "sample_10",
+            "passed": true,
+            "tps": 296.9
+          },
+          {
+            "id": "sample_11",
+            "passed": true,
+            "tps": 296.2
+          },
+          {
+            "id": "sample_12",
+            "passed": true,
+            "tps": 389.4
+          },
+          {
+            "id": "sample_13",
+            "passed": true,
+            "tps": 350.2
+          },
+          {
+            "id": "sample_14",
+            "passed": true,
+            "tps": 346.9
+          },
+          {
+            "id": "sample_15",
+            "passed": true,
+            "tps": 341.3
+          },
+          {
+            "id": "sample_16",
+            "passed": true,
+            "tps": 380.3
+          },
+          {
+            "id": "sample_17",
+            "passed": true,
+            "tps": 310.8
+          },
+          {
+            "id": "sample_18",
+            "passed": false,
+            "tps": 460.4
+          },
+          {
+            "id": "sample_19",
+            "passed": true,
+            "tps": 403.4
+          },
+          {
+            "id": "sample_20",
+            "passed": false,
+            "tps": 278.7
+          },
+          {
+            "id": "sample_21",
+            "passed": true,
+            "tps": 349.0
+          },
+          {
+            "id": "sample_22",
+            "passed": true,
+            "tps": 315.9
+          },
+          {
+            "id": "sample_23",
+            "passed": false,
+            "tps": 513.5
+          },
+          {
+            "id": "sample_24",
+            "passed": true,
+            "tps": 365.5
+          }
+        ]
+      },
+      "needle_150k_2turn": {
+        "prompt_tokens": 156821,
+        "turn1_passed": true,
+        "turn1_reply": "682419",
+        "turn1_prefill_tps": 2500.6,
+        "turn1_decode_tps": 118.5,
+        "turn1_wall_sec": 63.25,
+        "turn2_passed": true,
+        "turn2_reply": "395104",
+        "turn2_decode_tps": 76.8,
+        "turn2_wall_sec": 0.84,
+        "passed": true
+      }
+    },
+    "fp8_vram_dflash_262k": {
+      "label": "Muse STQ-2.50bpw | FP8 All-VRAM + DFlash2 (262k)",
+      "vram_mib": 14307,
+      "kv_gib_log": 0.0,
+      "loaded_gib": 10.7,
+      "vram_free_mib": 0,
+      "kv_pool_line": "",
+      "sanity_17x23": "391",
+      "humaneval": {
+        "n": 25,
+        "passed": 25,
+        "pass_at_1": 100.0,
+        "avg_decode_tps": 396.16,
+        "wall_sec": 19.76,
+        "details": [
+          {
+            "task_id": "HumanEval/0",
+            "passed": true,
+            "tps": 453.5
+          },
+          {
+            "task_id": "HumanEval/1",
+            "passed": true,
+            "tps": 365.2
+          },
+          {
+            "task_id": "HumanEval/2",
+            "passed": true,
+            "tps": 342.4
+          },
+          {
+            "task_id": "HumanEval/3",
+            "passed": true,
+            "tps": 398.5
+          },
+          {
+            "task_id": "HumanEval/4",
+            "passed": true,
+            "tps": 427.4
+          },
+          {
+            "task_id": "HumanEval/5",
+            "passed": true,
+            "tps": 476.1
+          },
+          {
+            "task_id": "HumanEval/6",
+            "passed": true,
+            "tps": 451.5
+          },
+          {
+            "task_id": "HumanEval/7",
+            "passed": true,
+            "tps": 560.2
+          },
+          {
+            "task_id": "HumanEval/8",
+            "passed": true,
+            "tps": 460.0
+          },
+          {
+            "task_id": "HumanEval/9",
+            "passed": true,
+            "tps": 575.1
+          },
+          {
+            "task_id": "HumanEval/10",
+            "passed": true,
+            "tps": 291.4
+          },
+          {
+            "task_id": "HumanEval/11",
+            "passed": true,
+            "tps": 276.2
+          },
+          {
+            "task_id": "HumanEval/12",
+            "passed": true,
+            "tps": 365.1
+          },
+          {
+            "task_id": "HumanEval/13",
+            "passed": true,
+            "tps": 421.1
+          },
+          {
+            "task_id": "HumanEval/14",
+            "passed": true,
+            "tps": 382.6
+          },
+          {
+            "task_id": "HumanEval/15",
+            "passed": true,
+            "tps": 369.5
+          },
+          {
+            "task_id": "HumanEval/16",
+            "passed": true,
+            "tps": 389.4
+          },
+          {
+            "task_id": "HumanEval/17",
+            "passed": true,
+            "tps": 287.2
+          },
+          {
+            "task_id": "HumanEval/18",
+            "passed": true,
+            "tps": 381.6
+          },
+          {
+            "task_id": "HumanEval/19",
+            "passed": true,
+            "tps": 439.4
+          },
+          {
+            "task_id": "HumanEval/20",
+            "passed": true,
+            "tps": 431.6
+          },
+          {
+            "task_id": "HumanEval/21",
+            "passed": true,
+            "tps": 397.3
+          },
+          {
+            "task_id": "HumanEval/22",
+            "passed": true,
+            "tps": 300.5
+          },
+          {
+            "task_id": "HumanEval/23",
+            "passed": true,
+            "tps": 355.2
+          },
+          {
+            "task_id": "HumanEval/24",
+            "passed": true,
+            "tps": 306.0
+          }
+        ]
+      },
+      "cruxeval": {
+        "n": 25,
+        "passed": 19,
+        "pass_at_1": 76.0,
+        "avg_decode_tps": 376.46,
+        "wall_sec": 12.59,
+        "details": [
+          {
+            "id": "sample_0",
+            "passed": false,
+            "tps": 381.2
+          },
+          {
+            "id": "sample_1",
+            "passed": true,
+            "tps": 339.1
+          },
+          {
+            "id": "sample_2",
+            "passed": true,
+            "tps": 397.9
+          },
+          {
+            "id": "sample_3",
+            "passed": true,
+            "tps": 382.0
+          },
+          {
+            "id": "sample_4",
+            "passed": false,
+            "tps": 272.2
+          },
+          {
+            "id": "sample_5",
+            "passed": true,
+            "tps": 341.1
+          },
+          {
+            "id": "sample_6",
+            "passed": false,
+            "tps": 409.2
+          },
+          {
+            "id": "sample_7",
+            "passed": true,
+            "tps": 419.3
+          },
+          {
+            "id": "sample_8",
+            "passed": true,
+            "tps": 431.0
+          },
+          {
+            "id": "sample_9",
+            "passed": true,
+            "tps": 344.6
+          },
+          {
+            "id": "sample_10",
+            "passed": true,
+            "tps": 351.3
+          },
+          {
+            "id": "sample_11",
+            "passed": true,
+            "tps": 296.1
+          },
+          {
+            "id": "sample_12",
+            "passed": true,
+            "tps": 463.8
+          },
+          {
+            "id": "sample_13",
+            "passed": true,
+            "tps": 351.3
+          },
+          {
+            "id": "sample_14",
+            "passed": true,
+            "tps": 348.1
+          },
+          {
+            "id": "sample_15",
+            "passed": true,
+            "tps": 349.3
+          },
+          {
+            "id": "sample_16",
+            "passed": true,
+            "tps": 380.9
+          },
+          {
+            "id": "sample_17",
+            "passed": true,
+            "tps": 310.4
+          },
+          {
+            "id": "sample_18",
+            "passed": false,
+            "tps": 461.3
+          },
+          {
+            "id": "sample_19",
+            "passed": true,
+            "tps": 413.7
+          },
+          {
+            "id": "sample_20",
+            "passed": false,
+            "tps": 318.0
+          },
+          {
+            "id": "sample_21",
+            "passed": true,
+            "tps": 395.6
+          },
+          {
+            "id": "sample_22",
+            "passed": true,
+            "tps": 315.1
+          },
+          {
+            "id": "sample_23",
+            "passed": false,
+            "tps": 524.0
+          },
+          {
+            "id": "sample_24",
+            "passed": true,
+            "tps": 415.0
+          }
+        ]
+      },
+      "needle_150k_2turn": {
+        "prompt_tokens": 156821,
+        "turn1_passed": true,
+        "turn1_reply": "682419",
+        "turn1_prefill_tps": 2475.3,
+        "turn1_decode_tps": 104.4,
+        "turn1_wall_sec": 63.9,
+        "turn2_passed": true,
+        "turn2_reply": "395104",
+        "turn2_decode_tps": 71.1,
+        "turn2_wall_sec": 0.83,
+        "passed": true
+      }
+    },
+    "nvfp4_vram_dflash_262k": {
+      "label": "Muse STQ-2.50bpw | NVFP4 All-VRAM + DFlash2 (262k)",
+      "vram_mib": 13695,
+      "kv_gib_log": 0.0,
+      "loaded_gib": 10.7,
+      "vram_free_mib": 0,
+      "kv_pool_line": "",
+      "sanity_17x23": "391",
+      "humaneval": {
+        "n": 25,
+        "passed": 25,
+        "pass_at_1": 100.0,
+        "avg_decode_tps": 381.57,
+        "wall_sec": 19.0,
+        "details": [
+          {
+            "task_id": "HumanEval/0",
+            "passed": true,
+            "tps": 393.6
+          },
+          {
+            "task_id": "HumanEval/1",
+            "passed": true,
+            "tps": 362.7
+          },
+          {
+            "task_id": "HumanEval/2",
+            "passed": true,
+            "tps": 332.3
+          },
+          {
+            "task_id": "HumanEval/3",
+            "passed": true,
+            "tps": 342.8
+          },
+          {
+            "task_id": "HumanEval/4",
+            "passed": true,
+            "tps": 435.6
+          },
+          {
+            "task_id": "HumanEval/5",
+            "passed": true,
+            "tps": 501.5
+          },
+          {
+            "task_id": "HumanEval/6",
+            "passed": true,
+            "tps": 440.0
+          },
+          {
+            "task_id": "HumanEval/7",
+            "passed": true,
+            "tps": 498.1
+          },
+          {
+            "task_id": "HumanEval/8",
+            "passed": true,
+            "tps": 352.7
+          },
+          {
+            "task_id": "HumanEval/9",
+            "passed": true,
+            "tps": 535.1
+          },
+          {
+            "task_id": "HumanEval/10",
+            "passed": true,
+            "tps": 351.5
+          },
+          {
+            "task_id": "HumanEval/11",
+            "passed": true,
+            "tps": 357.0
+          },
+          {
+            "task_id": "HumanEval/12",
+            "passed": true,
+            "tps": 347.2
+          },
+          {
+            "task_id": "HumanEval/13",
+            "passed": true,
+            "tps": 288.7
+          },
+          {
+            "task_id": "HumanEval/14",
+            "passed": true,
+            "tps": 408.3
+          },
+          {
+            "task_id": "HumanEval/15",
+            "passed": true,
+            "tps": 380.0
+          },
+          {
+            "task_id": "HumanEval/16",
+            "passed": true,
+            "tps": 316.9
+          },
+          {
+            "task_id": "HumanEval/17",
+            "passed": true,
+            "tps": 276.0
+          },
+          {
+            "task_id": "HumanEval/18",
+            "passed": true,
+            "tps": 378.2
+          },
+          {
+            "task_id": "HumanEval/19",
+            "passed": true,
+            "tps": 472.3
+          },
+          {
+            "task_id": "HumanEval/20",
+            "passed": true,
+            "tps": 454.9
+          },
+          {
+            "task_id": "HumanEval/21",
+            "passed": true,
+            "tps": 312.1
+          },
+          {
+            "task_id": "HumanEval/22",
+            "passed": true,
+            "tps": 328.8
+          },
+          {
+            "task_id": "HumanEval/23",
+            "passed": true,
+            "tps": 396.2
+          },
+          {
+            "task_id": "HumanEval/24",
+            "passed": true,
+            "tps": 276.7
+          }
+        ]
+      },
+      "cruxeval": {
+        "n": 25,
+        "passed": 19,
+        "pass_at_1": 76.0,
+        "avg_decode_tps": 359.74,
+        "wall_sec": 12.76,
+        "details": [
+          {
+            "id": "sample_0",
+            "passed": true,
+            "tps": 352.8
+          },
+          {
+            "id": "sample_1",
+            "passed": true,
+            "tps": 419.2
+          },
+          {
+            "id": "sample_2",
+            "passed": true,
+            "tps": 441.3
+          },
+          {
+            "id": "sample_3",
+            "passed": true,
+            "tps": 396.3
+          },
+          {
+            "id": "sample_4",
+            "passed": false,
+            "tps": 270.7
+          },
+          {
+            "id": "sample_5",
+            "passed": false,
+            "tps": 340.4
+          },
+          {
+            "id": "sample_6",
+            "passed": false,
+            "tps": 450.9
+          },
+          {
+            "id": "sample_7",
+            "passed": true,
+            "tps": 350.0
+          },
+          {
+            "id": "sample_8",
+            "passed": true,
+            "tps": 361.5
+          },
+          {
+            "id": "sample_9",
+            "passed": true,
+            "tps": 341.8
+          },
+          {
+            "id": "sample_10",
+            "passed": true,
+            "tps": 340.6
+          },
+          {
+            "id": "sample_11",
+            "passed": true,
+            "tps": 376.8
+          },
+          {
+            "id": "sample_12",
+            "passed": true,
+            "tps": 386.1
+          },
+          {
+            "id": "sample_13",
+            "passed": true,
+            "tps": 341.3
+          },
+          {
+            "id": "sample_14",
+            "passed": true,
+            "tps": 346.0
+          },
+          {
+            "id": "sample_15",
+            "passed": true,
+            "tps": 300.3
+          },
+          {
+            "id": "sample_16",
+            "passed": true,
+            "tps": 364.0
+          },
+          {
+            "id": "sample_17",
+            "passed": true,
+            "tps": 309.0
+          },
+          {
+            "id": "sample_18",
+            "passed": false,
+            "tps": 460.7
+          },
+          {
+            "id": "sample_19",
+            "passed": true,
+            "tps": 402.7
+          },
+          {
+            "id": "sample_20",
+            "passed": false,
+            "tps": 277.8
+          },
+          {
+            "id": "sample_21",
+            "passed": true,
+            "tps": 394.8
+          },
+          {
+            "id": "sample_22",
+            "passed": true,
+            "tps": 313.3
+          },
+          {
+            "id": "sample_23",
+            "passed": false,
+            "tps": 269.3
+          },
+          {
+            "id": "sample_24",
+            "passed": true,
+            "tps": 386.0
+          }
+        ]
+      },
+      "needle_150k_2turn": {
+        "prompt_tokens": 156821,
+        "turn1_passed": true,
+        "turn1_reply": "682419",
+        "turn1_prefill_tps": 2498.7,
+        "turn1_decode_tps": 118.8,
+        "turn1_wall_sec": 63.29,
+        "turn2_passed": true,
+        "turn2_reply": "395104",
+        "turn2_decode_tps": 69.0,
+        "turn2_wall_sec": 0.86,
+        "passed": true
+      }
+    },
+    "fp16_solo_262k": {
+      "label": "Muse STQ-2.50bpw | FP16 All-VRAM (262k, solo)",
+      "vram_mib": 13789,
+      "kv_gib_log": 0.0,
+      "loaded_gib": 9.0,
+      "vram_free_mib": 0,
+      "kv_pool_line": "",
+      "sanity_17x23": "391",
+      "humaneval": {
+        "n": 25,
+        "passed": 25,
+        "pass_at_1": 100.0,
+        "avg_decode_tps": 73.61,
+        "wall_sec": 78.71,
+        "details": [
+          {
+            "task_id": "HumanEval/0",
+            "passed": true,
+            "tps": 73.6
+          },
+          {
+            "task_id": "HumanEval/1",
+            "passed": true,
+            "tps": 74.0
+          },
+          {
+            "task_id": "HumanEval/2",
+            "passed": true,
+            "tps": 73.9
+          },
+          {
+            "task_id": "HumanEval/3",
+            "passed": true,
+            "tps": 73.8
+          },
+          {
+            "task_id": "HumanEval/4",
+            "passed": true,
+            "tps": 73.4
+          },
+          {
+            "task_id": "HumanEval/5",
+            "passed": true,
+            "tps": 73.9
+          },
+          {
+            "task_id": "HumanEval/6",
+            "passed": true,
+            "tps": 73.6
+          },
+          {
+            "task_id": "HumanEval/7",
+            "passed": true,
+            "tps": 73.5
+          },
+          {
+            "task_id": "HumanEval/8",
+            "passed": true,
+            "tps": 73.7
+          },
+          {
+            "task_id": "HumanEval/9",
+            "passed": true,
+            "tps": 73.8
+          },
+          {
+            "task_id": "HumanEval/10",
+            "passed": true,
+            "tps": 73.4
+          },
+          {
+            "task_id": "HumanEval/11",
+            "passed": true,
+            "tps": 73.5
+          },
+          {
+            "task_id": "HumanEval/12",
+            "passed": true,
+            "tps": 73.7
+          },
+          {
+            "task_id": "HumanEval/13",
+            "passed": true,
+            "tps": 73.8
+          },
+          {
+            "task_id": "HumanEval/14",
+            "passed": true,
+            "tps": 73.6
+          },
+          {
+            "task_id": "HumanEval/15",
+            "passed": true,
+            "tps": 73.5
+          },
+          {
+            "task_id": "HumanEval/16",
+            "passed": true,
+            "tps": 73.6
+          },
+          {
+            "task_id": "HumanEval/17",
+            "passed": true,
+            "tps": 73.4
+          },
+          {
+            "task_id": "HumanEval/18",
+            "passed": true,
+            "tps": 73.5
+          },
+          {
+            "task_id": "HumanEval/19",
+            "passed": true,
+            "tps": 73.4
+          },
+          {
+            "task_id": "HumanEval/20",
+            "passed": true,
+            "tps": 73.2
+          },
+          {
+            "task_id": "HumanEval/21",
+            "passed": true,
+            "tps": 73.3
+          },
+          {
+            "task_id": "HumanEval/22",
+            "passed": true,
+            "tps": 73.6
+          },
+          {
+            "task_id": "HumanEval/23",
+            "passed": true,
+            "tps": 73.9
+          },
+          {
+            "task_id": "HumanEval/24",
+            "passed": true,
+            "tps": 73.6
+          }
+        ]
+      },
+      "cruxeval": {
+        "n": 25,
+        "passed": 19,
+        "pass_at_1": 76.0,
+        "avg_decode_tps": 77.62,
+        "wall_sec": 26.4,
+        "details": [
+          {
+            "id": "sample_0",
+            "passed": false,
+            "tps": 76.0
+          },
+          {
+            "id": "sample_1",
+            "passed": true,
+            "tps": 77.3
+          },
+          {
+            "id": "sample_2",
+            "passed": true,
+            "tps": 77.7
+          },
+          {
+            "id": "sample_3",
+            "passed": true,
+            "tps": 77.9
+          },
+          {
+            "id": "sample_4",
+            "passed": false,
+            "tps": 78.1
+          },
+          {
+            "id": "sample_5",
+            "passed": true,
+            "tps": 77.6
+          },
+          {
+            "id": "sample_6",
+            "passed": false,
+            "tps": 76.1
+          },
+          {
+            "id": "sample_7",
+            "passed": true,
+            "tps": 78.2
+          },
+          {
+            "id": "sample_8",
+            "passed": true,
+            "tps": 78.0
+          },
+          {
+            "id": "sample_9",
+            "passed": true,
+            "tps": 78.3
+          },
+          {
+            "id": "sample_10",
+            "passed": true,
+            "tps": 78.3
+          },
+          {
+            "id": "sample_11",
+            "passed": true,
+            "tps": 77.6
+          },
+          {
+            "id": "sample_12",
+            "passed": true,
+            "tps": 77.2
+          },
+          {
+            "id": "sample_13",
+            "passed": true,
+            "tps": 78.3
+          },
+          {
+            "id": "sample_14",
+            "passed": true,
+            "tps": 77.9
+          },
+          {
+            "id": "sample_15",
+            "passed": true,
+            "tps": 77.6
+          },
+          {
+            "id": "sample_16",
+            "passed": true,
+            "tps": 77.9
+          },
+          {
+            "id": "sample_17",
+            "passed": true,
+            "tps": 78.4
+          },
+          {
+            "id": "sample_18",
+            "passed": false,
+            "tps": 76.6
+          },
+          {
+            "id": "sample_19",
+            "passed": true,
+            "tps": 78.3
+          },
+          {
+            "id": "sample_20",
+            "passed": false,
+            "tps": 78.1
+          },
+          {
+            "id": "sample_21",
+            "passed": true,
+            "tps": 77.1
+          },
+          {
+            "id": "sample_22",
+            "passed": true,
+            "tps": 78.0
+          },
+          {
+            "id": "sample_23",
+            "passed": false,
+            "tps": 77.2
+          },
+          {
+            "id": "sample_24",
+            "passed": true,
+            "tps": 76.9
+          }
+        ]
+      },
+      "needle_150k_2turn": {
+        "prompt_tokens": 156821,
+        "turn1_passed": true,
+        "turn1_reply": "682419",
+        "turn1_prefill_tps": 2520.9,
+        "turn1_decode_tps": 62.7,
+        "turn1_wall_sec": 62.89,
+        "turn2_passed": true,
+        "turn2_reply": "395104",
+        "turn2_decode_tps": 62.8,
+        "turn2_wall_sec": 0.86,
+        "passed": true
+      }
+    }
+  }
+}
