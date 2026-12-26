@@ -1,33 +1,48 @@
-# Muse Glimmer 1.5 30B (`STQ-2.50bpw`) — Basalt `262k` Baseline (RTX 5080)
+# Muse Glimmer 1.5 30B (`STQ-2.50bpw`) — Basalt `262k` Baseline & TurboLab Upgrades (RTX 5080)
 
-Baseline measurements for **`Muse-Glimmer-1.5-30B-STQ-2.50bpw-Attn3.00.basalt`** (`12.39 GiB` on disk) running on stock **`jesdga95/basalt` (`05f3aae7a`)** on **NVIDIA GeForce RTX 5080 (16 GB, compute `12.0`)** at **`262,144`** context (`--vision dynamic`).
+Measurements for **`Muse-Glimmer-1.5-30B-STQ-2.50bpw-Attn3.00.basalt`** (`12.39 GiB` on disk) on **NVIDIA GeForce RTX 5080 (16 GB, compute `12.0`)** at **`262,144`** context (`--vision dynamic`, `--spec 16` DFlash 2).
 
-Raw JSON: [`benchmarks/basalt_muse_stq25_rtx5080.json`](../benchmarks/basalt_muse_stq25_rtx5080.json).
+![Muse Glimmer 1.5 30B TurboLab Upgrades @ 262k](../assets/muse-upgrades-rtx5080.png)
+
+Raw JSON: [`benchmarks/basalt_muse_stq25_rtx5080.json`](../benchmarks/basalt_muse_stq25_rtx5080.json) · [`benchmarks/basalt_muse_upgrades_rtx5080.json`](../benchmarks/basalt_muse_upgrades_rtx5080.json).
 
 ## Architecture Summary
 
 - **52 dense layers** (`n_embd=6656`, `n_head=32`, `n_kv=2`, `head_dim=128`)
 - **39 sliding-window layers** (ring `4,096`, window `2,048`, NeoX RoPE)
 - **13 global attention layers** (every 4th layer: `3, 7, ..., 51`, **no RoPE**, **dense GQA** — no QSA indexer)
-- Built-in KV formats: `fp16` (`512 B/cell`), `fp8` (`256 B/cell`), `int8` (`272 B/cell`), `nvfp4` (`144 B/cell`, global layers only; window rings stay `fp16`).
 
-## All-VRAM `262,144` Baseline (Post-Reboot, `85 MiB` Idle VRAM)
+## TurboLab Upgrades Implemented in `spixe22/basalt`
 
-| Mode (`max_context=262,144`) | VRAM Used | Free VRAM | HumanEval (25) | CRUXEval-O (25) | Combined | Avg Decode (HE / CX) | `156.8k` 2-Turn Needle |
-| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :--- |
-| **`int8` All-VRAM + DFlash 2 (`--spec 16`)** | `14,417 MiB` | `1.84 GiB` | **`25/25 (100%)`** | **`19/25 (76%)`** | **`44/50 (88%)`** | **`403.1` / `368.8 t/s`** | **2/2 PASS** (`2,501 pp` / `118.5` / `76.8 t/s`, T2 `0.84s`) |
-| **`fp8` All-VRAM + DFlash 2 (`--spec 16`)** | `14,307 MiB` | `1.95 GiB` | **`25/25 (100%)`** | **`19/25 (76%)`** | **`44/50 (88%)`** | `396.2` / **`376.5 t/s`** | **2/2 PASS** (`2,475 pp` / `104.4` / `71.1 t/s`, T2 `0.83s`) |
-| **`nvfp4` All-VRAM + DFlash 2 (`--spec 16`)** | **`13,695 MiB`** | **`2.55 GiB`** | **`25/25 (100%)`** | **`19/25 (76%)`** | **`44/50 (88%)`** | `381.6` / `359.7 t/s` | **2/2 PASS** (`2,499 pp` / **`118.8`** / `69.0 t/s`, T2 `0.86s`) |
-| **`fp16` All-VRAM (`--spec 0`, solo)** | `13,789 MiB` | `2.46 GiB` | **`25/25 (100%)`** | **`19/25 (76%)`** | **`44/50 (88%)`** | `73.6` / `77.6 t/s` | **2/2 PASS** (`2,521 pp` / `62.7` / `62.8 t/s`, T2 `0.86s`) |
+1. **Hybrid `k8v4` KV (`INT8 K` + `NVFP4 V`, `416 B/cell`):** Exact `INT8` keys + `NVFP4` values on the 13 global layers (window rings stay `fp16`). Saves **`-306 MiB` VRAM** vs `int8` and hits a new best **`45/50 (90%)`** coding score.
+2. **Quest-Sparse128 (`BASALT_MUSE_SPARSE=1`):** Per-channel FP16 `(k_min, k_max)` bounds per `64`-token block (`+52 MiB` VRAM across all 13 global layers at `262k`, CUDA-graph-safe). Attends to **2 anchor + 128 scored + 32 recent blocks (`162 / 2,451 = 6.6%` of global KV)** without diluting single-token needles.
+3. **Compact Sparse Host PCIe Streaming (`stage_host_kv_sparse`):** In `--kv-resident host` mode with `BASALT_MUSE_SPARSE=1`, copies **only the 162 selected blocks (`~53 MiB/step` instead of `808–1,350 MiB/step` — `15×–25×` less PCIe traffic)** contiguously into VRAM staging.
 
-## Key Bottleneck Found (Why Upgrades Are Needed)
+## Full `262,144` Results (RTX 5080, 16 GB)
 
-1. **No hybrid `k8v4` (`INT8 K` + `NVFP4 V`):** Stock `museglimmer` only offers `int8` (`272 B/cell`, `14,417 MiB` VRAM) or `nvfp4` (`144 B/cell`, `13,695 MiB` VRAM). `k8v4` (`208 B/cell`) preserves exact `INT8` keys while halving value bandwidth and size.
-2. **Dense global attention bottleneck at `156k–262k`:** Because the 13 global layers perform full dense GQA with no sparse selection, DFlash 2 decode drops from **`403.1 t/s`** (short context) to **`118.5 t/s`** in VRAM (`-70.6%`) and **`81.8 t/s`** in `--kv-resident host` mode over PCIe (`nvfp4` host hits `106.5 t/s` by halving PCIe bytes).
-3. **No `O_DIRECT` `--kv-disk` for `512k–1M`:** Stock `museglimmer` only supports `--kv-resident 0` or `--kv-resident host`. Adding `O_DIRECT` disk streaming keeps host RAM flat at `~33 MiB` even at `512k–1M` (`int8` = `6.90 GiB`, `nvfp4` = `3.66 GiB` @ `1M`).
+| Mode (`max_context=262,144`, `--spec 16`) | Placement | VRAM | HumanEval (25) | CRUXEval-O (25) | Score | HE / CX Decode | `156.8k` 2-Turn Needle | `156.8k` T1 / T2 Decode | T2 Wall |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| **`k8v4` + Quest-Sparse128** | VRAM | `14,163 MiB` | **`25/25`** | **`20/25`** | **`45/50`** | `390.0` / `375.8 t/s` | **2/2 PASS** | **`151.1`** / **`126.4 t/s`** | `0.83 s` |
+| **`int8` + Quest-Sparse128** | VRAM | `14,469 MiB` | **`25/25`** | `19/25` | `44/50` | `399.1` / `365.6 t/s` | **2/2 PASS** | `150.0` / `116.4 t/s` | **`0.74 s`** |
+| **`k8v4` + Quest-Sparse128** | Host PCIe | `13,085 MiB` | `24/25` | **`20/25`** | `44/50` | `389.7` / `368.5 t/s` | **2/2 PASS** | `136.8` / `115.1 t/s` | `0.85 s` |
+| **`int8` + Quest-Sparse128** | Host PCIe | **`12,719 MiB`** | **`25/25`** | `19/25` | `44/50` | `100.7` / `131.6 t/s` | **2/2 PASS** | **`138.0`** / `93.0 t/s` | `0.80 s` |
+| `k8v4` Dense (TurboLab) | VRAM | `14,111 MiB` | **`25/25`** | **`20/25`** | **`45/50`** | `393.4` / **`378.9 t/s`** | **2/2 PASS** | `98.8` / `86.8 t/s` | `0.89 s` |
+| `k8v4` Dense (TurboLab) | Host PCIe | `13,033 MiB` | **`25/25`** | **`20/25`** | **`45/50`** | `391.3` / `374.8 t/s` | **2/2 PASS** | `81.7` / `72.1 t/s` | `0.98 s` |
+| `int8` Dense (Baseline) | VRAM | `14,417 MiB` | `25/25` | `19/25` | `44/50` | **`403.1`** / `368.8 t/s` | **2/2 PASS** | `118.5` / `76.8 t/s` | `0.84 s` |
+| `fp8` Dense (Baseline) | VRAM | `14,307 MiB` | `25/25` | `19/25` | `44/50` | `396.2` / `376.5 t/s` | **2/2 PASS** | `104.4` / `71.1 t/s` | `0.83 s` |
+| `nvfp4` Dense (Baseline) | VRAM | `13,695 MiB` | `25/25` | `19/25` | `44/50` | `381.6` / `359.7 t/s` | **2/2 PASS** | `118.8` / `69.0 t/s` | `0.86 s` |
+| `fp16` Dense (`--spec 0`, solo) | VRAM | `13,789 MiB` | `25/25` | `19/25` | `44/50` | `73.6` / `77.6 t/s` | **2/2 PASS** | `62.7` / `62.8 t/s` | `0.86 s` |
 
-## Planned TurboLab Upgrades (`spixe22/basalt`)
+## Usage
 
-1. **`k8v4` hybrid KV (`INT8 K` + `NVFP4 V`, `208 B/cell`)** in `src/models/museglimmer/`.
-2. **Sparse selection / resident window (SGF / D-LSA)** for the 13 global attention layers to remove the dense/PCIe bottleneck at `156k–262k`.
-3. **Self-contained `O_DIRECT` `--kv-disk`** for `museglimmer` to unlock `512k–1M` with minimal host RAM.
+```bash
+# Best All-VRAM 262k (45/50 coding, 151.1 / 126.4 t/s @ 156.8k)
+BASALT_MUSE_SPARSE=1 BASALT_MUSE_SPARSE_TOPK=128 \
+  ./bin/basalt serve Muse-Glimmer-1.5-30B-STQ-2.50bpw-Attn3.00.basalt \
+  --max-context 262144 --kv-pool 262144 --kv k8v4 --spec 16 --vision dynamic
+
+# Best Low-VRAM Host PCIe 262k (12.4–12.8 GiB VRAM, +67–69% faster @ 156.8k)
+BASALT_MUSE_SPARSE=1 BASALT_MUSE_SPARSE_TOPK=128 \
+  ./bin/basalt serve Muse-Glimmer-1.5-30B-STQ-2.50bpw-Attn3.00.basalt \
+  --max-context 262144 --kv-pool 262144 --kv k8v4 --kv-resident host --spec 16 --vision dynamic
+```
